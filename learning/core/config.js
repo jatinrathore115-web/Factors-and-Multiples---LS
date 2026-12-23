@@ -1,0 +1,29 @@
+/* Ice Cave Maths • runtime configuration. URL flags are for QA only and never shown in the learner UI:
+   ?dev=1        development jump menu (every page + feedback fixture)
+   ?speed=8      faster preview clock and motion for automated tests
+   ?voice=off    disable the synthetic voice preview
+   ?motion=reduce force reduced motion */
+(function (ICM) {
+  'use strict';
+  const q = new URLSearchParams(location.search);
+  const prefersReduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const PREF_KEY = 'icecave.prefs';
+  let prefs = {};
+  try { prefs = JSON.parse(localStorage.getItem(PREF_KEY) || '{}') || {}; } catch (e) { prefs = {}; }
+
+  const cfg = {
+    dev: q.get('dev') === '1',
+    speed: Math.max(1, Math.min(40, Number(q.get('speed')) || 1)),
+    muted: !!prefs.muted,
+    voicePreview: q.get('voice') === 'off' ? false : prefs.voicePreview !== false,
+    fullCaptions: !!prefs.fullCaptions,
+    reducedMotion: q.get('motion') === 'reduce' || (prefs.reducedMotion != null ? !!prefs.reducedMotion : prefersReduced),
+    forcePreview: false,
+    savePrefs() {
+      try { localStorage.setItem(PREF_KEY, JSON.stringify({ muted: cfg.muted, voicePreview: cfg.voicePreview, fullCaptions: cfg.fullCaptions, reducedMotion: cfg.reducedMotion })); } catch (e) { /* storage unavailable */ }
+    },
+    /** scale a motion duration (ms) for test speed; reduced motion shortens travel */
+    ms(d) { return Math.max(1, Math.round(d / cfg.speed)); }
+  };
+  ICM.config = cfg;
+})(window.ICM = window.ICM || {});

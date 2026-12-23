@@ -1,0 +1,82 @@
+# Ice Cave Maths: Factors and Multiples
+
+An interactive learning section built from *Factors and Multiples – LS.pdf* (135 pages). The learner builds factor pairs with ice cubes, checks them by division, collects common factors and multiples, and labels the two roles in 5 × 3 = 15. A separate **Fractions practice** path (F01–F10) sits alongside it.
+
+Everything runs locally in the browser. There is no server, no network access during play, and no build step needed to play.
+
+## Launch
+
+| Use | Open |
+|---|---|
+| Play (single file, works offline) | Double-click `dist/ice-cave-maths.html` |
+| Play from source | Double-click `index.html` |
+| QA: jump menu for every state and feedback fixture | `index.html?dev=1` |
+
+Other URL flags, for QA only:
+- `?voice=off`: silent narration clock (captions and cues still run).
+- `?speed=N`: run narration and motion N times faster (1–40).
+- `?motion=reduce`: reduced motion.
+- `?state=021`: start at a given state.
+
+Learners never see these flags or the jump menu.
+
+Progress saves in the browser (`localStorage`, key `icecave.factors-multiples.progress`). Use **Settings → Start over** to clear it.
+
+## How a page works
+
+- Each page follows the same sequence: enter → narration (captions reveal word by word) → demonstrate or wait for input → explicit **Check** → explanation → **Try again** or success → **Next**.
+- The narration is the master clock. Each visual change is anchored to a word of the caption (see `docs/cue-manifest.md`).
+- Controls stay visibly disabled until the question has been spoken. Once live, a tap is recorded immediately.
+- Back follows the learner's history. Replay re-narrates without losing a pending answer.
+- A crystal is awarded once for each of the 10 milestones.
+- A wrong answer shows the real result of the learner's own numbers (for example "2 × 2 = 4 ≠ 6"), and only that attempt shatters. The target, earlier pairs and valid choices are kept.
+- There are no timers, lives or penalties.
+
+## Source layout
+
+```
+index.html                 entry (classic scripts, so it also works from file://)
+styles/                    stage, cubes (CSS 3D ice), controls, motion
+core/                      config, math (pure), state (learner store), clock (narration), sfx (Web Audio), engine
+effects/                   cube + scene lifecycle, transfer (arcs, swaps), fracture (Canvas2D debris)
+views/                     pair-builder, division-table, shared-lists, products, labels, fraction-lab, screens
+content/                   factors.js + factors-2.js (pages 001–135), fractions.js, voice-manifest.js, fixtures.js, assets.js
+assets/background, guide   supplied cave image; guide bird extracted from the PDF
+tests/                     math, flow, visual, sync (+ harness.js)
+tools/build.mjs            single-file offline build  → dist/ice-cave-maths.html
+tools/docs.mjs             regenerates docs/coverage.md and docs/cue-manifest.md
+docs/                      coverage, cue manifest, reference notes, test report
+```
+
+## Build and test
+
+Requires Node 18+ and, for the browser tests only, the `playwright` package with an installed Chrome. Tests launch `channel: 'chrome'`; set `ICM_BROWSER_CHANNEL=bundled` to use Playwright's own Chromium.
+
+```
+npm install            # dev-only: playwright
+npm run build          # writes dist/ice-cave-maths.html (re-run after editing sources)
+npm test               # math + flow + visual + sync (about 12 minutes)
+npm run test:math      # maths and store only; no browser needed
+node tools/docs.mjs    # regenerate coverage table and cue manifest
+```
+
+Screenshots from the visual tests go to `tests/.shots/`, or to `$ICM_SHOTS` if set.
+
+## Decisions where the brief or PDF conflicted
+
+| Where | PDF / brief | Implemented | Why |
+|---|---|---|---|
+| Correct answers | PDF shows ✓ ticks | Mint sweep, green cube and crystal markers | The brief forbids ticks and prominent crosses. |
+| 041 | PDF shows a ✗ beside the wrong quotient | Proof line "d × c = p ≠ n" and the attempt shatters; no ✗ | Same rule. The attempt is never shown as a fact. |
+| 133 / 135 | PDF button labels are 133 "Finish" and 135 "Next" | 133 Next, 135 Finish | The lesson continues after 133 and ends at 135. |
+| Recaps | "every number" | "every positive whole number" | Mathematical accuracy (zero and negatives are excluded). |
+| 050 | Empty picker in the PDF | Treated as a prediction pause, then revealed | No answer is collected there in the source. |
+| F01 answer cube | Brief: a small answer cube records the choice; options carry no ABCD prefixes | The cube shows a miniature of the chosen strip's parts; strips have no letters | Satisfies both rules. |
+
+## Missing media and fallbacks
+
+- **Voice-over:** none supplied, and no word timestamps. Captions and cues run on an estimated-onset clock. With sound on and voice preview enabled (Settings), the browser's speech synthesis reads the lines as a **preview only**, and only at normal speed. Synchronisation with real recordings has **not** been tested. To add recordings, put the audio and word timestamps in `content/voice-manifest.js` (its format is described in that file). Then re-run `tests/sync.spec.js` against them.
+- **Sound effects:** synthesised with Web Audio. There are no audio files.
+- **Fonts:** no local font was supplied, so the system UI font stack is used. Glyph widths can therefore differ slightly between operating systems.
+- **Background:** the supplied PNG is 1052 × 591 and is used as is. No higher-resolution version exists in the project.
+- **Guide bird:** extracted from the PDF (image plus its transparency mask), 303 × 333.

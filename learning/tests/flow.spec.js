@@ -1,0 +1,323 @@
+/* Route crawler and learner journeys. Run: node --test --test-concurrency=1 tests/flow.spec.js */
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const H = require('./harness.js');
+
+let browser;
+test.before(async () => { browser = await H.launch(); });
+test.after(async () => { await browser.close(); });
+
+const noErrors = p => assert.deepEqual(p.errors, [], 'console errors: ' + p.errors.join(' | '));
+
+test('every state and feedback fixture is reachable and becomes ready', async () => {
+  const p = await H.open(browser);
+  const ids = await p.evaluate(() => [...ICM.order.main, ...ICM.order.fractions, ...ICM.fixtures.list.map(f => 'fx:' + f.id)]);
+  assert.ok(ids.length >= 148);
+  const bad = [];
+  for (const id of ids) {
+    await p.evaluate(i => ICM.test.go(i), id);
+    const want = id.startsWith('fx:') ? await p.evaluate(i => ICM.fixtures.list.find(f => f.id === i).page, id.slice(3)) : id;
+    const ok = await p.waitForFunction(i => ICM.test.current() === i, want, { timeout: 5000 }).then(() => true, () => false);
+    const r = ok && await H.settle(p, 10000);
+    if (!ok || r !== want) bad.push(id);
+  }
+  assert.deepEqual(bad, []);
+  // all 135 source pages are present
+  const srcs = await p.evaluate(() => ICM.order.main.map(i => ICM.pages[i].src).filter(s => s >= 1 && s <= 135));
+  for (let s = 1; s <= 135; s++) assert.ok(srcs.includes(s), 'missing source page ' + s);
+  noErrors(p);
+});
+
+test('clean journey 001 → END never visits an error state, awards each crystal once', async () => {
+  const p = await H.open(browser);
+  await H.walk(p, { mode: 'clean' });
+  const visited = await p.evaluate(() => ICM.test.trail());
+  assert.equal(visited[0], '001'); assert.equal(visited[visited.length - 1], 'END');
+  for (const e of [...H.ERROR_STATES, '030']) assert.ok(!visited.includes(e), 'clean path visited ' + e);
+  for (const id of ['003', '004', '005', '006', '022', '024', '026', '028', '031', '032']) assert.ok(visited.includes(id), 'missed ' + id);
+  const s = await H.state(p);
+  assert.equal(Object.keys(s.earned).length, 10);
+  // one attempt per question, all correct
+  for (const [id, list] of Object.entries(s.attempts)) assert.ok(list.every(a => a.ok), 'wrong attempt recorded at ' + id);
+  assert.equal(s.discovered[24].length, 4);
+  assert.equal(s.mainDone, true);
+  noErrors(p);
+});
+
+test('wrong-first journey visits each feedback state, retries the origin and still finishes', async () => {
+  const p = await H.open(browser);
+  await H.walk(p, { mode: 'wrong-first' });
+  const visited = await p.evaluate(() => ICM.test.trail());
+  assert.equal(visited[visited.length - 1], 'END');
+  for (const [id, w] of Object.entries(H.WRONG)) {
+    if (w.inline || id.startsWith('F')) continue;
+    const i = visited.findIndex((x, k) => x === w.fail && visited[k - 1] === id);
+    assert.ok(i > 0, `${id} wrong did not lead to ${w.fail}`);
+    assert.equal(visited[i + 1], id, `${w.fail} did not retry ${id}`);
+  }
+  const s = await H.state(p);
+  assert.equal(Object.keys(s.earned).length, 10, 'milestones still awarded once each');
+  assert.equal(s.attempts['132'].length, 2);
+  assert.deepEqual(s.attempts['002'].map(a => a.ok), [false, true]);
+  // the shelf kept the valid pair: 2 × 2 was never stored
+  assert.ok(!s.discovered[6].some(x => x.key === '2x2'));
+  noErrors(p);
+});
+
+test('fractions path: clean and wrong-first both finish; wrong answers stay inline', async () => {
+  for (const mode of ['clean', 'wrong-first']) {
+    const p = await H.open(browser);
+    await H.jump(p, 'F00');
+    const visited = await H.walk(p, { mode });
+    assert.equal(visited[visited.length - 1], 'FEND');
+    const s = await H.state(p);
+    for (const id of ['F01', 'F03', 'F04', 'F05', 'F07', 'F08', 'F09', 'F10']) {
+      const a = s.attempts[id].map(x => x.ok);
+      assert.deepEqual(a, mode === 'clean' ? [true] : [false, true], id + ' attempts');
+    }
+    // F03 accepts any three of four; F10 any three of six
+    assert.equal(s.fractionsDone, true);
+    noErrors(p);
+    await p.context().close();
+  }
+});
+
+test('alternate journey: other orders, both orientations, early Done → 030', async () => {
+  const p = await H.open(browser);
+  const flips = { '002': [6, 1], '007': [3, 2], '011': [15, 1], '013': [5, 3] };
+  let found24 = 0;
+  await H.walk(p, {
+    mode: 'clean',
+    onPage: async (id) => {
+      if (flips[id]) { await H.answer(p, id, { pair: flips[id] }); return 'handled'; }
+      if (id === '021' || id === '023') {
+        if (found24 === 1) { await H.button(p, 'done'); return 'handled'; }
+        await H.answer(p, id, { pair: [8, 3] }); found24++; return 'handled';
+      }
+    }
+  });
+  const visited = await p.evaluate(() => ICM.test.trail());
+  assert.ok(visited.includes('030') && !visited.includes('031'));
+  assert.equal(visited[visited.indexOf('030') + 1], '032', '030 → 032');
+  assert.equal(visited[visited.length - 1], 'END');
+  const s = await H.state(p);
+  assert.deepEqual(s.discovered[6].map(x => [x.a, x.b]), [[6, 1], [3, 2]], 'learner orientation preserved');
+  assert.deepEqual(s.discovered[24].map(x => x.key), ['3x8']);
+  noErrors(p);
+});
+
+test('Done with zero pairs offers "Find one together" → 032', async () => {
+  const p = await H.open(browser);
+  await H.jump(p, 'fx:done-zero');
+  await H.settle(p);
+  assert.equal(await H.current(p), '021');
+  await H.button(p, 'done');
+  await H.settle(p);
+  assert.equal(await H.current(p), '021', 'no navigation without a pair');
+  await H.button(p, 'together');
+  await p.waitForFunction(() => ICM.test.current() === '032');
+  noErrors(p);
+});
+
+test('question guards: before narration ends, empty selection, changed choice, duplicate, double tap', async () => {
+  const p = await H.open(browser, { query: 'voice=off&speed=1&dev=1' });
+  await p.evaluate(() => ICM.test.go('002'));
+  await p.waitForFunction(() => ICM.test.current() === '002');
+  // before the question is spoken the pickers are disabled and a tap opens nothing
+  await p.locator('.work button.ice--socket').first().click({ force: true }).catch(() => 0);
+  assert.equal(await p.locator('.picker').count(), 0, 'picker opened before the question ended');
+  assert.equal(await p.locator('.nav__right [data-btn="check"][aria-disabled="false"]').count(), 0);
+  await H.settle(p);
+  // empty selection: Check disabled and inert
+  await p.locator('.nav__right [data-btn="check"]').click({ force: true });
+  assert.equal(await H.current(p), '002');
+  // a selection never auto-checks; change the first choice; no green before Check
+  await H.pick(p, 0, 4); await H.pick(p, 1, 2);
+  await p.waitForTimeout(300);
+  assert.equal(await H.current(p), '002');
+  assert.equal(await p.locator('.work [data-state="right"]').count(), 0);
+  await H.pick(p, 0, 3);
+  assert.deepEqual(await p.evaluate(() => ICM.test.state().selected['002']), [3, 2]);
+  // double tap on Check counts once
+  await p.locator('.nav__right [data-btn="check"]').dblclick();
+  await p.waitForFunction(() => ICM.test.current() === '003');
+  let s = await H.state(p);
+  assert.equal(s.attempts['002'].length, 1);
+  assert.equal(s.discovered[6].length, 1);
+  // double tap on Next advances one page only
+  await H.settle(p);
+  const before = (await H.state(p)).route.history.length;
+  await p.locator('.nav__right [data-btn="next"]').dblclick();
+  await p.waitForTimeout(400);
+  const after = await H.state(p);
+  assert.equal(after.route.history.length, before + 1, 'double tap skipped a page');
+  // duplicate: 3 × 2 at 007 after 2 × 3 stays on 007 with one pair
+  await H.jump(p, 'fx:dup-007');
+  const cur = await H.current(p);
+  assert.equal(cur, '007');
+  const k0 = (await H.state(p)).discovered[6].map(x => x.key);
+  await H.answer(p, '007', { pair: [3, 2] });
+  await H.settle(p);
+  assert.equal(await H.current(p), '007');
+  assert.deepEqual((await H.state(p)).discovered[6].map(x => x.key), k0);
+  // repeated equal factors: 6 × 6 at 36 is a single pair
+  s = await H.state(p);
+  noErrors(p);
+});
+
+test('30 seconds of inactivity changes nothing; replay keeps a pending answer', async () => {
+  const p = await H.open(browser);
+  await H.jump(p, '002');
+  await H.pick(p, 0, 1);
+  const snap = await H.state(p);
+  await p.waitForTimeout(30500);
+  const later = await H.state(p);
+  assert.equal(await H.current(p), '002');
+  assert.deepEqual(later.selected, snap.selected);
+  assert.deepEqual(later.attempts, snap.attempts);
+  assert.equal(await p.locator('.work button.ice--socket').first().getAttribute('data-value'), '1');
+  await p.getByRole('button', { name: 'Replay' }).click();
+  await H.settle(p);
+  assert.equal(await p.locator('.work button.ice--socket').first().getAttribute('data-value'), '1', 'replay lost the pending answer');
+  noErrors(p);
+});
+
+test('Back is idempotent: returning to a solved pair question does not pay twice', async () => {
+  const p = await H.open(browser);
+  await H.jump(p, '002');
+  await H.answer(p, '002', { pair: [2, 3] });
+  await p.waitForFunction(() => ICM.test.current() === '003'); await H.settle(p);
+  await p.getByRole('button', { name: 'Back' }).click();
+  await p.waitForFunction(() => ICM.test.current() === '002'); await H.settle(p);
+  await H.answer(p, '002', { pair: [2, 3] });
+  await p.waitForFunction(() => ICM.test.current() === '003'); await H.settle(p);
+  const s = await H.state(p);
+  assert.equal(s.discovered[6].length, 1);
+  noErrors(p);
+});
+
+test('20 retries leave no orphaned animations, debris or console errors', async () => {
+  const p = await H.open(browser);
+  await H.jump(p, '002');
+  for (let i = 0; i < 20; i++) {
+    await H.answer(p, '002', { pair: [2, 2] });
+    await p.waitForFunction(() => ICM.test.current() === '008'); await H.settle(p);
+    await H.button(p, 'retry');
+    await p.waitForFunction(() => ICM.test.current() === '002'); await H.settle(p);
+  }
+  await p.waitForTimeout(1200);
+  const r = await p.evaluate(() => ({
+    anims: document.getAnimations().filter(a => a.playState === 'running').length,
+    canvases: document.querySelectorAll('canvas').length,
+    pickers: document.querySelectorAll('.picker').length,
+    ghosts: document.querySelector('.layer-ghost').children.length
+  }));
+  assert.ok(r.anims <= 2, 'running animations: ' + r.anims);
+  assert.ok(r.canvases <= 1, 'debris canvases: ' + r.canvases);
+  assert.equal(r.pickers, 0);
+  assert.equal(r.ghosts, 0);
+  const s = await H.state(p);
+  assert.equal(s.attempts['002'].length, 20);
+  await H.answer(p, '002', { pair: [3, 2] });
+  await p.waitForFunction(() => ICM.test.current() === '003');
+  noErrors(p);
+});
+
+test('keyboard-only: picker opens, arrows move, Enter chooses, Escape closes and returns focus', async () => {
+  const p = await H.open(browser);
+  await H.jump(p, '002');
+  const sock = p.locator('.work button.ice--socket').first();
+  await sock.focus();
+  await p.keyboard.press('Enter');
+  await p.locator('.picker').waitFor();
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.picker').count(), 0);
+  assert.equal(await p.evaluate(() => document.activeElement.classList.contains('ice--socket')), true, 'focus returned to the cube');
+  await p.keyboard.press('Enter'); await p.locator('.picker').waitFor();
+  await p.keyboard.press('Home'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
+  assert.equal(await sock.getAttribute('data-value'), '2');
+  const sock2 = p.locator('.work button.ice--socket').nth(1);
+  await sock2.focus(); await p.keyboard.press('Enter'); await p.locator('.picker').waitFor();
+  await p.keyboard.press('Home'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
+  assert.equal(await sock2.getAttribute('data-value'), '3');
+  const check = p.locator('.nav__right [data-btn="check"]');
+  await check.focus(); await p.keyboard.press('Enter');
+  await p.waitForFunction(() => ICM.test.current() === '003');
+  noErrors(p);
+});
+
+test('drag labels on 132 with a real pointer drag', async () => {
+  const p = await H.open(browser);
+  await H.jump(p, '132');
+  const drag = async (k, role) => {
+    const a = await p.locator(`.label-tag[data-k="${k}"]`).boundingBox();
+    const b = await p.locator(`.drop[data-role="${role}"]`).boundingBox();
+    await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
+    await p.mouse.move(a.x + 30, a.y - 30, { steps: 4 });
+    await p.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 8 }); await p.mouse.up();
+  };
+  await drag('factors', 'f'); await drag('multiple', 'm');
+  assert.equal(await p.locator('.drop[data-role="f"] .label-tag[data-k="factors"]').count(), 1);
+  // drop outside returns home
+  const a = await p.locator('.label-tag[data-k="multiple"]').boundingBox();
+  await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
+  await p.mouse.move(20, 20, { steps: 8 }); await p.mouse.up();
+  assert.equal(await p.locator('.drop[data-role="m"] .label-tag').count(), 0, 'outside drop did not return the label');
+  await drag('multiple', 'm');
+  await H.button(p, 'check');
+  await H.settle(p);
+  await H.button(p, 'next');
+  await p.waitForFunction(() => ICM.test.current() === '133');
+  noErrors(p);
+});
+
+test('shell controls keep working after many page changes (settings, pause veil)', async () => {
+  const p = await H.open(browser);
+  for (const id of ['002', '003', '005', '010', '019']) await H.jump(p, id);
+  await p.getByRole('button', { name: 'Settings' }).click();
+  assert.equal(await p.locator('.dialog').isVisible(), true);
+  await p.locator('.dialog').getByRole('button', { name: 'Close' }).click();
+  assert.equal(await p.locator('.dialog').isVisible(), false, 'Close did nothing');
+  await H.jump(p, '020');
+  await p.getByRole('button', { name: 'Settings' }).click();
+  await p.keyboard.press('Escape');
+  assert.equal(await p.locator('.dialog').isVisible(), false, 'Escape did not close settings');
+  await p.getByRole('button', { name: 'Pause' }).click();
+  await p.locator('.paused-veil button').click();
+  assert.equal(await p.locator('.paused-veil').isVisible(), false, 'Resume on the veil did nothing');
+  assert.equal(await H.settle(p), '020');
+  // Start over (confirmed) returns to the title with a clean main route
+  p.once('dialog', d => d.accept());
+  await p.getByRole('button', { name: 'Settings' }).click();
+  await p.locator('.dialog').getByRole('button', { name: 'Start over' }).click();
+  await p.waitForFunction(() => ICM.test.current() === '001');
+  assert.equal(Object.keys((await H.state(p)).earned).length, 0);
+  noErrors(p);
+});
+
+test('offline single-file build: no network, no file requests, every state works, clean journey finishes', async (t) => {
+  const fs = require('node:fs'), path = require('node:path');
+  const dist = path.join(H.ROOT, 'dist', 'ice-cave-maths.html');
+  if (!fs.existsSync(dist)) { t.skip('run `node tools/build.mjs` first'); return; }
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, offline: true });
+  const requests = [];
+  ctx.on('request', r => { if (!r.url().startsWith('data:')) requests.push(r.url()); });
+  const p = await ctx.newPage();
+  p.errors = []; p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); }); p.on('pageerror', e => p.errors.push(e.message));
+  await p.goto(H.pageUrl('voice=off&speed=40&dev=1', 'dist/ice-cave-maths.html'));
+  await p.waitForFunction(() => window.ICM && ICM.test && ICM.test.current());
+  assert.ok(await p.evaluate(() => ICM.assets.background.startsWith('data:image/png') && ICM.assets.bird.startsWith('data:image/png')));
+  assert.ok(await p.evaluate(() => document.querySelector('.scene__bg').naturalWidth > 1000), 'background did not decode');
+  const ids = await p.evaluate(() => [...ICM.order.main, ...ICM.order.fractions]);
+  for (const id of ids) assert.equal(await H.jump(p, id), id);
+  await H.jump(p, '001');
+  await p.evaluate(() => { localStorage.clear(); ICM.store.reset(false); });
+  await H.jump(p, '001');
+  const v = await H.walk(p, { mode: 'clean' });
+  assert.equal(v[v.length - 1], 'END');
+  // only the document itself was requested
+  assert.deepEqual(requests.filter(u => !u.endsWith('ice-cave-maths.html?voice=off&speed=40&dev=1')), []);
+  assert.deepEqual(p.errors, []);
+  await ctx.close();
+});

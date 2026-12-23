@@ -1,0 +1,115 @@
+/* Ice Cave Maths • stage, regions, narrator, guide, navigation. Logical scene 1600 × 900 (--u = 1 logical px). */
+:root {
+  --ink: #092849; --frost: #E8FCFF; --cyan: #76DDFF; --rim: #BFF8FF; --bevel: #287ACA;
+  --warm: #FFDA69; --success: #56E6A4; --error: #FF987B; --surround: #0d2f6e;
+  --font: "Nunito", "Varela Round", "Arial Rounded MT Bold", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(120% 90% at 50% 40%, #1c4f9c 0%, var(--surround) 60%, #081d47 100%); }
+body {
+  font-family: var(--font); color: var(--frost); overflow: hidden;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+button { font-family: inherit; }
+.sr-only { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; padding: 0; border: 0; }
+
+/* ---------- shell: contain the full 16:9 composition, centred ---------- */
+.shell { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); display: grid; place-items: center; }
+.app {
+  position: relative; container-type: inline-size; container-name: app;
+  width: min(100%, calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9));
+  aspect-ratio: 16 / 9; overflow: hidden; border-radius: clamp(0px, calc(100cqw * 0), 0px);
+  display: grid; grid-template-areas: "all"; grid-template-rows: 100%; grid-template-columns: 100%;
+}
+.app > * { --u: calc(100cqw / 1600); grid-area: all; }
+
+/* ---------- scene (background stays mounted) ---------- */
+.scene { position: absolute; inset: 0; }
+.scene__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; pointer-events: none; }
+.scene__shade { position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(60% 46% at 50% 50%, #ffffff00 0%, #ffffff00 55%, #06204a22 100%); }
+.work { position: absolute; left: calc(var(--u)*205); top: calc(var(--u)*194); width: calc(var(--u)*1190); height: calc(var(--u)*558); }
+.layer-fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.layer-ghost { position: absolute; inset: 0; pointer-events: none; z-index: 31; }
+.layer-pop { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
+.layer-pop > * { pointer-events: auto; }
+
+/* ---------- narrator capsule ---------- */
+.narr {
+  position: absolute; left: calc(var(--u)*225); top: calc(var(--u)*38); width: calc(var(--u)*1150); height: calc(var(--u)*140);
+  border-radius: calc(var(--u)*70); background: rgb(9 40 73 / .92);
+  box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #bff8ffb0, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, inset 0 calc(var(--u)*-14) calc(var(--u)*30) #76ddff1a;
+  display: flex; align-items: center; padding: 0 calc(var(--u)*64) 0 calc(var(--u)*70); z-index: 20;
+  transition: opacity .3s;
+}
+.narr__text {
+  margin: 0; font-weight: 800; color: var(--frost); line-height: 1.26;
+  font-size: max(16px, calc(var(--u)*40)); letter-spacing: .005em;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.narr__text.is-long { font-size: max(16px, calc(var(--u)*35)); }
+.narr__text .w { opacity: 0; transition: opacity .16s ease-out; }
+.narr__text .w.on, .full-captions .narr__text .w { opacity: 1; }
+.narr__text .w.num { color: var(--warm); }
+.narr__tag { position: absolute; right: calc(var(--u)*30); bottom: calc(var(--u)*10); font-size: max(10px, calc(var(--u)*15)); color: #bff8ff99; font-weight: 700; letter-spacing: .04em; }
+.narr.is-hidden { opacity: 0; pointer-events: none; }
+
+/* ---------- guide bird (supplied character, never redrawn) ---------- */
+.guide { position: absolute; left: calc(var(--u)*92); top: calc(var(--u)*30); width: calc(var(--u)*140); height: calc(var(--u)*154); z-index: 21; pointer-events: none;
+  transition: transform .62s cubic-bezier(.2,.8,.2,1); transform-origin: 50% 90%; }
+.guide img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 calc(var(--u)*8) calc(var(--u)*10) #03183b55); }
+.guide__inner { width: 100%; height: 100%; transform-origin: 50% 92%; }
+.guide.is-title { transform: translate(calc(var(--u)*330), calc(var(--u)*380)) scale(1.55); }
+
+/* ---------- crystal tray (earned milestones) ---------- */
+.tray { position: absolute; right: calc(var(--u)*34); top: calc(var(--u)*196); display: flex; flex-direction: column; gap: calc(var(--u)*6); z-index: 19; pointer-events: none; opacity: .92; }
+.tray__slot { width: calc(var(--u)*30); height: calc(var(--u)*40); }
+.tray__slot svg { width: 100%; height: 100%; display: block; }
+.tray__slot:not(.is-on) svg { opacity: .3; }
+
+/* ---------- navigation ---------- */
+.nav { position: absolute; left: calc(var(--u)*60); right: calc(var(--u)*60); top: calc(var(--u)*776); height: calc(var(--u)*94); display: flex; align-items: center; gap: calc(var(--u)*14); z-index: 22; pointer-events: none; }
+.nav > * { pointer-events: auto; }
+.nav__left { display: flex; gap: calc(var(--u)*12); }
+.nav__spacer { flex: 1; pointer-events: none; }
+.nav__right { display: flex; gap: calc(var(--u)*18); align-items: center; }
+
+/* ---------- portrait handling ---------- */
+.rotate { display: none; }
+@media (orientation: portrait) {
+  html:not(.portrait-ok) .rotate { display: grid; position: fixed; inset: 0; z-index: 100; place-content: center; gap: 18px; text-align: center; padding: 24px;
+    background: radial-gradient(120% 80% at 50% 30%, #1c4f9c, #081d47); font-size: 20px; font-weight: 800; }
+  html:not(.portrait-ok) .rotate svg { width: 96px; height: 96px; margin: 0 auto; }
+}
+html.portrait-ok body { overflow: auto; }
+@media (orientation: portrait) {
+  html.portrait-ok .shell { position: static; display: block; min-height: 100%; }
+  html.portrait-ok .app { width: 100%; aspect-ratio: auto; display: grid; overflow: visible;
+    grid-template-areas: "narr" "scene" "nav"; grid-template-rows: auto auto auto; }
+  /* the work area spans the full width (the cave crops at the sides); the stage below it is not needed */
+  html.portrait-ok .app > .scene { position: relative; grid-area: scene; aspect-ratio: auto; --u: calc(100cqw / 1210); height: calc(var(--u) * 600); }
+  html.portrait-ok .work { left: calc(var(--u) * 10); top: calc(var(--u) * 22); }
+  html.portrait-ok .narr { position: relative; grid-area: narr; left: auto; top: auto; width: auto; height: auto; min-height: 96px;
+    margin: 12px 12px 8px 12px; border-radius: 26px; padding: 14px 18px 14px 92px; }
+  html.portrait-ok .narr__text { font-size: 20px; -webkit-line-clamp: 4; }
+  html.portrait-ok .guide { left: 16px; top: 14px; width: 72px; height: 80px; }
+  html.portrait-ok .nav { position: relative; grid-area: nav; left: auto; right: auto; top: auto; height: auto; padding: 12px; flex-wrap: wrap; }
+  html.portrait-ok .tray { top: 8px; }
+}
+
+/* ---------- dev jump menu (only with ?dev=1) ---------- */
+.devbar { position: fixed; left: 6px; top: 6px; z-index: 200; display: flex; gap: 6px; font: 12px system-ui; }
+.devbar select, .devbar button { font: 12px system-ui; padding: 4px; border-radius: 6px; }
+
+/* ---------- settings dialog ---------- */
+.dialog { position: absolute; inset: 0; display: grid; place-items: center; z-index: 60; background: #04163a88; }
+.dialog[hidden] { display: none; }
+.dialog__card { background: rgb(9 40 73 / .97); border-radius: calc(var(--u)*34); padding: calc(var(--u)*40) calc(var(--u)*52); min-width: min(92%, calc(var(--u)*720));
+  box-shadow: inset 0 0 0 2px #bff8ff99, 0 20px 60px #0008; font-size: max(16px, calc(var(--u)*30)); }
+.dialog__card h2 { margin: 0 0 calc(var(--u)*20); font-size: max(18px, calc(var(--u)*40)); }
+.dialog__row { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: calc(var(--u)*12) 0; }
+.dialog__note { color: #bff8ffbb; font-size: max(14px, calc(var(--u)*22)); margin: calc(var(--u)*12) 0 0; max-width: calc(var(--u)*640); }
+.paused-veil { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: #04163a66; }
+.paused-veil[hidden] { display: none; }

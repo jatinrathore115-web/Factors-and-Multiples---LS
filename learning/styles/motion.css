@@ -1,0 +1,10 @@
+/* Ice Cave Maths • keyframes. Timed motion is driven by the Web Animations API from JS (one owner per property);
+   these keyframes cover small, self-contained reactions only. */
+@keyframes chip-pulse { 0% { transform: scale(1); } 35% { transform: scale(1.07); box-shadow: 0 0 0 6px #ffda69aa; } 100% { transform: scale(1); } }
+@keyframes bird-hop { 0% { transform: translateY(0) scale(1,1); } 22% { transform: translateY(0) scale(1.06,.92); } 55% { transform: translateY(-14%) scale(.97,1.04); } 80% { transform: translateY(0) scale(1.04,.96); } 100% { transform: none; } }
+@keyframes title-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--u)*-6)); } }
+@keyframes rise-in { from { opacity: 0; transform: translateY(calc(var(--u)*16)) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* Reduced motion: still states, short dissolves, no travel. */
+.reduced-motion *, .reduced-motion *::before, .reduced-motion *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; }
+.reduced-motion .guide { transition: none; }

@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ice Cave Maths • Factors and Multiples</title>
+<meta name="description" content="Discover factor pairs and build multiples in the ice cave.">
+<link rel="stylesheet" href="styles/stage.css">
+<link rel="stylesheet" href="styles/cubes.css">
+<link rel="stylesheet" href="styles/controls.css">
+<link rel="stylesheet" href="styles/motion.css">
+</head>
+<body>
+<main class="shell"><div class="app" id="app" aria-label="Ice cave maths lesson"></div></main>
+<div class="rotate" id="rotate" role="dialog" aria-label="Rotate your device">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="48" rx="5" fill="none" stroke="#E8FCFF" stroke-width="4"/><path d="M8 44a24 24 0 0 0 20 14" fill="none" stroke="#FFDA69" stroke-width="4" stroke-linecap="round"/><path d="M22 54l6 4-4 6" fill="none" stroke="#FFDA69" stroke-width="4" stroke-linecap="round"/></svg>
+  <div>Turn your device sideways for the best view.</div>
+  <button class="btn btn--primary" type="button" style="--u:1px;min-width:200px">Continue anyway</button>
+</div>
+<noscript><p style="padding:24px">This lesson needs JavaScript.</p></noscript>
+<!-- classic scripts in dependency order: works when opened straight from disk (no fetch, no modules) -->
+<script src="core/config.js"></script>
+<script src="core/math.js"></script>
+<script src="core/state.js"></script>
+<script src="core/clock.js"></script>
+<script src="core/sfx.js"></script>
+<script src="effects/cube.js"></script>
+<script src="effects/transfer.js"></script>
+<script src="effects/fracture.js"></script>
+<script src="views/common.js"></script>
+<script src="views/screens.js"></script>
+<script src="views/pair-builder.js"></script>
+<script src="views/division-table.js"></script>
+<script src="views/shared-lists.js"></script>
+<script src="views/products.js"></script>
+<script src="views/labels.js"></script>
+<script src="views/fraction-lab.js"></script>
+<script src="content/assets.js"></script>
+<script src="content/factors.js"></script>
+<script src="content/factors-2.js"></script>
+<script src="content/fractions.js"></script>
+<script src="content/voice-manifest.js"></script>
+<script src="content/fixtures.js"></script>
+<script src="core/engine.js"></script>
+<script>window.ICM.engine.start();</script>
+</body>
+</html>
