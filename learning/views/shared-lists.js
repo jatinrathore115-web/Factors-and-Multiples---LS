@@ -77,6 +77,8 @@
           const cubes = fs.map(v => { const k = ICM.cube(v, { size: 'xs', flat: true, state: 'warm' }); list.append(k); return k; });
           centreAt(list, c.x, 248, 540);
           ctx.root.append(label, list);
+          // a dashed tray shows where the numbers land; it stays through the group so nothing pops between screens
+          { const tray = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); centreAt(tray, c.x, 241, fs.length * 78 + 30); tray.classList.remove('is-centred'); ctx.root.insertBefore(tray, list); }
           if (o.phase === 'look') { label.style.visibility = 'hidden'; list.style.visibility = 'hidden'; }
           if (o.phase === 'collect') label.style.visibility = 'hidden';
           if (o.phase === 'named') label.style.visibility = 'hidden';
@@ -273,7 +275,11 @@
       build(ctx) {
         ctx.data.rows = rowsBlock(ctx, [o.row], { top: 10, slab: true });
         const list = h('div', { class: 'recap', role: 'list' });
-        place(list, 150, 130, 900);
+        place(list, 75, 128, 1040);
+        // a strip of crystals counts the ideas still to come; each statement joins the card as it is said
+        const track = h('div', { class: 'recap__track', 'aria-hidden': 'true' });
+        ctx.data.pips = o.steps.map(() => { const p = h('span', { class: 'recap__pip', html: GEM }); track.append(p); return p; });
+        list.append(track);
         ctx.data.items = o.steps.map(s => { const it = h('div', { class: 'recap__item', role: 'listitem', html: GEM }); it.append(h('span', { text: s.text })); list.append(it); return it; });
         ctx.root.append(list);
         ctx.data.step = -1;
@@ -285,6 +291,8 @@
           if (last) { ICM.engine.next(); return; }
           d.step++;
           d.items.forEach((it, i) => { it.classList.toggle('is-on', i <= d.step); it.classList.toggle('is-now', i === d.step); });
+          d.pips.forEach((p, i) => { p.classList.toggle('is-on', i <= d.step); p.classList.toggle('is-now', i === d.step); });
+          motion.pulse(d.pips[d.step]);
           const s = o.steps[d.step];
           ctx.data.focus = null;
           ctx.say(s.text, [{ on: 'start', run: () => { motion.enter(d.items[d.step], 0, 340); return s.show && s.show(ctx); } }]);

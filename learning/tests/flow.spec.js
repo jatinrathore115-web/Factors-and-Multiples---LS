@@ -7,6 +7,7 @@ const H = require('./harness.js');
 let browser;
 test.before(async () => { browser = await H.launch(); });
 test.after(async () => { await browser.close(); });
+test.afterEach(() => H.closeAll());
 
 const noErrors = p => assert.deepEqual(p.errors, [], 'console errors: ' + p.errors.join(' | '));
 
@@ -362,4 +363,94 @@ test('no picker offers more than three choices; each still allows a correct answ
   await H.jump(p, '011'); s = await H.offered(p); assert.ok(s[0].includes(3) && s[1].includes(4), '3 × 4 at 011');
   await H.jump(p, '021'); s = await H.offered(p); assert.ok(s[0].includes(3) && s[1].includes(6), '3 × 6 at 021');
   assert.deepEqual(p.errors, []);
+});
+
+/* ---------- visual upgrade: transitions, carries, recaps, stable layouts ---------- */
+test('the Start tap never stalls; the number cube carries from the title into 002 and lands', async () => {
+  const p = await H.open(browser, { query: 'voice=off' });
+  await H.jump(p, '001'); await p.waitForTimeout(600);
+  const r = await p.evaluate(() => new Promise(res => {
+    const layer = document.querySelector('.layer-carry'), seen = [], t0 = performance.now();
+    let clickMs = 0;
+    const tick = () => {
+      seen.push(layer.children.length);
+      if (performance.now() - t0 < 1500) { requestAnimationFrame(tick); return; }
+      const dst = document.querySelector('#work [data-carry="n6"]');
+      res({ clickMs, maxCarry: Math.max(...seen), left: layer.children.length, cur: ICM.test.current(), target: dst && getComputedStyle(dst).visibility });
+    };
+    requestAnimationFrame(tick);
+    const a = performance.now(); document.querySelector('.playslot .btn-play').click(); clickMs = performance.now() - a;
+  }));
+  assert.ok(r.clickMs < 250, `the Start tap blocked the page for ${Math.round(r.clickMs)} ms`); // the audio device opens at load, not on the tap
+  assert.ok(r.maxCarry >= 1, 'no cube was carried');
+  assert.equal(r.left, 0, 'a carried clone was left behind');
+  assert.equal(r.cur, '002');
+  assert.equal(r.target, 'visible');
+  noErrors(p);
+});
+
+test('recaps add one statement at a time; nothing is half-visible before it is said', async () => {
+  const p = await H.open(browser);
+  await H.jump(p, '087');
+  const shown = () => p.evaluate(() => [...document.querySelectorAll('.recap__item')].filter(i => i.getClientRects().length && getComputedStyle(i).visibility !== 'hidden').length);
+  const counts = await p.evaluate(() => [document.querySelectorAll('.recap__pip').length, document.querySelectorAll('.recap__item').length]);
+  assert.ok(counts[0] > 1 && counts[0] === counts[1], 'one crystal per statement');
+  assert.equal(await shown(), 0);
+  for (let k = 1; k <= 2; k++) {
+    await H.primary(p); await H.settle(p);
+    assert.equal(await shown(), k);
+    assert.equal(await p.locator('.recap__pip.is-on').count(), k);
+  }
+  noErrors(p);
+});
+
+test('screens of one concept keep their panels still (table, products, board)', async () => {
+  const p = await H.open(browser);
+  // each screen is centred on the stage on its own, so the panel may glide sideways; its height, size and row line stay put
+  const slabs = async id => { await H.jump(p, id); return p.evaluate(() => [...document.querySelectorAll('#work .slab')].map(s => { const r = s.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(','); })); };
+  for (const [a, b] of [['037', '049'], ['037', '059'], ['060', '072'], ['088', '106'], ['090', '098'], ['107', '116'], ['017', '020']]) {
+    const sa = await slabs(a), sb = await slabs(b);
+    assert.equal(sa[0], sb[0], `main panel moved between ${a} and ${b}`);
+  }
+  // the division table shows its full height from the first row; the rows still to check are dashed
+  await H.jump(p, '037');
+  assert.equal(await p.locator('.dtable .drow.is-slot').count(), 10);
+  noErrors(p);
+});
+
+test('one concept, one screen: the pairs become the factor list on the table screen, and 6 × 1 … builds its multiples beside the list', async () => {
+  const p = await H.open(browser);
+  const group = id => p.evaluate(i => ICM.pages[i].group, id);
+  assert.equal(await group('059'), await group('037'));
+  assert.equal(await group('072'), await group('060'));
+  for (const id of ['088', '089', '100', '101', '106']) assert.equal(await group(id), await group('090'), `${id} is on the multiples-of-6 screen`);
+  await H.jump(p, '059');
+  assert.equal(await p.locator('#work .nrow').count(), 1, 'the factor list is built on the table screen');
+  assert.equal(await p.locator('#work .sumcard').count(), 1, 'the pairs-to-factors card sits beside the table');
+  noErrors(p);
+});
+
+test('the narrator box and the screen content share the stage centre line', async () => {
+  const p = await H.open(browser, { viewport: { width: 1366, height: 768 } });
+  for (const id of ['002', '037', '046', '059', '090', '104', '118', '128']) {
+    await H.jump(p, id); await p.waitForTimeout(650);
+    const m = await p.evaluate(() => {
+      const app = document.getElementById('app').getBoundingClientRect(), cx = app.left + app.width / 2;
+      const n = document.querySelector('.narr').getBoundingClientRect();
+      const els = [...document.querySelectorAll('#work > *')].map(e => e.getBoundingClientRect()).filter(r => r.width > 2 && r.height > 2);
+      const L = Math.min(...els.map(r => r.left)), R = Math.max(...els.map(r => r.right));
+      return { narr: n.left + n.width / 2 - cx, work: (L + R) / 2 - cx, unit: app.width / 1600 };
+    });
+    assert.ok(Math.abs(m.narr) < 2, `${id}: narrator off centre by ${m.narr.toFixed(1)}px`);
+    assert.ok(Math.abs(m.work) < 12 * m.unit + 2, `${id}: content off centre by ${m.work.toFixed(1)}px`);
+  }
+  noErrors(p);
+});
+
+test('rapid page changes leave no unhandled rejections from cancelled animations', async () => {
+  const p = await H.open(browser, { query: 'voice=off&dev=1' });
+  const ids = await p.evaluate(() => ICM.order.main.slice(0, 70));
+  for (const id of ids) { await p.evaluate(i => ICM.engine.go(i), id); await p.waitForTimeout(110); }
+  await p.waitForTimeout(900);
+  noErrors(p);
 });

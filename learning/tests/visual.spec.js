@@ -17,6 +17,7 @@ const INTERACTIVE = '.nav button, .playslot button, .topnav button:not([data-btn
 let browser;
 test.before(async () => { browser = await H.launch(); });
 test.after(async () => { await browser.close(); });
+test.afterEach(() => H.closeAll());
 
 /** layout problems on the current state, measured in CSS pixels */
 function audit() {

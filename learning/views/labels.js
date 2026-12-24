@@ -10,7 +10,7 @@
   function diagram(ctx, a, b, p, o) {
     o = o || {};
     const d = {};
-    slab(ctx.root, 100, -6, 990, 556);
+    const sl = slab(ctx.root, 100, -6, 990, 556); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1';
     d.row = eq([a, '×', b, '=', p], { size: 'lg', label: `${a} times ${b} equals ${p}` });
     d.row.cubes[0].dataset.state = 'idle'; d.row.cubes[1].dataset.state = 'idle'; d.row.cubes[2].dataset.state = 'lilac';
     centreAt(d.row.el, 595, EQ_Y); ctx.root.append(d.row.el);
@@ -42,12 +42,13 @@
       build(ctx) {
         const d = ctx.data;
         if (o.phase === 'carry') {
-          slab(ctx.root, 420, 80, 350, 260);
-          d.six = ICM.cube(6, { size: 'xl', state: 'idle' }); place(d.six, 517, 130); ctx.root.append(d.six);
+          const sl = slab(ctx.root, 420, 80, 350, 260); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1'; // the panel opens out into 128's
+          d.six = ICM.cube(6, { size: 'xl', state: 'idle' }); d.six.dataset.carry = 'n6'; place(d.six, 517, 130); ctx.root.append(d.six);
           return;
         }
         const [a, b, p] = o.eq;
         Object.assign(d, diagram(ctx, a, b, p, { showF: ['both', 'transfer', 'multiple'].includes(o.phase), showM: ['both', 'transfer'].includes(o.phase) }));
+        if (d.row && d.row.cubes) d.row.cubes[0].dataset.carry = 'n' + a; // 127's 6 flies into the equation
         if (o.phase === 'build') { d.row.cubes.slice(1).forEach(c => (c.style.visibility = 'hidden')); d.row.ops.forEach(x => (x.style.visibility = 'hidden')); }
         if (o.phase === 'multiple') { d.fBr.style.opacity = '.45'; if (d.fLab) d.fLab.style.opacity = '.45'; }
         if (o.notes) d.notes = o.notes.map((t, i) => { const n = h('div', { class: 'note', text: t }); centreAt(n, 595, 448 + i * 46, 1100); ctx.root.append(n); n.style.visibility = 'hidden'; return n; });

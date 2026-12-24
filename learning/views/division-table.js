@@ -41,11 +41,16 @@
         }
         if (o.phase === 'array') {
           const g = unitGroups(24, 12, { label: '24 units in two equal rows of 12' });
-          place(g.wrap, 300, 362, 700); g.wrap.style.flexDirection = 'column'; g.wrap.style.gap = 'calc(var(--u)*8)';
-          g.wrap.style.visibility = 'hidden'; ctx.root.append(g.wrap); d.arr = g;
-          d.left = h('div', { class: 'ugroup', style: 'position:absolute;width:calc(var(--u)*120);height:calc(var(--u)*72);border-style:dashed;border-color:#ffda69aa', 'aria-hidden': 'true' });
-          place(d.left, 920, 362); d.left.style.visibility = 'hidden'; ctx.root.append(d.left);
-          d.leftLabel = h('div', { class: 'ulabel', text: '0 left over' }); place(d.leftLabel, 900, 440, 160); d.leftLabel.style.visibility = 'hidden'; ctx.root.append(d.leftLabel);
+          // the two rows and the empty leftover box sit together, centred under the equations
+          const rowWrap = h('div', { class: 'is-centred', style: 'position:absolute;display:flex;align-items:flex-start;justify-content:center;gap:calc(var(--u)*40)' });
+          centreAt(rowWrap, 595, 362, 1000);
+          g.wrap.style.position = 'relative'; g.wrap.style.flexDirection = 'column'; g.wrap.style.gap = 'calc(var(--u)*8)';
+          g.wrap.style.visibility = 'hidden'; d.arr = g;
+          const leftCol = h('div', { style: 'display:grid;justify-items:center;gap:calc(var(--u)*8)' });
+          d.left = h('div', { class: 'ugroup', style: 'width:calc(var(--u)*120);height:calc(var(--u)*72);border-style:dashed;border-color:#ffda69aa', 'aria-hidden': 'true' });
+          d.leftLabel = h('div', { class: 'ulabel', text: '0 left over' });
+          d.left.style.visibility = 'hidden'; d.leftLabel.style.visibility = 'hidden';
+          leftCol.append(d.left, d.leftLabel); rowWrap.append(g.wrap, leftCol); ctx.root.append(rowWrap);
           d.note = h('div', { class: 'note note--warm', text: '2 and 12 are factors of 24.' }); centreAt(d.note, 595, 486); d.note.style.visibility = 'hidden'; ctx.root.append(d.note);
         }
         if (o.phase === 'define') {
@@ -104,7 +109,9 @@
   function buildTable(ctx, n, rows, o) {
     o = o || {};
     const d = ctx.data;
-    slab(ctx.root, 0, -8, o.slabW || 880, Math.max(140, 66 + rows.length * 72 + 12));
+    // the table keeps its full height from the first row: divisors still to check wait as faint dashed rows
+    const total = Math.max(rows.length, o.total || 6);
+    slab(ctx.root, 0, -8, o.slabW || 868, Math.max(140, 66 + total * 66 + 12));
     const t = h('div', { class: 'dtable', role: 'table', 'aria-label': `Checking divisors of ${n}` });
     place(t, 24, 4);
     t.append(h('div', { class: 'dtable__h', role: 'columnheader', text: 'Division' }), h('div', { class: 'dtable__h', role: 'columnheader', text: 'Factor pair' }));
@@ -143,6 +150,7 @@
       if (r.reveal === 'rem' || r.reveal === 'nf') { if (r.reveal === 'rem') qEl.style.visibility = 'hidden'; }
       return { r, left, right, qEl, pairEl, partner, pendEl, nfEl };
     });
+    for (let k = rows.length; k < total; k++) t.append(h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }), h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }));
     ctx.root.append(t);
     d.table = t;
     return t;
@@ -159,8 +167,8 @@
 
   function remPanel(ctx, n, d, show) {
     const { q, r } = M.divmod(n, d);
-    const panel = h('div', { style: 'position:absolute' }); place(panel, 906, 14, 280, 440);
-    slab(ctx.root, 894, -8, 302, 480);
+    const panel = h('div', { style: 'position:absolute' }); place(panel, 896, 14, 282, 440);
+    slab(ctx.root, 884, -8, 306, 474);
     const g = unitGroups(n, d, { label: `${n} units: ${q} groups of ${d} and ${r} left over` });
     g.wrap.style.position = 'relative'; g.wrap.style.gap = 'calc(var(--u)*10)';
     panel.append(g.wrap);
@@ -259,6 +267,64 @@
     };
   }
 
+  /* ---------- the table's last steps (057–059, 071–072): one concept, one screen ----------
+     The finished table stays. Its factor-pair rows light up (repeats and non-factors dim), each number of each pair flies
+     into the factor row under the table, and a side card counts pairs and factors.
+     row: 'tray' (where the factors will land) | 'pending' (collected on the cue) | 'filled' */
+  function tableCollect(o) {
+    const n = o.n, ps = M.pairs(n), fs = M.factors(n);
+    return tablePage({ id: o.id, src: o.src, group: o.group, concept: o.concept, n, upto: o.upto || 6, phase: 'done', line: o.line, next: o.next, milestone: o.milestone,
+      extra(ctx) {
+        const d = ctx.data;
+        d.pairRows = d.rowEls.filter(r => r.pairEl && r.r.d <= r.r.q);
+        d.otherRows = d.rowEls.filter(r => !d.pairRows.includes(r));
+        const lit = o.phase !== 'pairs' || ctx.instant;
+        if (lit) { d.pairRows.forEach(r => r.right.classList.add('is-link')); d.otherRows.forEach(r => { r.left.classList.add('is-dim'); r.right.classList.add('is-dim'); }); }
+        d.row = numRow({ head: `Factors of ${n}`, values: fs, count: `${fs.length} factors`, state: v => (o.accent === v ? 'warm' : 'idle') });
+        place(d.row.el, 0, 478, 1186); ctx.root.append(d.row.el); d.fs = fs;
+        d.row.count.style.visibility = o.phase === 'factors' && ctx.instant ? '' : 'hidden';
+        if (o.row === 'tray') {
+          d.row.cubes.forEach(c => (c.style.visibility = 'hidden'));
+          const tray = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); ctx.root.insertBefore(tray, d.row.el);
+          requestAnimationFrame(() => { const r = local(d.row.cells); place(tray, r.x - 12, r.y - 7, r.w + 24); }); // once the row has laid out
+        }
+        if (o.row === 'pending') d.row.cubes.forEach(c => c.classList.add('is-pending'));
+        if (o.phase === 'factors') {
+          // the count, on a card beside the table
+          slab(ctx.root, 884, -8, 306, 474);
+          const card = h('div', { class: 'sumcard', role: 'note' });
+          card.append(h('div', { class: 'sumcard__big', text: `${ps.length} pairs` }), h('div', { class: 'sumcard__arrow', 'aria-hidden': 'true', text: '↓' }), h('div', { class: 'sumcard__big sumcard__big--warm', text: `${fs.length} factors` }));
+          if (o.note) card.append(h('div', { class: 'sumcard__note', text: o.note }));
+          place(card, 896, 40, 282); ctx.root.append(card); d.card = card;
+          if (!ctx.instant) card.style.visibility = 'hidden';
+        }
+      },
+      cues: ctx => {
+        const d = ctx.data;
+        if (o.phase === 'pairs') return [{ on: o.cue, run: () => {
+          d.otherRows.forEach(r => { r.left.classList.add('is-dim'); r.right.classList.add('is-dim'); });
+          d.pairRows.forEach((r, i) => ICM.scene.after(140 * i, () => { r.right.classList.add('is-link'); motion.pulse(r.right); }));
+          return ICM.scene.after(140 * d.pairRows.length + 200);
+        } }];
+        if (o.phase === 'collect') return [{ on: o.cue, run: () => {
+          // both numbers of every pair fly into the row; a square's twin numbers land on one cube
+          const jobs = []; let i = 0;
+          d.pairRows.forEach(r => [r.pairEl.opA, r.partner].forEach(sp => {
+            const v = +sp.textContent, dst = d.row.cubes[d.fs.indexOf(v)];
+            jobs.push(fx.transfer(sp, dst, { duration: 540, delay: 90 * i++, ghost: ICM.cube(v, { size: 'xs', flat: true, decorative: true }), sound: i === 1, settle: true }));
+          }));
+          return Promise.all(jobs).then(() => ICM.sfx.chime());
+        } }];
+        if (o.phase === 'factors') return [{ on: o.cue, run: () => {
+          d.row.cubes.forEach((c, i) => motion.pulse(c, i * 70));
+          d.row.count.style.visibility = ''; motion.enter(d.row.count, d.row.cubes.length * 70, 340);
+          d.card.style.visibility = ''; motion.enter(d.card, 200, 380);
+          if (o.accent) motion.glow(d.row.cubes[d.fs.indexOf(o.accent)]);
+        } }];
+        return [];
+      } });
+  }
+
   /* ---------- pairs summary and collection (057–059, 071–072) ---------- */
   function pairsSummary(o) {
     // phase: 'pairs' | 'collect' | 'factors'
@@ -307,5 +373,5 @@
     };
   }
 
-  ICM.views = Object.assign(ICM.views || {}, { table: { divIntro, tablePage, quotientFail, pairsSummary, spec, unitGroups, remPanel, revealPair, CHOICES } });
+  ICM.views = Object.assign(ICM.views || {}, { table: { tableCollect, divIntro, tablePage, quotientFail, pairsSummary, spec, unitGroups, remPanel, revealPair, CHOICES } });
 })(window.ICM = window.ICM || {});

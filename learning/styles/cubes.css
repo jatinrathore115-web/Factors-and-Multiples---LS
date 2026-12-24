@@ -26,7 +26,7 @@
 .ice[data-state="lilac"]    { --light: #f6f0ff; --core: #c9b5ff; --edge: #7656d6; --rimc: #efe6ff; }
 
 .ice__shadow { position: absolute; left: 10%; right: 4%; bottom: -9%; height: 16%; border-radius: 50%;
-  background: radial-gradient(closest-side, #0a2a6a55, #0a2a6a00); filter: blur(1px); pointer-events: none; }
+  background: radial-gradient(closest-side, #0a2a6a50, #0a2a6a26 55%, #0a2a6a00); pointer-events: none; }
 .ice__body { position: absolute; inset: 6%; transform-style: preserve-3d; transform: rotateX(-9deg) rotateY(-12deg); }
 .ice__face { position: absolute; inset: 0; backface-visibility: hidden;
   border: max(1.5px, calc(var(--s) * .016)) solid var(--rimc); border-radius: 14%;
@@ -87,6 +87,11 @@
 .ice[data-state="selected"] .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, inset -4px -5px 9px #084f9926, 0 0 0 max(2px, calc(var(--s)*.035)) #FFDA69, 0 0 calc(var(--s)*.22) #ffda6988; }
 .ice--ghost { opacity: .4; }
 .ice.is-broken .ice__body, .ice.is-broken .ice__value, .ice.is-broken .ice__shadow, .ice.is-broken .ice__caret { visibility: hidden; }
+/* after a shatter the slot is never a hole: a faint frost outline keeps the equation's shape until Try again rebuilds it */
+.ice.is-broken::after { content: ""; position: absolute; inset: 9%; border-radius: 16%; border: max(1.5px, calc(var(--s)*.025)) dashed #d6f6ff99; background: #bff8ff14; pointer-events: none;
+  animation: ice-ghost .36s .18s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes ice-ghost { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+html.reduced-motion .ice.is-broken::after { animation: none; }
 .ice.is-pending { visibility: hidden; }
 .ice.is-focus .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, 0 0 0 max(2px, calc(var(--s)*.03)) #FFDA69, 0 0 calc(var(--s)*.25) #ffda69aa; }
 .ice.is-glow .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, 0 0 0 max(2px, calc(var(--s)*.03)) #bff8ff, 0 0 calc(var(--s)*.3) #bff8ffcc; }

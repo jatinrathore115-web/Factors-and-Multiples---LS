@@ -21,7 +21,7 @@
   add(T.divIntro({ id: '035', src: 35, group: G4, concept: C4, phase: 'define', line: 'A factor divides a number exactly.', next: '036' }));
 
   add(T.tablePage({ id: '036', src: 36, group: GT, concept: CT, n: 24, upto: 0, phase: 'done', line: "Let's check each number in order. Start with 1.", next: '037',
-    extra(ctx) { const g = h('div', { class: 'drow is-active', style: 'position:absolute;border:2px dashed #ffda69aa', 'aria-hidden': 'true' }); ICM.v.place(g, 24, 60, 840, 68); g.style.visibility = 'hidden'; ctx.root.append(g); ctx.data.ghostRow = g; },
+    extra(ctx) { const g = h('div', { class: 'drow is-active', style: 'position:absolute;border:2px dashed #ffda69aa', 'aria-hidden': 'true' }); ICM.v.place(g, 24, 60, 820, 62); g.style.visibility = 'hidden'; ctx.root.append(g); ctx.data.ghostRow = g; },
     cues: ctx => [{ on: '1', run: () => { ctx.data.ghostRow.style.visibility = ''; motion.enter(ctx.data.ghostRow); } }] }));
   const QF = '041';
   add(T.tablePage({ id: '037', src: 37, group: GT, concept: CT, n: 24, upto: 1, phase: 'ask', line: '24 divided by 1 equals what?', fail: QF, success: '038' }));
@@ -56,8 +56,8 @@
     } }));
   add(T.tablePage({ id: '056', src: 56, group: GT, concept: CT, n: 24, upto: 6, phase: 'done', line: 'From here, the pairs only repeat. No new pairs remain.', next: '057',
     extra(ctx) {
-      ICM.v.slab(ctx.root, 894, -8, 302, 480);
-      const box = h('div', { style: 'position:absolute;display:grid;gap:calc(var(--u)*14);justify-items:center' }); ICM.v.place(box, 900, 10, 290);
+      ICM.v.slab(ctx.root, 884, -8, 306, 474);
+      const box = h('div', { style: 'position:absolute;display:grid;gap:calc(var(--u)*14);justify-items:center' }); ICM.v.place(box, 896, 10, 282);
       box.append(h('div', { class: 'ulabel', text: 'Later divisors repeat:' }));
       ctx.data.rep = [[8, 3], [12, 2], [24, 1]].map(([a, b]) => { const c = chip(`${a} × ${b} = ${b} × ${a}`, { small: true, state: 'idle' }); c.classList.add('is-ghost'); box.append(c); return c; });
       const why = h('div', { class: 'ulabel', style: 'font-size:calc(var(--u)*24);color:#ffda69', text: 'Both numbers above 4 and 6? 5 × 5 = 25 is already more than 24.' });
@@ -66,9 +66,10 @@
     },
     cues: ctx => [{ on: 'repeat', run: () => ctx.data.rep.forEach((c, i) => { c.classList.remove('is-ghost'); motion.enter(c, i * 160); }) },
       { on: 'no', run: () => { ctx.data.why.style.visibility = ''; motion.fadeIn(ctx.data.why, 0, 360); } }] }));
-  add(T.pairsSummary({ id: '057', src: 57, group: 'collect24', concept: CT, n: 24, phase: 'pairs', line: 'Here are all four factor pairs of 24.', cue: 'four', next: '058' }));
-  add(T.pairsSummary({ id: '058', src: 58, group: 'collect24', concept: CT, n: 24, phase: 'collect', line: 'Collect each number from the pairs.', cue: 'collect', next: '059' }));
-  add(T.pairsSummary({ id: '059', src: 59, group: 'collect24', concept: CT, n: 24, phase: 'factors', line: '24 has eight factors.', cue: 'eight', note: 'Four pairs give eight factors.', next: '060', milestone: 'm4' }));
+  // 057–059 finish on the table's own screen: the pairs light up, their numbers fly into the factor row, a card counts them
+  add(T.tableCollect({ id: '057', src: 57, group: GT, concept: CT, n: 24, phase: 'pairs', row: 'tray', line: 'Here are all four factor pairs of 24.', cue: 'four', next: '058' }));
+  add(T.tableCollect({ id: '058', src: 58, group: GT, concept: CT, n: 24, phase: 'collect', row: 'pending', line: 'Collect each number from the pairs.', cue: 'collect', next: '059' }));
+  add(T.tableCollect({ id: '059', src: 59, group: GT, concept: CT, n: 24, phase: 'factors', row: 'filled', line: '24 has eight factors.', cue: 'eight', note: 'Each pair gives two factors.', next: '060', milestone: 'm4' }));
 
   /* ---------- A square number (060–072) ---------- */
   const G5 = 'table36', C5 = 'A square number';
@@ -105,8 +106,8 @@
       }); });
       return Promise.all(jobs);
     } }, { on: 'once', run: () => { const six = ctx.data.list.cubes[ctx.data.fs.indexOf(6)]; motion.glow(six); return ICM.scene.after(900, () => motion.pulse(six)); } }] }));
-  add(T.pairsSummary({ id: '071', src: 71, group: 'collect36', concept: C5, n: 36, phase: 'pairs', line: 'Here are all the factor pairs of 36.', cue: 'pairs', next: '072' }));
-  add(T.pairsSummary({ id: '072', src: 72, group: 'collect36', concept: C5, n: 36, phase: 'factors', line: '6 appears just once among the factors of 36.', cue: 'once', accent: 6, note: 'Five pairs, nine factors: 6 × 6 gives one 6.', next: '073', milestone: 'm5' }));
+  add(T.tableCollect({ id: '071', src: 71, group: G5, concept: C5, n: 36, phase: 'pairs', row: 'filled', accent: 6, line: 'Here are all the factor pairs of 36.', cue: 'pairs', next: '072' }));
+  add(T.tableCollect({ id: '072', src: 72, group: G5, concept: C5, n: 36, phase: 'factors', row: 'filled', accent: 6, line: '6 appears just once among the factors of 36.', cue: 'once', note: '6 × 6 gives one 6.', next: '073', milestone: 'm5' }));
 
   /* ---------- Factor properties and common factors (073–087) ---------- */
   const G6 = 'flists', C6 = 'Factor properties and common factors';
@@ -156,8 +157,8 @@
   /* ---------- Build positive multiples of 6 (088–106) ---------- */
   const G7 = 'prod6', C7 = 'Build positive multiples of 6', GM = 'mrow6';
   const PH = '093';
-  add(Pr.bridge({ id: '088', src: 88, group: 'bridge6', concept: C7, phase: 'recall', line: 'We found numbers that multiply to give 6.', next: '089' }));
-  add(Pr.bridge({ id: '089', src: 89, group: 'bridge6', concept: C7, phase: 'preview', line: "Now let's multiply 6 by other numbers.", next: '090' }));
+  add(Pr.bridge({ id: '088', src: 88, group: G7, concept: C7, phase: 'recall', line: 'We found numbers that multiply to give 6.', next: '089' }));
+  add(Pr.bridge({ id: '089', src: 89, group: G7, concept: C7, phase: 'preview', line: "Now let's multiply 6 by other numbers.", next: '090' }));
   add(Pr.prodPage({ id: '090', src: 90, group: G7, concept: C7, base: 6, upto: 1, phase: 'show', line: '6 multiplied by 1 gives 6.', next: '091' }));
   add(Pr.prodPage({ id: '091', src: 91, group: G7, concept: C7, base: 6, upto: 2, phase: 'show', line: '6 multiplied by 2 gives 12.', next: '092' }));
   add(Pr.prodPage({ id: '092', src: 92, group: G7, concept: C7, base: 6, upto: 3, phase: 'ask', line: 'Complete the next product.', fail: PH, success: '094' }));
@@ -169,12 +170,12 @@
   add(Pr.prodPage({ id: '098', src: 98, group: G7, concept: C7, base: 6, upto: 5, phase: 'confirm', line: '6 multiplied by 5 gives 30.', next: '099' }));
   add(Pr.prodPage({ id: '099', src: 99, group: G7, concept: C7, base: 6, upto: 5, phase: 'products', line: 'Look at the products we got.', next: '100' }));
   add(Pr.multRow({ id: '100', src: 100, group: G7, concept: C7, base: 6, phase: 'collect', cue: 'positive', line: 'These are the positive multiples of 6.', next: '101' }));
-  add(Pr.multRow({ id: '101', src: 101, group: GM, concept: C7, base: 6, phase: 'rule', line: 'Multiply by 1, 2, 3, and so on to get positive multiples.', next: '102' }));
-  add(Pr.multRow({ id: '102', src: 102, group: GM, concept: C7, base: 6, phase: 'first', line: '6 is the first positive multiple of 6.', next: '103' }));
-  add(Pr.multRow({ id: '103', src: 103, group: GM, concept: C7, base: 6, phase: 'itself', line: 'Every positive whole number is a multiple of itself.', next: '104' }));
-  add(Pr.multRow({ id: '104', src: 104, group: GM, concept: C7, base: 6, phase: 'lower', line: 'No positive multiple of a number is smaller than the number itself.', next: '105' }));
-  add(Pr.multRow({ id: '105', src: 105, group: GM, concept: C7, base: 6, phase: 'extend', line: 'We can keep adding 6 to get more multiples of 6.', next: '106' }));
-  add(Pr.multRow({ id: '106', src: 106, group: GM, concept: C7, base: 6, count: 7, phase: 'endless', line: 'Positive multiples never end.', next: '107', milestone: 'm7' }));
+  add(Pr.multRow({ id: '101', src: 101, group: G7, concept: C7, base: 6, phase: 'rule', line: 'Multiply by 1, 2, 3, and so on to get positive multiples.', next: '102' }));
+  add(Pr.multRow({ id: '102', src: 102, group: G7, concept: C7, base: 6, phase: 'first', line: '6 is the first positive multiple of 6.', next: '103' }));
+  add(Pr.multRow({ id: '103', src: 103, group: G7, concept: C7, base: 6, phase: 'itself', line: 'Every positive whole number is a multiple of itself.', next: '104' }));
+  add(Pr.multRow({ id: '104', src: 104, group: G7, concept: C7, base: 6, phase: 'lower', line: 'No positive multiple of a number is smaller than the number itself.', next: '105' }));
+  add(Pr.multRow({ id: '105', src: 105, group: G7, concept: C7, base: 6, phase: 'extend', line: 'We can keep adding 6 to get more multiples of 6.', next: '106' }));
+  add(Pr.multRow({ id: '106', src: 106, group: G7, concept: C7, base: 6, count: 7, phase: 'endless', line: 'Positive multiples never end.', next: '107', milestone: 'm7' }));
 
   /* ---------- Transfer to 8 (107–116) ---------- */
   const G8 = 'prod8', C8 = 'Transfer to 8', PH8 = '112';

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<!-- built 2026-12-24T06:19:24.761Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
+<!-- built 2026-12-24T09:43:23.590Z by tools/build.mjs from 28 source files; edit the sources, not this file -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ice Cave Maths • Factors and Multiples</title>
@@ -43,29 +43,41 @@ button { font-family: inherit; }
 .work { position: absolute; left: calc(var(--u)*205); top: calc(var(--u)*194); width: calc(var(--u)*1190); height: calc(var(--u)*558); }
 .layer-fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
 .layer-ghost { position: absolute; inset: 0; pointer-events: none; z-index: 31; }
+.layer-carry { z-index: 32; }
+/* title: large white-to-cyan lettering, gold ampersand */
+.title-head { margin: 0; text-align: center; font-weight: 900; font-size: calc(var(--u)*76); line-height: 1.02; letter-spacing: .005em;
+  background: linear-gradient(180deg, #ffffff 0%, #f2fdff 42%, #a8eaff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 calc(var(--u)*4) 0 #0a2f66) drop-shadow(0 calc(var(--u)*10) calc(var(--u)*16) #04163a55); }
+.title-head__amp { background: linear-gradient(180deg, #fff3b8, #ffd24d 55%, #f0a81e); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .layer-pop { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
 .layer-pop > * { pointer-events: auto; }
 
 /* ---------- narrator capsule ---------- */
 .narr {
-  /* sized to its caption (see fitNarr in core/engine.js): grows right from beside the guide, centred on the guide's height */
-  position: absolute; left: calc(var(--u)*225); top: calc(var(--u)*108); transform: translateY(-50%);
+  /* sized to its caption (see fitNarr in core/engine.js), centred on the stage axis like the content below it, level with the guide */
+  position: absolute; left: 50%; top: calc(var(--u)*108); transform: translate(-50%, -50%);
   width: max-content; max-width: calc(var(--u)*900); /* leaves the top-right slide panel clear */ min-width: calc(var(--u)*300); min-height: calc(var(--u)*92); box-sizing: border-box; overflow: hidden;
   border-radius: calc(var(--u)*70); background: rgb(9 40 73 / .92);
   box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #bff8ffb0, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, inset 0 calc(var(--u)*-14) calc(var(--u)*30) #76ddff1a;
-  display: flex; align-items: center; padding: calc(var(--u)*20) calc(var(--u)*50) calc(var(--u)*20) calc(var(--u)*56); z-index: 20;
+  display: flex; align-items: center; justify-content: center; padding: calc(var(--u)*20) calc(var(--u)*53); z-index: 20;
   transition: opacity .3s;
 }
+/* one line: fitNarr (core/engine.js) lowers the font size only as far as a caption needs to fit beside the slide panel.
+   Below a 12 px legibility floor (small phones, the longest captions) it wraps instead: .is-wrap */
 .narr__text {
   margin: 0; font-weight: 800; color: var(--frost); line-height: 1.26;
-  font-size: max(16px, calc(var(--u)*40)); letter-spacing: .005em;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  text-wrap: balance; /* two-line captions split evenly, no long line over a short tail */
+  font-size: calc(var(--u)*40); letter-spacing: .005em;
+  display: block; white-space: nowrap; overflow: hidden;
 }
-.narr__text.is-long { font-size: max(16px, calc(var(--u)*34)); }
-.narr__text.is-xlong { font-size: max(15px, calc(var(--u)*30)); line-height: 1.2; -webkit-line-clamp: 3; } /* the few longest lines may take a third line */
-.narr__text .w { opacity: 0; transition: opacity .16s ease-out; }
-.narr__text .w.on, .full-captions .narr__text .w { opacity: 1; }
+.narr__text.is-wrap { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-wrap: balance; line-height: 1.2; }
+/* word by word: each word pops gently into place as it is spoken (fades in while growing from 86 %); unspoken words keep their space,
+   so the line never shifts. A shrunken word never pokes outside the capsule. Opacity + transform only: composited, cheap on slow devices */
+.narr__text .w { display: inline-block; opacity: 0; transform: scale(.86); transform-origin: 50% 70%;
+  transition: opacity .2s cubic-bezier(.2,.7,.3,1), transform .28s cubic-bezier(.34,1.4,.64,1); }
+.narr__text .w.on, .full-captions .narr__text .w { opacity: 1; transform: none; }
+.narr__text.is-measuring .w { transform: none !important; transition: none !important; }
+html.reduced-motion .narr__text .w { transform: none; transition: opacity .16s ease-out; }
+@media (prefers-reduced-motion: reduce) { .narr__text .w { transform: none; transition: opacity .16s ease-out; } }
 .narr__text .w.num { color: var(--warm); }
 .narr.is-hidden { opacity: 0; pointer-events: none; }
 
@@ -86,7 +98,10 @@ button { font-family: inherit; }
 .nav { position: absolute; left: calc(var(--u)*60); right: calc(var(--u)*60); top: calc(var(--u)*776); height: calc(var(--u)*94); display: flex; align-items: center; gap: calc(var(--u)*14); z-index: 22; pointer-events: none; }
 .nav > * { pointer-events: auto; }
 .nav__spacer { flex: 1; pointer-events: none; }
-.nav__right { display: flex; gap: calc(var(--u)*18); align-items: center; }
+/* the main action slot: centred (x 800), shared by Check, Add pair, Try again, Start again; Next and Back live in the top-right panel */
+.nav__right { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: calc(var(--u)*20); align-items: center; }
+.nav__right .btn { --h: max(48px, calc(var(--u)*88)); min-width: max(128px, calc(var(--u)*270)); font-size: max(18px, calc(var(--u)*35)); }
+.nav__right .btn--ghost { min-width: max(104px, calc(var(--u)*200)); font-size: max(17px, calc(var(--u)*31)); } /* Done sits beside Add pair, quieter */
 
 /* ---------- portrait handling ---------- */
 .rotate { display: none; }
@@ -105,9 +120,10 @@ html.portrait-ok body { overflow: auto; }
   html.portrait-ok .work { left: calc(var(--u) * 10); top: calc(var(--u) * 22); }
   html.portrait-ok .narr { position: relative; grid-area: narr; left: auto; top: auto; transform: none; width: auto !important; max-width: none; min-width: 0; height: auto; min-height: 96px;
     margin: 12px 12px 8px 12px; border-radius: 26px; padding: 14px 18px 14px 92px; }
-  html.portrait-ok .narr__text { font-size: 20px; -webkit-line-clamp: 4; }
+  html.portrait-ok .narr__text { font-size: 20px !important; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
   html.portrait-ok .guide { left: 16px; top: 14px; width: 72px; height: 80px; }
   html.portrait-ok .nav { position: relative; grid-area: nav; left: auto; right: auto; top: auto; height: auto; padding: 12px; flex-wrap: wrap; }
+  html.portrait-ok .nav__right { position: static; transform: none; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
   html.portrait-ok .tray { top: 8px; }
 }
 
@@ -130,17 +146,17 @@ html.portrait-ok body { overflow: auto; }
    Pinned to the corner with one inset on both sides (--corner); the crystal column below lines up with the Next button's right edge. */
 .app > * { --corner: max(10px, calc(var(--u)*24)); }
 .topnav { position: absolute; right: var(--corner); top: var(--corner); z-index: 22;
-  display: flex; align-items: center; gap: calc(var(--u)*12); padding: calc(var(--u)*8);
+  display: flex; align-items: center; gap: calc(var(--u)*10); padding: calc(var(--u)*7);
   border-radius: 999px; background: rgb(9 40 73 / .86);
   box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff80, 0 calc(var(--u)*8) calc(var(--u)*22) #04163a55; }
-.topnav .icon-btn { width: max(44px, calc(var(--u)*64)); height: max(44px, calc(var(--u)*64)); }
+.topnav .icon-btn { width: max(44px, calc(var(--u)*54)); height: max(44px, calc(var(--u)*54)); }
 .topnav .icon-btn svg { width: 46%; height: 46%; }
-.topnav__progress { display: grid; gap: calc(var(--u)*7); justify-items: center; min-width: max(72px, calc(var(--u)*142)); padding: 0 calc(var(--u)*4); }
-.topnav__count { font-weight: 800; font-size: max(13px, calc(var(--u)*25)); line-height: 1; color: var(--frost); font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
-.topnav__bar { width: 100%; height: max(3px, calc(var(--u)*6)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; }
+.topnav__progress { display: grid; gap: calc(var(--u)*6); justify-items: center; min-width: max(72px, calc(var(--u)*120)); padding: 0 calc(var(--u)*4); }
+.topnav__count { font-weight: 800; font-size: max(13px, calc(var(--u)*21)); line-height: 1; color: var(--frost); font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+.topnav__bar { width: 100%; height: max(3px, calc(var(--u)*5)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; }
 .topnav__fill { height: 100%; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
 .topnav.is-blank .topnav__progress { visibility: hidden; }
-.btn.btn--next { --h: max(44px, calc(var(--u)*64)); min-width: max(72px, calc(var(--u)*150)); padding: 0 calc(var(--u)*26); font-size: max(15px, calc(var(--u)*27)); }
+.btn.btn--next { --h: max(44px, calc(var(--u)*54)); min-width: max(72px, calc(var(--u)*126)); padding: 0 calc(var(--u)*22); font-size: max(15px, calc(var(--u)*23)); }
 .btn.btn--next[aria-disabled="true"] { opacity: .38; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .topnav__fill { transition: none; } }
 /* ---------- title: round play button, centred on the stage below the cubes ----------
@@ -148,6 +164,7 @@ html.portrait-ok body { overflow: auto; }
    A slow "breathing" scale plus a halo that widens and fades invites the first tap. */
 .playslot { position: absolute; left: 50%; top: calc(var(--u)*718); transform: translate(-50%, -50%); z-index: 23; pointer-events: none; }
 .playslot:empty { display: none; }
+.playslot.has-companion { top: calc(var(--u)*652); }
 .btn-play { --s: max(92px, calc(var(--u)*172)); position: relative; display: grid; place-items: center; width: var(--s); height: var(--s); padding: calc(var(--s)*.085);
   border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
   background: linear-gradient(155deg, #fff4b8 0%, #ffd34d 22%, #f2a922 52%, #c97d12 78%, #ffd965 100%);
@@ -209,7 +226,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 .ice[data-state="lilac"]    { --light: #f6f0ff; --core: #c9b5ff; --edge: #7656d6; --rimc: #efe6ff; }
 
 .ice__shadow { position: absolute; left: 10%; right: 4%; bottom: -9%; height: 16%; border-radius: 50%;
-  background: radial-gradient(closest-side, #0a2a6a55, #0a2a6a00); filter: blur(1px); pointer-events: none; }
+  background: radial-gradient(closest-side, #0a2a6a50, #0a2a6a26 55%, #0a2a6a00); pointer-events: none; }
 .ice__body { position: absolute; inset: 6%; transform-style: preserve-3d; transform: rotateX(-9deg) rotateY(-12deg); }
 .ice__face { position: absolute; inset: 0; backface-visibility: hidden;
   border: max(1.5px, calc(var(--s) * .016)) solid var(--rimc); border-radius: 14%;
@@ -270,6 +287,11 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 .ice[data-state="selected"] .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, inset -4px -5px 9px #084f9926, 0 0 0 max(2px, calc(var(--s)*.035)) #FFDA69, 0 0 calc(var(--s)*.22) #ffda6988; }
 .ice--ghost { opacity: .4; }
 .ice.is-broken .ice__body, .ice.is-broken .ice__value, .ice.is-broken .ice__shadow, .ice.is-broken .ice__caret { visibility: hidden; }
+/* after a shatter the slot is never a hole: a faint frost outline keeps the equation's shape until Try again rebuilds it */
+.ice.is-broken::after { content: ""; position: absolute; inset: 9%; border-radius: 16%; border: max(1.5px, calc(var(--s)*.025)) dashed #d6f6ff99; background: #bff8ff14; pointer-events: none;
+  animation: ice-ghost .36s .18s cubic-bezier(.2,.75,.25,1) both; }
+@keyframes ice-ghost { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+html.reduced-motion .ice.is-broken::after { animation: none; }
 .ice.is-pending { visibility: hidden; }
 .ice.is-focus .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, 0 0 0 max(2px, calc(var(--s)*.03)) #FFDA69, 0 0 calc(var(--s)*.25) #ffda69aa; }
 .ice.is-glow .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, 0 0 0 max(2px, calc(var(--s)*.03)) #bff8ff, 0 0 calc(var(--s)*.3) #bff8ffcc; }
@@ -314,9 +336,9 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 .icon-btn[aria-disabled="true"] { opacity: .45; cursor: default; }
 
 /* ---------- frosted surfaces behind maths ---------- */
-.slab { position: absolute; border-radius: calc(var(--u)*40); background: rgb(9 40 73 / .5);
-  box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff55, 0 calc(var(--u)*16) calc(var(--u)*40) #03183b33;
-  -webkit-backdrop-filter: blur(5px) saturate(1.1); backdrop-filter: blur(5px) saturate(1.1); }
+/* a flat tint, not a backdrop blur: the blur was re-rendered on every frame of a transition and stalled weaker GPUs */
+.slab { position: absolute; border-radius: calc(var(--u)*40); background: linear-gradient(180deg, rgb(12 48 88 / .62), rgb(8 36 68 / .6));
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff55, 0 calc(var(--u)*16) calc(var(--u)*40) #03183b33; }
 
 .is-centred { text-align: center; pointer-events: none; }
 .is-centred > *, .is-centred button { pointer-events: auto; }
@@ -354,7 +376,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 .opt:active { transform: translateY(2px); }
 
 /* ---------- shelf of retained work ---------- */
-.shelf { position: absolute; left: 0; right: 0; top: calc(var(--u)*426); height: calc(var(--u)*126); display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*20); flex-wrap: wrap; }
+.shelf { position: absolute; left: 0; right: 0; top: calc(var(--u)*440); height: calc(var(--u)*126); display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*20); flex-wrap: wrap; }
 .shelf__label { font-size: max(15px, calc(var(--u)*26)); font-weight: 800; color: #d6f6ffdd; margin-right: calc(var(--u)*8); }
 .chip { display: inline-flex; align-items: center; justify-content: center; gap: .3em; padding: 0 calc(var(--u)*24); height: calc(var(--u)*66); min-width: calc(var(--u)*150);
   border-radius: calc(var(--u)*20); font-weight: 850; font-size: max(16px, calc(var(--u)*36)); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap;
@@ -385,26 +407,44 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 .tapcube[aria-disabled="true"] { cursor: default; }
 
 /* ---------- division table ---------- */
-.dtable { position: absolute; display: grid; grid-template-columns: calc(var(--u)*450) calc(var(--u)*370); column-gap: calc(var(--u)*40); row-gap: calc(var(--u)*4); align-content: start; }
+.dtable { position: absolute; display: grid; grid-template-columns: calc(var(--u)*420) calc(var(--u)*360); column-gap: calc(var(--u)*40); row-gap: calc(var(--u)*4); align-content: start; }
 .dtable__h { font-weight: 850; color: #bff8ff; font-size: max(15px, calc(var(--u)*32)); padding: 0 0 calc(var(--u)*6) calc(var(--u)*6); letter-spacing: .02em; border-bottom: 2px solid #bff8ff55; }
-.drow { display: flex; align-items: center; gap: calc(var(--u)*10); height: calc(var(--u)*68); font-weight: 900; font-size: calc(var(--u)*46); font-variant-numeric: tabular-nums; white-space: nowrap; position: relative; color: var(--frost); text-shadow: 0 2px 0 #0a2f66; border-radius: calc(var(--u)*14); padding: 0 calc(var(--u)*8); }
-.drow.is-active { background: #ffda691f; box-shadow: inset 0 0 0 2px #ffda6966; }
+.drow { display: flex; align-items: center; gap: calc(var(--u)*10); height: calc(var(--u)*62); font-weight: 900; font-size: calc(var(--u)*46); font-variant-numeric: tabular-nums; white-space: nowrap; position: relative; color: var(--frost); text-shadow: 0 2px 0 #0a2f66; border-radius: calc(var(--u)*14); padding: 0 calc(var(--u)*8); }
+.drow.is-active { background: #ffda691f; box-shadow: inset 0 0 0 2px #ffda6966; z-index: 1; } /* its picker's hit ring stays above the neighbouring rows */
 .drow .q { color: var(--warm); min-width: calc(var(--u)*90); display: inline-flex; align-items: center; }
 .drow .pair { color: #9ff2c9; }
 .drow .nf { color: var(--error); font-size: calc(var(--u)*38); }
 .drow .rem { color: var(--warm); }
-.drow .ice { --s: calc(var(--u) * 64); }
+.drow .ice { --s: calc(var(--u) * 56); }
 .drow .ice--wide { inline-size: calc(var(--u) * 78); }
 .drow .t-n { display: inline-block; min-width: 1.15em; text-align: right; }
 .drow.is-dim { opacity: .55; }
+.drow.is-slot { pointer-events: none; background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
 .drow.is-link { box-shadow: inset 0 0 0 2px #9ff2c9aa; background: #56e6a414; }
 
 /* ---------- unit grids (arrays, groups, remainders) ---------- */
 .units { position: absolute; display: flex; flex-wrap: wrap; gap: calc(var(--u)*14); align-content: flex-start; }
+.units--big .ugroup { gap: calc(var(--u)*6); padding: calc(var(--u)*8); }
 .ugroup { display: grid; gap: calc(var(--u)*6); padding: calc(var(--u)*8); border-radius: calc(var(--u)*16); border: 2px solid transparent; transition: border-color .3s, background .3s; }
 .ugroup.is-on { border-color: #bff8ffaa; background: #76ddff1a; }
+/* a statement inside the right panel of the multiples screen (101–106) */
+.panel-say { display: grid; gap: calc(var(--u)*10); text-align: center; font-weight: 900; font-size: calc(var(--u)*46); line-height: 1.15; color: var(--frost); text-shadow: 0 2px 0 #0a2f66; }
+.panel-say .t { color: var(--warm); }
+.panel-say__more { line-height: .6; color: #bff8ff99; }
+.panel-say--soft { font-size: calc(var(--u)*40); color: #d6f6ff; }
+/* side card that counts a table's pairs and factors (059, 072) */
+.sumcard { position: absolute; display: grid; justify-items: center; gap: calc(var(--u)*10); text-align: center; color: var(--frost); text-shadow: 0 2px 0 #0a2f66; }
+.sumcard__big { font-weight: 900; font-size: calc(var(--u)*50); line-height: 1.1; color: #9ff2c9; }
+.sumcard__big--warm { color: var(--warm); }
+.sumcard__arrow { font-weight: 900; font-size: calc(var(--u)*44); opacity: .8; }
+.sumcard__note { margin-top: calc(var(--u)*14); font-weight: 800; font-size: max(15px, calc(var(--u)*28)); line-height: 1.25; }
+.drow { transition: opacity .35s, background-color .35s, box-shadow .35s; }
+.collect-slot { position: absolute; pointer-events: none; height: calc(var(--u)*80); border-radius: calc(var(--u)*20); background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
+.prow-slot { position: absolute; pointer-events: none; height: calc(var(--u)*66); border-radius: calc(var(--u)*14); background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
+.ugroup.is-slot { border: 2px dashed #bff8ff40; background: transparent; }
+.ugroup.is-slot .unit { visibility: hidden; }
 .ugroup.is-left { border-color: var(--warm); border-style: dashed; background: #ffda691a; }
-.units--big .unit { width: calc(var(--u)*30); height: calc(var(--u)*30); }
+.units--big .unit { width: calc(var(--u)*40); height: calc(var(--u)*40); border-radius: calc(var(--u)*9); }
 .unit { width: calc(var(--u)*22); height: calc(var(--u)*22); border-radius: calc(var(--u)*6);
   background: linear-gradient(145deg, #f2feff, #8addff 60%, #378aca); box-shadow: inset 1px 1px 2px #fff, 0 2px 0 #1d5fa6; }
 .unit.is-warm { background: linear-gradient(145deg, #fffdf0, #ffe28a 60%, #d99a1e); box-shadow: inset 1px 1px 2px #fff, 0 2px 0 #b9790e; }
@@ -430,9 +470,15 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 .label-tag.is-placed-ok { background: linear-gradient(150deg, #effff7, #9ff2c9 55%, #45cf8f); }
 
 /* ---------- recap ---------- */
-.recap { position: absolute; display: grid; gap: calc(var(--u)*10); }
-.recap__item { display: flex; align-items: center; gap: calc(var(--u)*18); font-weight: 800; font-size: max(16px, calc(var(--u)*31)); color: var(--frost); opacity: .28; transition: opacity .35s; text-shadow: 0 2px 0 #0a2f66; }
-.recap__item.is-on { opacity: 1; }
+/* one frosted card: a strip of crystals counts the ideas; each statement joins the card as it is said (nothing half-visible) */
+.recap { position: absolute; display: grid; gap: calc(var(--u)*6); padding: calc(var(--u)*16) calc(var(--u)*40) calc(var(--u)*18); border-radius: calc(var(--u)*34);
+  background: linear-gradient(180deg, rgb(12 48 88 / .62), rgb(8 36 68 / .6)); box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff55, 0 calc(var(--u)*16) calc(var(--u)*40) #03183b33; }
+.recap__track { display: flex; justify-content: center; gap: calc(var(--u)*22); }
+.recap__pip { display: inline-flex; }
+.recap__pip .recap__gem { width: calc(var(--u)*26); height: calc(var(--u)*34); opacity: .32; filter: saturate(.3); transition: opacity .35s, filter .35s; }
+.recap__pip.is-on .recap__gem { opacity: 1; filter: drop-shadow(0 0 calc(var(--u)*6) #8fe0ffaa); }
+.recap__item { display: none; align-items: center; gap: calc(var(--u)*18); min-height: calc(var(--u)*44); font-weight: 800; font-size: max(16px, calc(var(--u)*31)); line-height: 1.2; color: #d6f6ff; text-shadow: 0 2px 0 #0a2f66; }
+.recap__item.is-on { display: flex; }
 .recap__item.is-now { color: #fff; }
 .recap__gem { width: calc(var(--u)*30); height: calc(var(--u)*38); flex: none; }
 
@@ -508,7 +554,8 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
    ?dev=1        development jump menu (every page + feedback fixture)
    ?speed=8      faster preview clock and motion for automated tests
    ?voice=off    disable the synthetic voice preview
-   ?motion=reduce force reduced motion */
+   ?motion=reduce force reduced motion
+   ?frames=off   no per-group fit (used by tools/frames.mjs to measure content) */
 (function (ICM) {
   'use strict';
   const q = new URLSearchParams(location.search);
@@ -527,6 +574,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     fullCaptions: false,
     reducedMotion: q.get('motion') === 'reduce' || prefersReduced,
     forcePreview: false,
+    frames: q.get('frames') !== 'off',
     savePrefs() {
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ muted: cfg.muted, voicePreview: cfg.voicePreview, fullCaptions: cfg.fullCaptions, reducedMotion: cfg.reducedMotion })); } catch (e) { /* storage unavailable */ }
     },
@@ -806,6 +854,9 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     let resolveDone; const done = new Promise(r => (resolveDone = r));
     let raf = 0;
     let frames = 0; // estimated clocks start once the new scene has been painted (2nd frame), so a slow first paint is not charged to narration
+    // speech preview: the clock waits for the voice to actually start (engines take 100–600 ms), so no word shows before it is heard
+    let voiceStarted = false, waitFrom = performance.now(), shown = 0;
+    const VOICE_START_WAIT = 1500; // ms; a voice that never reports its start falls back to the estimated clock
 
     const wantSound = !cfg.muted;
     if (entry && entry.audio && entry.words && entry.words.length === tokens.length && !cfg.forcePreview) {
@@ -843,12 +894,18 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
           if (!spokenTokens || e.name === 'sentence') return;
           let i = 0; while (i + 1 < offs.length && offs[i + 1] <= e.charIndex) i++;
           warpBase = { time: onsets[i], at: performance.now() };
+          startVoiceClock();
+          // show the word now, as it is spoken, rather than on the next animation frame
+          if (!paused && !ended && i + 1 > shown) { shown = i + 1; opts.onWords && opts.onWords(shown); }
         };
+        utter.onstart = () => startVoiceClock();
         utter.onend = () => finish();
         utter.onerror = () => { if (!ended) { mode = 'silent'; } };
         speechSynthesis.speak(utter);
       } catch (e) { mode = 'silent'; }
     }
+
+    function startVoiceClock() { if (voiceStarted) return; voiceStarted = true; frames = 2; started = performance.now(); pausedTotal = 0; }
 
     function now() {
       if (mode === 'audio' && audio) return audio.currentTime;
@@ -875,10 +932,15 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     function tick() {
       if (opts.signal && opts.signal.aborted) return stop();
       if (!paused) {
+        if (mode === 'tts' && !voiceStarted) {
+          if (performance.now() - waitFrom < VOICE_START_WAIT) { opts.onWords && opts.onWords(0); raf = requestAnimationFrame(tick); return; }
+          startVoiceClock();
+        }
         if (frames < 2 && mode !== 'audio') { frames++; started = performance.now(); pausedTotal = 0; if (frames < 2) { raf = requestAnimationFrame(tick); return; } }
         const t = now();
         let revealed = 0; while (revealed < onsets.length && onsets[revealed] <= t) revealed++;
-        opts.onWords && opts.onWords(revealed);
+        shown = Math.max(shown, revealed); // a spoken word never disappears when a voice boundary pulls the clock back
+        opts.onWords && opts.onWords(shown);
         for (const c of cues) {
           if (c.t <= t && !fired.has(c.key)) {
             fired.add(c.key);
@@ -921,7 +983,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     }
 
     const ctl = {
-      get mode() { return mode; }, done, stop,
+      get mode() { return mode; }, get voiceStarted() { return voiceStarted; }, done, stop,
       get paused() { return paused; }, get ended() { return ended; },
       pause() {
         if (paused || ended) return; paused = true; pausedAt = performance.now();
@@ -930,7 +992,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
       },
       resume() {
         if (!paused || ended) return;
-        const gap = performance.now() - pausedAt; pausedTotal += gap; if (warpBase) warpBase.at += gap;
+        const gap = performance.now() - pausedAt; pausedTotal += gap; waitFrom += gap; if (warpBase) warpBase.at += gap;
         paused = false;
         if (audio) audio.play().catch(() => fallbackToPreview());
         if (utter && voiceAvailable()) speechSynthesis.resume();
@@ -960,7 +1022,9 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
   let ducked = false;
   const played = []; // names of effects actually scheduled (read by tests)
 
-  function unlock() {
+  // Creating an AudioContext can block the page for seconds on some machines (it opens the audio device).
+  // prepare() does that once at load, after the first paint, so the Start tap only has to resume it.
+  function prepare() {
     try {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -971,8 +1035,11 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
         const d = noiseBuf.getChannelData(0); let seed = 7;
         for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 2147483647) * 2 - 1; }
       }
-      if (ctx.state === 'suspended') ctx.resume();
     } catch (e) { ctx = null; }
+  }
+  function unlock() {
+    prepare();
+    try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) { /* stays silent */ }
   }
 
   function ready() { return ctx && !cfg.muted && ctx.state === 'running' && active < MAX_ACTIVE; }
@@ -1019,7 +1086,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     sfxBus.gain.setTargetAtTime(on ? 0.3 : 0.55, ctx.currentTime, 0.08);
   }
 
-  ICM.sfx = { unlock, duck, ...play, played, get context() { return ctx; } };
+  ICM.sfx = { prepare, unlock, duck, ...play, played, get context() { return ctx; } };
 })(window.ICM = window.ICM || {});
 
 </script>
@@ -1526,7 +1593,8 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 
   /** number row: heading + cubes */
   /** true when the stage is scaled so far down that a 92-unit cube pitch is under 46 CSS px */
-  function compact() { const w = document.getElementById('work'); const r = w && w.getBoundingClientRect(); return !!(r && r.width) && (r.width / 1190) * 92 < 46; }
+  // measured on the stage, not the work area: the per-group fit (engine applyFrame) never changes the layout mode
+  function compact() { const a = document.getElementById('app'); const r = a && a.getBoundingClientRect(); return !!(r && r.width) && (r.width / 1600) * 92 < 46; }
 
   function numRow(o) {
     const cells = h('div', { class: 'nrow__cells' });
@@ -1689,17 +1757,22 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 
   function title(o) {
     return {
-      id: o.id, src: o.src, kind: 'title', view: 'title', group: 'title-' + o.path, concept: o.concept, path: o.path, silent: true, noReplay: true,
+      id: o.id, src: o.src, kind: 'title', view: 'title', group: 'title-' + o.path, fit: false, // a fixed composition: heading centred, bird and cubes centred as one group, play button below concept: o.concept, path: o.path, silent: true, noReplay: true,
       line: o.line, goldNumbers: false,
       build(ctx) {
         ICM.engine.bird('title');
-        const name = h('div', { class: 'note', style: `font-size:calc(var(--u)*64);font-weight:900;letter-spacing:.01em` , text: o.heading });
-        centreAt(name, 595, 6); ctx.root.append(name);
-        const sub = h('div', { class: 'note note--soft', text: o.sub });
-        centreAt(sub, 595, 96); ctx.root.append(sub);
+        // title: white-to-cyan lettering; "Factors and Multiples" sets on two lines with a gold ampersand
+        const name = h('h1', { class: 'title-head', 'aria-label': o.heading });
+        const two = / and /.exec(o.heading);
+        if (two) name.append(h('span', { text: o.heading.slice(0, two.index) }), h('br'), h('span', { class: 'title-head__amp', text: '& ' }), h('span', { text: o.heading.slice(two.index + 5) }));
+        else name.textContent = o.heading;
+        centreAt(name, 595, two ? -26 : 20); ctx.root.append(name);
+        if (!ctx.instant) ICM.anim(name, [{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.75,.25,1)' });
+        if (o.sub) { const sub = h('div', { class: 'note note--soft', text: o.sub }); centreAt(sub, 595, 96); ctx.root.append(sub); }
         const cubes = o.cubes.map((v, i) => {
           const c = typeof v === 'object' ? ICM.cube(null, { size: 'xl', frac: v, state: 'idle' }) : ICM.cube(v, { size: 'xl', state: i === 0 ? 'idle' : i === 1 ? 'lilac' : 'warm' });
-          place(c, 520 + i * 205, 212); ctx.root.append(c); motion.enter(c, 200 + i * 140, 420); return c;
+          if (typeof v !== 'object') c.dataset.carry = 'n' + v; // the 6 travels on to the target of 002
+          place(c, 490 + i * 190, 212); ctx.root.append(c); motion.enter(c, 220 + i * 90, 400); return c;
         });
         ctx.data.cubes = cubes;
       },
@@ -1766,7 +1839,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
    Pages 002–016 and 021–031. Selections live in the store; every page rebuilds from data. */
 (function (ICM) {
   'use strict';
-  const { h, place, centreAt, slab, eq, chip, eqText, socket, wait, U } = ICM.v;
+  const { h, place, centreAt, slab, eq, chip, eqText, socket, wait, U, local, svgLayer, svgPath } = ICM.v;
   const M = ICM.math, store = ICM.store, motion = ICM.motion, fx = ICM.fx;
   const range = n => Array.from({ length: n }, (_, i) => i + 1);
   const EQ_TOP = 150;            // keeps room above for a picker of 24 values
@@ -1783,7 +1856,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 
   function stageSlab(ctx) { slab(ctx.root, 160, EQ_TOP - 46, 870, 236); }
 
-  function targetCube(t, state) { const c = ICM.cube(t, { size: 'lg', state: state || 'warm' }); c.setAttribute('aria-label', 'target ' + t); return c; }
+  function targetCube(t, state) { const c = ICM.cube(t, { size: 'lg', state: state || 'warm' }); c.setAttribute('aria-label', 'target ' + t); c.dataset.carry = 'n' + t; return c; }
 
   /* ---------------- question: choose a pair ---------------- */
   /**
@@ -1956,11 +2029,11 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
         const proof = h('div', { class: 'proof', role: 'img', 'aria-label': `${att.a} times ${att.b} equals ${att.product}, which does not equal ${t}` });
         const pA = h('span', { text: `${att.a} × ${att.b} = ` }), pP = h('span', { class: 't', text: String(att.product) }), pN = h('span', { class: 'ne', text: '≠' }), pT = h('span', { class: 't', text: String(t) });
         proof.append(pA, pP, ' ', pN, ' ', pT);
-        centreAt(proof, 595, EQ_TOP + 186); ctx.root.append(proof);
+        centreAt(proof, 595, EQ_TOP + 176); ctx.root.append(proof);
         pP.style.visibility = 'hidden'; pN.style.visibility = 'hidden'; pT.style.visibility = 'hidden';
         Object.assign(ctx.data, { A, B, T, row, pP, pN, pT, proof });
         ctx.data.shelf = shelf(ctx, store.pairsFor(t));
-        if (o.note) { const n = h('div', { class: 'note note--soft', text: o.note }); centreAt(n, 595, EQ_TOP + 262); ctx.root.append(n); ctx.data.note = n; n.style.visibility = 'hidden'; }
+        if (o.note) { const n = h('div', { class: 'note note--soft', text: o.note }); centreAt(n, 595, EQ_TOP + 244); ctx.root.append(n); ctx.data.note = n; n.style.visibility = 'hidden'; }
       },
       cues(ctx) {
         const d = ctx.data;
@@ -2030,7 +2103,11 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
         ctx.root.append(r1.el, r2.el);
         const note = h('div', { class: 'note note--warm', text: 'Count this pair only once.' });
         centreAt(note, 595, 368); note.style.visibility = 'hidden'; ctx.root.append(note);
-        Object.assign(ctx.data, { r1, r2, note });
+        // a bracket on the right joins the two orders into one pair (drawn on "same")
+        const svg = svgLayer(ctx.root, 3);
+        const brace = svgPath(svg, 'M0 0', '#FFDA69', 5, { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        brace.style.visibility = 'hidden';
+        Object.assign(ctx.data, { r1, r2, note, brace });
         ctx.data.shelf = shelf(ctx, []);
       },
       cues(ctx) {
@@ -2038,14 +2115,16 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
         return [
           { on: 'both', run: () => { motion.pulse(d.r1.el); motion.pulse(d.r2.el, 120); } },
           { on: 'same', run: () => {
-              // collapse to one saved pair: the reversed copy rises onto the original and merges
-              const r1 = d.r1.el.getBoundingClientRect(), r2 = d.r2.el.getBoundingClientRect();
-              const a = ICM.anim(d.r2.el, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${r1.top - r2.top}px)`, opacity: 0 }], { duration: 520, fill: 'forwards', essential: true });
+              // two orders, one pair: both equations stay true and visible; a bracket joins them, and ONE chip leaves it for the shelf
+              const a = local(d.r1.cubes[2]), b = local(d.r2.cubes[2]), x = Math.max(a.x + a.w, b.x + b.w) + 26;
+              d.brace.setAttribute('d', `M${x - 14} ${a.cy} L${x} ${a.cy} L${x} ${b.cy} L${x - 14} ${b.cy} M${x} ${(a.cy + b.cy) / 2} L${x + 18} ${(a.cy + b.cy) / 2}`);
+              d.brace.style.visibility = ''; fx.draw(d.brace, { duration: 380 });
+              motion.glow(d.r1.cubes[2]); motion.glow(d.r2.cubes[2]);
               d.note.style.visibility = ''; motion.fadeIn(d.note, 320);
-              return (a ? a.finished.catch(() => 0) : Promise.resolve()).then(() => {
-                d.r2.el.style.visibility = 'hidden';
+              return ICM.scene.after(420).then(alive => {
+                if (!alive) return;
                 const dst = d.shelf.add(d.p, true);
-                return fx.transfer(d.r1.el, dst, { duration: 560, ghost: chip(pairText(d.p.a, d.p.b), { state: 'right' }) });
+                return fx.transfer(d.brace, dst, { duration: 560, ghost: chip(pairText(d.p.a, d.p.b), { state: 'right' }) });
               });
           } }
         ];
@@ -2130,11 +2209,16 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
         }
         if (o.phase === 'array') {
           const g = unitGroups(24, 12, { label: '24 units in two equal rows of 12' });
-          place(g.wrap, 300, 362, 700); g.wrap.style.flexDirection = 'column'; g.wrap.style.gap = 'calc(var(--u)*8)';
-          g.wrap.style.visibility = 'hidden'; ctx.root.append(g.wrap); d.arr = g;
-          d.left = h('div', { class: 'ugroup', style: 'position:absolute;width:calc(var(--u)*120);height:calc(var(--u)*72);border-style:dashed;border-color:#ffda69aa', 'aria-hidden': 'true' });
-          place(d.left, 920, 362); d.left.style.visibility = 'hidden'; ctx.root.append(d.left);
-          d.leftLabel = h('div', { class: 'ulabel', text: '0 left over' }); place(d.leftLabel, 900, 440, 160); d.leftLabel.style.visibility = 'hidden'; ctx.root.append(d.leftLabel);
+          // the two rows and the empty leftover box sit together, centred under the equations
+          const rowWrap = h('div', { class: 'is-centred', style: 'position:absolute;display:flex;align-items:flex-start;justify-content:center;gap:calc(var(--u)*40)' });
+          centreAt(rowWrap, 595, 362, 1000);
+          g.wrap.style.position = 'relative'; g.wrap.style.flexDirection = 'column'; g.wrap.style.gap = 'calc(var(--u)*8)';
+          g.wrap.style.visibility = 'hidden'; d.arr = g;
+          const leftCol = h('div', { style: 'display:grid;justify-items:center;gap:calc(var(--u)*8)' });
+          d.left = h('div', { class: 'ugroup', style: 'width:calc(var(--u)*120);height:calc(var(--u)*72);border-style:dashed;border-color:#ffda69aa', 'aria-hidden': 'true' });
+          d.leftLabel = h('div', { class: 'ulabel', text: '0 left over' });
+          d.left.style.visibility = 'hidden'; d.leftLabel.style.visibility = 'hidden';
+          leftCol.append(d.left, d.leftLabel); rowWrap.append(g.wrap, leftCol); ctx.root.append(rowWrap);
           d.note = h('div', { class: 'note note--warm', text: '2 and 12 are factors of 24.' }); centreAt(d.note, 595, 486); d.note.style.visibility = 'hidden'; ctx.root.append(d.note);
         }
         if (o.phase === 'define') {
@@ -2193,7 +2277,9 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
   function buildTable(ctx, n, rows, o) {
     o = o || {};
     const d = ctx.data;
-    slab(ctx.root, 0, -8, o.slabW || 880, Math.max(140, 66 + rows.length * 72 + 12));
+    // the table keeps its full height from the first row: divisors still to check wait as faint dashed rows
+    const total = Math.max(rows.length, o.total || 6);
+    slab(ctx.root, 0, -8, o.slabW || 868, Math.max(140, 66 + total * 66 + 12));
     const t = h('div', { class: 'dtable', role: 'table', 'aria-label': `Checking divisors of ${n}` });
     place(t, 24, 4);
     t.append(h('div', { class: 'dtable__h', role: 'columnheader', text: 'Division' }), h('div', { class: 'dtable__h', role: 'columnheader', text: 'Factor pair' }));
@@ -2232,6 +2318,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
       if (r.reveal === 'rem' || r.reveal === 'nf') { if (r.reveal === 'rem') qEl.style.visibility = 'hidden'; }
       return { r, left, right, qEl, pairEl, partner, pendEl, nfEl };
     });
+    for (let k = rows.length; k < total; k++) t.append(h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }), h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }));
     ctx.root.append(t);
     d.table = t;
     return t;
@@ -2248,8 +2335,8 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 
   function remPanel(ctx, n, d, show) {
     const { q, r } = M.divmod(n, d);
-    const panel = h('div', { style: 'position:absolute' }); place(panel, 906, 14, 280, 440);
-    slab(ctx.root, 894, -8, 302, 480);
+    const panel = h('div', { style: 'position:absolute' }); place(panel, 896, 14, 282, 440);
+    slab(ctx.root, 884, -8, 306, 474);
     const g = unitGroups(n, d, { label: `${n} units: ${q} groups of ${d} and ${r} left over` });
     g.wrap.style.position = 'relative'; g.wrap.style.gap = 'calc(var(--u)*10)';
     panel.append(g.wrap);
@@ -2348,6 +2435,64 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     };
   }
 
+  /* ---------- the table's last steps (057–059, 071–072): one concept, one screen ----------
+     The finished table stays. Its factor-pair rows light up (repeats and non-factors dim), each number of each pair flies
+     into the factor row under the table, and a side card counts pairs and factors.
+     row: 'tray' (where the factors will land) | 'pending' (collected on the cue) | 'filled' */
+  function tableCollect(o) {
+    const n = o.n, ps = M.pairs(n), fs = M.factors(n);
+    return tablePage({ id: o.id, src: o.src, group: o.group, concept: o.concept, n, upto: o.upto || 6, phase: 'done', line: o.line, next: o.next, milestone: o.milestone,
+      extra(ctx) {
+        const d = ctx.data;
+        d.pairRows = d.rowEls.filter(r => r.pairEl && r.r.d <= r.r.q);
+        d.otherRows = d.rowEls.filter(r => !d.pairRows.includes(r));
+        const lit = o.phase !== 'pairs' || ctx.instant;
+        if (lit) { d.pairRows.forEach(r => r.right.classList.add('is-link')); d.otherRows.forEach(r => { r.left.classList.add('is-dim'); r.right.classList.add('is-dim'); }); }
+        d.row = numRow({ head: `Factors of ${n}`, values: fs, count: `${fs.length} factors`, state: v => (o.accent === v ? 'warm' : 'idle') });
+        place(d.row.el, 0, 478, 1186); ctx.root.append(d.row.el); d.fs = fs;
+        d.row.count.style.visibility = o.phase === 'factors' && ctx.instant ? '' : 'hidden';
+        if (o.row === 'tray') {
+          d.row.cubes.forEach(c => (c.style.visibility = 'hidden'));
+          const tray = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); ctx.root.insertBefore(tray, d.row.el);
+          requestAnimationFrame(() => { const r = local(d.row.cells); place(tray, r.x - 12, r.y - 7, r.w + 24); }); // once the row has laid out
+        }
+        if (o.row === 'pending') d.row.cubes.forEach(c => c.classList.add('is-pending'));
+        if (o.phase === 'factors') {
+          // the count, on a card beside the table
+          slab(ctx.root, 884, -8, 306, 474);
+          const card = h('div', { class: 'sumcard', role: 'note' });
+          card.append(h('div', { class: 'sumcard__big', text: `${ps.length} pairs` }), h('div', { class: 'sumcard__arrow', 'aria-hidden': 'true', text: '↓' }), h('div', { class: 'sumcard__big sumcard__big--warm', text: `${fs.length} factors` }));
+          if (o.note) card.append(h('div', { class: 'sumcard__note', text: o.note }));
+          place(card, 896, 40, 282); ctx.root.append(card); d.card = card;
+          if (!ctx.instant) card.style.visibility = 'hidden';
+        }
+      },
+      cues: ctx => {
+        const d = ctx.data;
+        if (o.phase === 'pairs') return [{ on: o.cue, run: () => {
+          d.otherRows.forEach(r => { r.left.classList.add('is-dim'); r.right.classList.add('is-dim'); });
+          d.pairRows.forEach((r, i) => ICM.scene.after(140 * i, () => { r.right.classList.add('is-link'); motion.pulse(r.right); }));
+          return ICM.scene.after(140 * d.pairRows.length + 200);
+        } }];
+        if (o.phase === 'collect') return [{ on: o.cue, run: () => {
+          // both numbers of every pair fly into the row; a square's twin numbers land on one cube
+          const jobs = []; let i = 0;
+          d.pairRows.forEach(r => [r.pairEl.opA, r.partner].forEach(sp => {
+            const v = +sp.textContent, dst = d.row.cubes[d.fs.indexOf(v)];
+            jobs.push(fx.transfer(sp, dst, { duration: 540, delay: 90 * i++, ghost: ICM.cube(v, { size: 'xs', flat: true, decorative: true }), sound: i === 1, settle: true }));
+          }));
+          return Promise.all(jobs).then(() => ICM.sfx.chime());
+        } }];
+        if (o.phase === 'factors') return [{ on: o.cue, run: () => {
+          d.row.cubes.forEach((c, i) => motion.pulse(c, i * 70));
+          d.row.count.style.visibility = ''; motion.enter(d.row.count, d.row.cubes.length * 70, 340);
+          d.card.style.visibility = ''; motion.enter(d.card, 200, 380);
+          if (o.accent) motion.glow(d.row.cubes[d.fs.indexOf(o.accent)]);
+        } }];
+        return [];
+      } });
+  }
+
   /* ---------- pairs summary and collection (057–059, 071–072) ---------- */
   function pairsSummary(o) {
     // phase: 'pairs' | 'collect' | 'factors'
@@ -2396,7 +2541,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     };
   }
 
-  ICM.views = Object.assign(ICM.views || {}, { table: { divIntro, tablePage, quotientFail, pairsSummary, spec, unitGroups, remPanel, revealPair, CHOICES } });
+  ICM.views = Object.assign(ICM.views || {}, { table: { tableCollect, divIntro, tablePage, quotientFail, pairsSummary, spec, unitGroups, remPanel, revealPair, CHOICES } });
 })(window.ICM = window.ICM || {});
 
 </script>
@@ -2480,6 +2625,8 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
           const cubes = fs.map(v => { const k = ICM.cube(v, { size: 'xs', flat: true, state: 'warm' }); list.append(k); return k; });
           centreAt(list, c.x, 248, 540);
           ctx.root.append(label, list);
+          // a dashed tray shows where the numbers land; it stays through the group so nothing pops between screens
+          { const tray = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); centreAt(tray, c.x, 241, fs.length * 78 + 30); tray.classList.remove('is-centred'); ctx.root.insertBefore(tray, list); }
           if (o.phase === 'look') { label.style.visibility = 'hidden'; list.style.visibility = 'hidden'; }
           if (o.phase === 'collect') label.style.visibility = 'hidden';
           if (o.phase === 'named') label.style.visibility = 'hidden';
@@ -2676,7 +2823,11 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
       build(ctx) {
         ctx.data.rows = rowsBlock(ctx, [o.row], { top: 10, slab: true });
         const list = h('div', { class: 'recap', role: 'list' });
-        place(list, 150, 130, 900);
+        place(list, 75, 128, 1040);
+        // a strip of crystals counts the ideas still to come; each statement joins the card as it is said
+        const track = h('div', { class: 'recap__track', 'aria-hidden': 'true' });
+        ctx.data.pips = o.steps.map(() => { const p = h('span', { class: 'recap__pip', html: GEM }); track.append(p); return p; });
+        list.append(track);
         ctx.data.items = o.steps.map(s => { const it = h('div', { class: 'recap__item', role: 'listitem', html: GEM }); it.append(h('span', { text: s.text })); list.append(it); return it; });
         ctx.root.append(list);
         ctx.data.step = -1;
@@ -2688,6 +2839,8 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
           if (last) { ICM.engine.next(); return; }
           d.step++;
           d.items.forEach((it, i) => { it.classList.toggle('is-on', i <= d.step); it.classList.toggle('is-now', i === d.step); });
+          d.pips.forEach((p, i) => { p.classList.toggle('is-on', i <= d.step); p.classList.toggle('is-now', i === d.step); });
+          motion.pulse(d.pips[d.step]);
           const s = o.steps[d.step];
           ctx.data.focus = null;
           ctx.say(s.text, [{ on: 'start', run: () => { motion.enter(d.items[d.step], 0, 340); return s.show && s.show(ctx); } }]);
@@ -2720,67 +2873,86 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
   const M = ICM.math, store = ICM.store, motion = ICM.motion, fx = ICM.fx;
   // three choices each, the correct product exactly once (16 for 6 × 3 and 9 for 8 × 1 kept as the brief's wrong examples)
   const CHOICES = { '6:3': [16, 18, 24], '6:4': [22, 24, 28], '6:5': [25, 30, 36], '8:1': [1, 8, 9], '8:2': [14, 16, 18], '8:3': [22, 24, 32], '8:4': [28, 32, 36] };
-  const ROW_Y = k => 10 + (k - 1) * 82;
+  // one screen per concept: product list (left), groups / number line (right), multiples row (bottom)
+  const ROW_Y = k => 10 + (k - 1) * 72, MROW_Y = 470;
 
   /* product rows on the left; returns row objects {el, res} */
   function productRows(ctx, base, upto, o) {
     o = o || {};
-    slab(ctx.root, 20, -6, 540, Math.max(110, upto * 82 + 18));
+    // the list keeps its full height from the first row (5 products of 6, 4 of 8); later rows wait as dashed bars
+    const total = Math.max(upto, o.total || (base === 8 ? 4 : 5));
+    slab(ctx.root, 20, -6, 540, Math.max(total * 72 + 26, panelH(base)));
+    for (let k = upto + 1; k <= total; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 52, ROW_Y(k) + 3, 476); ctx.root.append(g); }
     const rows = [];
     for (let k = 1; k <= upto; k++) {
-      const el = h('div', { class: 'eqtext', style: 'display:flex;align-items:center;gap:calc(var(--u)*16);font-size:calc(var(--u)*56)', role: 'group', 'aria-label': `${base} times ${k}` });
-      const lhs = h('span', { text: `${base} × ${k} =` }); el.append(lhs);
+      const el = h('div', { class: 'eqtext', style: 'display:flex;align-items:center;gap:calc(var(--u)*14);font-size:calc(var(--u)*52)', role: 'group', 'aria-label': `${base} times ${k}` });
+      const b = h('span', { text: String(base) }), lhs = h('span', {}, b, ` × ${k} =`); el.append(lhs);
       let res;
       if (o.ask && k === upto) {
         const sel = store.getSelected(ctx.id, null); ctx.data.choice = sel;
         res = socket(ctx, { size: 'sm', value: sel, options: CHOICES[base + ':' + k] || [base * k], cols: 3, title: `${base} × ${k} =`, label: `${base} times ${k} equals`,
           onPick: v => { store.setSelected(ctx.id, v); ctx.data.choice = v; ctx.refresh(); } });
-        res.style.setProperty('--s', 'calc(var(--u)*74)');
+        res.style.setProperty('--s', 'calc(var(--u)*64)');
       } else if (o.attempt != null && k === upto) {
-        res = ICM.cube(o.attempt, { size: 'xs', flat: true, state: 'selected' }); res.style.setProperty('--s', 'calc(var(--u)*74)');
+        res = ICM.cube(o.attempt, { size: 'xs', flat: true, state: 'selected' }); res.style.setProperty('--s', 'calc(var(--u)*64)');
       } else {
-        res = ICM.cube(base * k, { size: 'xs', flat: true, state: 'lilac' }); res.style.setProperty('--s', 'calc(var(--u)*74)');
+        res = ICM.cube(base * k, { size: 'xs', flat: true, state: 'lilac' }); res.style.setProperty('--s', 'calc(var(--u)*64)');
       }
       el.append(res);
       place(el, 60, ROW_Y(k), 490); ctx.root.append(el);
-      rows.push({ el, lhs, res, k });
+      rows.push({ el, lhs, b, res, k });
     }
     return rows;
   }
 
   /* equal groups of `base` units on the right */
+  // one panel size for groups and hops, so the pages of a concept never resize it; groups fill rows left to right
+  const PANEL = { x: 600, y: -6, w: 590, h: 366 }, UNIT = 40, UGAP = 6, GGAP = 14;
+  // both panels share one height per base (the product list's full height), so their tops and bottoms align
+  const panelH = base => (base === 8 ? 4 : 5) * 72 + 26;
   function groupsPanel(ctx, base, count) {
-    slab(ctx.root, 600, -6, 590, 470);
+    const PH = panelH(base);
+    slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, PH);
+    const cols = base === 8 ? 4 : 3, rows = base / cols;
+    const gw = cols * UNIT + (cols - 1) * UGAP + 20, gh = rows * UNIT + (rows - 1) * UGAP + 20;
+    const perRow = Math.max(1, Math.floor((PANEL.w - 40 + GGAP) / (gw + GGAP))), lines = Math.ceil((base === 8 ? 4 : 6) / perRow);
+    const ww = perRow * gw + (perRow - 1) * GGAP, wh = lines * gh + (lines - 1) * GGAP;
     const wrap = h('div', { class: 'units units--big', role: 'img', 'aria-label': `${count} groups of ${base}` });
-    place(wrap, 626, 20, 550);
-    const cols = base === 8 ? 4 : 3;
+    place(wrap, PANEL.x + PANEL.w / 2 - ww / 2, PANEL.y + (PH - wh) / 2, ww + 2);
     const groups = [];
+    // the groups still to come are faint dashed slots (structure, never an answer); made groups fill them in order
+    const slots = Math.max(count, base === 8 ? 4 : 5);
+    const set = (el, on, i) => { el.classList.toggle('is-on', on); el.classList.toggle('is-slot', !on); el.style.display = i < slots ? '' : 'none'; };
     for (let g = 0; g < 6; g++) {
-      const el = h('div', { class: 'ugroup is-on', style: `grid-template-columns:repeat(${cols},auto)` });
+      const el = h('div', { class: 'ugroup', style: `grid-template-columns:repeat(${cols},auto)` });
       for (let i = 0; i < base; i++) el.append(h('div', { class: 'unit' }));
-      if (g >= count) el.style.display = 'none';
+      set(el, g < count, g);
       wrap.append(el); groups.push(el);
     }
     ctx.root.append(wrap);
-    return { wrap, groups, show(k) { groups.forEach((g, i) => (g.style.display = i < k ? '' : 'none')); wrap.setAttribute('aria-label', `${k} groups of ${base}`); } };
+    return { wrap, groups, show(k) { groups.forEach((g, i) => set(g, i < k, i)); wrap.setAttribute('aria-label', `${k} groups of ${base}`); } };
   }
 
   /* a number-line hop from `from` by +step, endpoint optionally hidden */
   function hopPanel(ctx, from, step, hideEnd) {
-    slab(ctx.root, 600, -6, 590, 470);
+    const PH = panelH(step), dy = (PH - PANEL.h) / 2;
+    slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, PH);
     const svg = svgLayer(ctx.root, 3);
-    const x0 = 660, x1 = 1110, y = 300;
+    const x0 = 660, x1 = 1110, y = 250 + dy;
     svgPath(svg, `M${x0 - 20} ${y} L${x1 + 20} ${y}`, '#e8fcff', 4);
     svgPath(svg, `M${x0} ${y - 14} L${x0} ${y + 14} M${x1} ${y - 14} L${x1} ${y + 14}`, '#e8fcff', 4);
     const hop = svgPath(svg, `M${x0} ${y - 18} Q${(x0 + x1) / 2} ${y - 190} ${x1} ${y - 18}`, '#FFDA69', 5);
     const lab0 = h('div', { class: 'note', text: String(from) }); centreAt(lab0, x0, y + 24, 140);
     const lab1 = h('div', { class: 'note note--warm', text: hideEnd ? '?' : String(from + step) }); centreAt(lab1, x1, y + 24, 140);
     const plus = h('div', { class: 'note note--warm', text: `+ ${step}` }); centreAt(plus, (x0 + x1) / 2, y - 150, 200);
-    const sum = h('div', { class: 'proof', style: 'font-size:calc(var(--u)*44)', text: `${from} + ${step} = ${hideEnd ? '?' : from + step}` }); centreAt(sum, (x0 + x1) / 2, 40, 560);
+    const sum = h('div', { class: 'proof', style: 'font-size:calc(var(--u)*44)', text: `${from} + ${step} = ${hideEnd ? '?' : from + step}` }); centreAt(sum, (x0 + x1) / 2, 40 + dy, 560);
     ctx.root.append(lab0, lab1, plus, sum);
     [hop, plus, lab1].forEach(x => (x.style.visibility = 'hidden'));
     return { hop, plus, lab0, lab1, sum, play() { hop.style.visibility = ''; plus.style.visibility = ''; lab1.style.visibility = ''; fx.draw(hop, { duration: 520 }); motion.fadeIn(plus, 260); motion.fadeIn(lab1, 480); ICM.sfx.slide(); return ICM.scene.after(620); } };
   }
+
+  /* where the multiples will collect, under both panels (a dashed tray until 100 / 116 fills it) */
+  function multTray(ctx) { const t = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); place(t, 300, MROW_Y - 7, 760); ctx.root.append(t); return t; }
 
   /**
    * prodPage: { id, base, upto, phase:'show'|'ask'|'confirm'|'products', line, hop, note }
@@ -2798,7 +2970,8 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
         if (o.phase === 'products') { d.panel = groupsPanel(ctx, o.base, o.upto); }
         else if (o.hop && o.upto > 1) { d.hopP = hopPanel(ctx, o.base * (o.upto - 1), o.base, false); }
         else { d.panel = groupsPanel(ctx, o.base, isQ ? o.upto - 1 : o.upto); if (o.phase === 'show' || o.phase === 'confirm') d.panel.show(o.upto - 1); }
-        if (o.note) { d.note = h('div', { class: 'note note--warm', text: o.note }); centreAt(d.note, 880, 480, 600); d.note.style.visibility = 'hidden'; ctx.root.append(d.note); }
+        multTray(ctx);
+        if (o.note) { d.note = h('div', { class: 'note note--warm', text: o.note }); centreAt(d.note, 895, PANEL.y + panelH(o.base) + 18, 600); d.note.style.visibility = 'hidden'; ctx.root.append(d.note); }
       },
       cues(ctx) {
         const d = ctx.data, cues = [];
@@ -2840,6 +3013,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
         ctx.data.wrong = ctx.data.rows[ctx.data.rows.length - 1].res;
         if (att.k === 1) ctx.data.panel = groupsPanel(ctx, att.base, 1);
         else ctx.data.hopP = hopPanel(ctx, att.base * (att.k - 1), att.base, true);
+        multTray(ctx);
       },
       cues(ctx) {
         const d = ctx.data, a = d.att;
@@ -2854,26 +3028,39 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     };
   }
 
-  /* ---------- 088–089 bridge ---------- */
+  /* ---------- 088–089: the opening of the multiples screen ----------
+     The list and the groups panel are already in place. 088 recalls the two ways we made 6 in the list itself;
+     089 lifts a 6 into the first product row: "6 × 1 =", "6 × 2 =" wait for their products (shown from 090). */
   function bridge(o) {
     return {
       id: o.id, src: o.src, kind: 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
-        const d = ctx.data;
-        slab(ctx.root, 260, -6, 670, 340);
+        const d = ctx.data, base = 6;
         if (o.phase === 'recall') {
-          d.rows = [[1, 6], [2, 3]].map(([a, b], i) => { const r = eq([a, '×', b, '=', 6], { size: 'md', state: 'right' }); r.cubes[2].dataset.state = 'warm'; centreAt(r.el, 595, 20 + i * 150); ctx.root.append(r.el); return r; });
+          slab(ctx.root, 20, -6, 540, panelH(base));
+          d.rows = [[1, 6], [2, 3]].map(([a, b], i) => {
+            const el = h('div', { class: 'eqtext', style: 'display:flex;align-items:center;gap:calc(var(--u)*14);font-size:calc(var(--u)*52)', role: 'group', 'aria-label': `${a} times ${b} equals 6` });
+            const res = ICM.cube(6, { size: 'xs', flat: true, state: 'warm' }); res.style.setProperty('--s', 'calc(var(--u)*64)');
+            el.append(h('span', { text: `${a} × ${b} =` }), res); place(el, 60, ROW_Y(i + 1), 490); ctx.root.append(el);
+            return { el, res };
+          });
+          for (let k = 3; k <= 5; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 52, ROW_Y(k) + 3, 476); ctx.root.append(g); }
+          d.panel = groupsPanel(ctx, base, 0);
         } else {
-          d.six = ICM.cube(6, { size: 'md', state: 'warm' }); place(d.six, 543, 10); ctx.root.append(d.six);
-          d.rows = [1, 2].map((k, i) => { const r = eq([6, '×', k, '=', 6 * k], { size: 'sm', opSize: 'sm' }); r.cubes[0].dataset.state = 'warm'; r.cubes[2].dataset.state = 'lilac'; centreAt(r.el, 595, 150 + i * 100); ctx.root.append(r.el); r.el.style.visibility = 'hidden'; return r; });
-          d.rows[0].cubes[0].classList.add('is-pending');
+          d.rows = productRows(ctx, base, 2);
+          d.rows.forEach(r => (r.res.style.visibility = 'hidden'));
+          slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, panelH(base));
+          d.six = ICM.cube(6, { size: 'md', state: 'warm' }); centreAt(d.six, PANEL.x + PANEL.w / 2, PANEL.y + panelH(base) / 2 - 60, 140); ctx.root.append(d.six);
+          if (!ctx.instant) d.rows.forEach(r => (r.el.style.visibility = 'hidden'));
+          else d.rows[1].el.style.opacity = '.35';
         }
+        multTray(ctx);
       },
       cues(ctx) {
         const d = ctx.data;
-        if (o.phase === 'recall') return [{ on: '6', run: () => d.rows.forEach((r, i) => { motion.glow(r.cubes[2]); motion.pulse(r.cubes[2], i * 140); }) }];
+        if (o.phase === 'recall') return [{ on: '6', run: () => d.rows.forEach((r, i) => { motion.glow(r.res); motion.pulse(r.res, i * 140); }) }];
         return [
-          { on: 'multiply', run: () => { d.rows[0].el.style.visibility = ''; return fx.transfer(d.six, d.rows[0].cubes[0], { duration: 520 }); } },
+          { on: 'multiply', run: () => { d.rows[0].el.style.visibility = ''; motion.pulse(d.six); return fx.transfer(d.six, d.rows[0].b, { duration: 560, ghost: ICM.cube(6, { size: 'xs', flat: true, decorative: true, state: 'warm' }) }); } },
           { on: 'other', run: () => { d.rows[1].el.style.visibility = ''; motion.enter(d.rows[1].el); } },
           { on: 'end', run: () => { ICM.anim(d.rows[1].el, [{ opacity: 1 }, { opacity: .35 }], { duration: 300, fill: 'forwards' }); motion.glow(d.rows[0].el); } }];
       },
@@ -2881,55 +3068,56 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
     };
   }
 
-  /* ---------- multiples rows (099–106, 116) ---------- */
+  /* ---------- 100–106 and 116: the multiples row on the same screen ----------
+     The finished list stays on the left. 100 / 116 collect its products into the row at the bottom; 101–106 explain
+     the row there (rule, first multiple, a multiple of itself, never smaller, + base each time, never ends), each with
+     its statement in the right panel and its motion on the row. */
   function multRow(o) {
     // phase: 'collect' | 'rule' | 'first' | 'itself' | 'lower' | 'extend' | 'endless' | 'collect4'
+    const collecting = o.phase === 'collect' || o.phase === 'collect4';
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'mrow', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
+      id: o.id, src: o.src, kind: 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
-        const d = ctx.data, base = o.base;
-        const count = o.count || 5;
+        const d = ctx.data, base = o.base, full = base === 8 ? 4 : 5;
+        const count = o.count || full;
+        d.rows = productRows(ctx, base, full);
+        const PH = panelH(base), pcx = PANEL.x + PANEL.w / 2, pcy = PANEL.y + PH / 2;
+        if (collecting) d.panel = groupsPanel(ctx, base, full);
+        else slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, PH);
         const values = M.multiples(base, o.phase === 'extend' ? count + 2 : count);
-        if (o.phase === 'collect' || o.phase === 'collect4') {
-          d.rows = productRows(ctx, base, count);
-          d.mrow = numRow({ head: `Positive multiples of ${base}`, values, ellipsis: o.phase === 'collect', state: () => 'lilac' });
-          place(d.mrow.el, 0, 440, 1186); ctx.root.append(d.mrow.el);
-          d.mrow.cubes.forEach(c => c.classList.add('is-pending'));
-          const el = d.mrow.cells.querySelector('.ellipsis'); if (el) el.style.visibility = 'hidden';
-          return;
-        }
-        slab(ctx.root, -6, 60, 1202, 150);
-        d.mrow = numRow({ head: `Positive multiples of ${base}`, values, ellipsis: true, state: () => 'lilac', size: 'sm' });
-        place(d.mrow.el, 0, 90, 1186); ctx.root.append(d.mrow.el);
+        d.mrow = numRow({ head: `Positive multiples of ${base}`, values, ellipsis: o.phase !== 'collect4', state: () => 'lilac' });
+        place(d.mrow.el, 0, MROW_Y, 1186); ctx.root.append(d.mrow.el);
         d.values = values;
+        const ell = d.mrow.cells.querySelector('.ellipsis');
+        if (collecting) { d.mrow.cubes.forEach(c => c.classList.add('is-pending')); if (ell) ell.style.visibility = 'hidden'; return; }
+        const say = (lines, cls) => { const t = h('div', { class: 'panel-say ' + (cls || '') }); lines.forEach(l => t.append(h('div', { text: l }))); centreAt(t, pcx, pcy - lines.length * 30, PANEL.w - 40); ctx.root.append(t); return t; };
         if (o.phase === 'rule') {
-          const t = h('div', { class: 'proof', style: 'font-size:calc(var(--u)*44)' });
-          d.terms = [1, 2, 3].map(k => h('span', { text: `${base} × ${k}` }));
-          d.terms.forEach((s, i) => { t.append(s); t.append(i < 2 ? ', ' : ', …'); });
-          centreAt(t, 595, 0, 1100); ctx.root.append(t);
+          const t = h('div', { class: 'panel-say' }); d.terms = [1, 2, 3].map(k => h('span', { text: `${base} × ${k}` }));
+          d.terms.forEach(s => t.append(h('div', {}, s))); t.append(h('div', { class: 'panel-say__more', text: '…' }));
+          centreAt(t, pcx, pcy - 118, PANEL.w - 40); ctx.root.append(t);
         }
-        if (o.phase === 'first' || o.phase === 'itself') {
-          const t = h('div', { class: 'proof', text: o.phase === 'first' ? `${base} × 1 = ${base}` : `${base} × 1 = ${base}      8 × 1 = 8      15 × 1 = 15` });
-          centreAt(t, 595, 250, 1100); t.style.visibility = 'hidden'; ctx.root.append(t); d.note = t;
-        }
-        if (o.phase === 'lower') { d.svg = svgLayer(ctx.root, 3); }
-        if (o.phase === 'extend') { d.mrow.cubes.slice(count).forEach(c => (c.style.display = 'none')); d.svg = svgLayer(ctx.root, 3); }
-        if (o.phase === 'endless') { const n = h('div', { class: 'note note--soft', text: `There is always another + ${base}.` }); centreAt(n, 595, 260); n.style.visibility = 'hidden'; ctx.root.append(n); d.note = n; }
+        if (o.phase === 'first') d.note = say([`${base} × 1 = ${base}`]);
+        if (o.phase === 'itself') d.note = say([`${base} × 1 = ${base}`, '8 × 1 = 8', '15 × 1 = 15']);
+        if (o.phase === 'lower') { d.svg = svgLayer(ctx.root, 3); d.note = say([`Smallest: ${base}`]); }
+        if (o.phase === 'extend') { d.mrow.cubes.slice(count).forEach(c => (c.style.display = 'none')); d.svg = svgLayer(ctx.root, 3); d.note = say([`+ ${base} each time`]); }
+        if (o.phase === 'endless') d.note = say([`There is always`, `another + ${base}.`], 'panel-say--soft');
+        if (d.note && !ctx.instant) d.note.style.visibility = 'hidden';
       },
       cues(ctx) {
         const d = ctx.data, base = o.base;
-        if (o.phase === 'collect' || o.phase === 'collect4') return [{ on: o.cue || 'positive', run: () => {
+        const showNote = () => { if (d.note) { d.note.style.visibility = ''; motion.enter(d.note, 0, 340); } };
+        if (collecting) return [{ on: o.cue || 'positive', run: () => {
           const jobs = d.rows.map((r, i) => fx.transfer(r.res, d.mrow.cubes[i], { duration: 540, delay: 90 * i, sound: i === 0 }));
           return Promise.all(jobs).then(() => { const el = d.mrow.cells.querySelector('.ellipsis'); if (el) { el.style.visibility = ''; motion.enter(el); } ICM.sfx.chime(); });
         } }];
-        if (o.phase === 'rule') return [1, 2, 3].map(k => ({ on: String(k), run: () => { d.terms[k - 1].classList.add('t'); motion.pulse(d.mrow.cubes[k - 1]); d.mrow.cubes[k - 1].dataset.state = 'warm'; } }));
-        if (o.phase === 'first') return [{ on: String(base), run: () => { motion.glow(d.mrow.cubes[0]); motion.pulse(d.mrow.cubes[0]); d.note.style.visibility = ''; motion.enter(d.note, 200); } }];
-        if (o.phase === 'itself') return [{ on: 'itself', run: () => { motion.glow(d.mrow.cubes[0]); d.note.style.visibility = ''; motion.enter(d.note); } }];
+        if (o.phase === 'rule') return [1, 2, 3].map(k => ({ on: String(k), run: () => { d.terms[k - 1].classList.add('t'); motion.pulse(d.rows[k - 1].el); motion.pulse(d.mrow.cubes[k - 1]); d.mrow.cubes[k - 1].dataset.state = 'warm'; } }));
+        if (o.phase === 'first') return [{ on: String(base), run: () => { motion.glow(d.mrow.cubes[0]); motion.pulse(d.mrow.cubes[0]); motion.glow(d.rows[0].res); showNote(); } }];
+        if (o.phase === 'itself') return [{ on: 'itself', run: () => { motion.glow(d.mrow.cubes[0]); showNote(); } }];
         if (o.phase === 'lower') return [{ on: 'smaller', run: () => {
           // start at the number itself and trace forward only
           const a = local(d.mrow.cubes[0]), b = local(d.mrow.cells.querySelector('.ellipsis'));
           const p = svgPath(d.svg, `M${a.cx} ${a.y - 16} L${b.x + b.w} ${a.y - 16} M${b.x + b.w - 14} ${a.y - 28} L${b.x + b.w} ${a.y - 16} L${b.x + b.w - 14} ${a.y - 4}`, '#FFDA69', 5);
-          motion.glow(d.mrow.cubes[0]); return fx.draw(p, { duration: 900 }).finished;
+          motion.glow(d.mrow.cubes[0]); showNote(); return fx.draw(p, { duration: 900 }).finished;
         } }];
         if (o.phase === 'extend') {
           const n = o.count || 5;
@@ -2939,17 +3127,17 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
             const fl = fx.flip(ell);
             to.style.display = ''; to.style.visibility = 'hidden'; fl.play({ duration: 360 });
             const a = local(from), b = local(to);
-            const p = svgPath(d.svg, `M${a.cx} ${a.y - 6} Q${(a.cx + b.cx) / 2} ${a.y - 70} ${b.cx} ${b.y - 6}`, '#FFDA69', 4);
-            const lab = h('div', { class: 'ulabel', text: `+${base}` }); centreAt(lab, (a.cx + b.cx) / 2, a.y - 84, 120); ctx.root.append(lab);
+            const p = svgPath(d.svg, `M${a.cx} ${a.y - 6} Q${(a.cx + b.cx) / 2} ${a.y - 62} ${b.cx} ${b.y - 6}`, '#FFDA69', 4);
+            const lab = h('div', { class: 'ulabel', text: `+${base}` }); centreAt(lab, (a.cx + b.cx) / 2, a.y - 74, 120); ctx.root.append(lab);
             ICM.sfx.slide();
             return fx.draw(p, { duration: 480 }).finished.then(() => { to.style.visibility = ''; motion.enter(to, 0, 300); ICM.sfx.pop(); });
           };
-          return [{ on: 'adding', run: hop(n) }, { on: 'more', run: hop(n + 1) }];
+          return [{ on: 'adding', run: () => { showNote(); return hop(n)(); } }, { on: 'more', run: hop(n + 1) }];
         }
         if (o.phase === 'endless') return [{ on: 'never', run: () => {
           const el = d.mrow.cells.querySelector('.ellipsis');
           ICM.anim(el, [{ transform: 'none', textShadow: '0 0 0 #ffda69' }, { transform: 'scale(1.3)', textShadow: '0 0 24px #ffda69', offset: .4 }, { transform: 'none', textShadow: '0 0 0 #ffda6900' }], { duration: 900 });
-          d.note.style.visibility = ''; motion.fadeIn(d.note, 300);
+          showNote();
         } }];
         return [];
       },
@@ -2974,7 +3162,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
   function diagram(ctx, a, b, p, o) {
     o = o || {};
     const d = {};
-    slab(ctx.root, 100, -6, 990, 556);
+    const sl = slab(ctx.root, 100, -6, 990, 556); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1';
     d.row = eq([a, '×', b, '=', p], { size: 'lg', label: `${a} times ${b} equals ${p}` });
     d.row.cubes[0].dataset.state = 'idle'; d.row.cubes[1].dataset.state = 'idle'; d.row.cubes[2].dataset.state = 'lilac';
     centreAt(d.row.el, 595, EQ_Y); ctx.root.append(d.row.el);
@@ -3006,12 +3194,13 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
       build(ctx) {
         const d = ctx.data;
         if (o.phase === 'carry') {
-          slab(ctx.root, 420, 80, 350, 260);
-          d.six = ICM.cube(6, { size: 'xl', state: 'idle' }); place(d.six, 517, 130); ctx.root.append(d.six);
+          const sl = slab(ctx.root, 420, 80, 350, 260); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1'; // the panel opens out into 128's
+          d.six = ICM.cube(6, { size: 'xl', state: 'idle' }); d.six.dataset.carry = 'n6'; place(d.six, 517, 130); ctx.root.append(d.six);
           return;
         }
         const [a, b, p] = o.eq;
         Object.assign(d, diagram(ctx, a, b, p, { showF: ['both', 'transfer', 'multiple'].includes(o.phase), showM: ['both', 'transfer'].includes(o.phase) }));
+        if (d.row && d.row.cubes) d.row.cubes[0].dataset.carry = 'n' + a; // 127's 6 flies into the equation
         if (o.phase === 'build') { d.row.cubes.slice(1).forEach(c => (c.style.visibility = 'hidden')); d.row.ops.forEach(x => (x.style.visibility = 'hidden')); }
         if (o.phase === 'multiple') { d.fBr.style.opacity = '.45'; if (d.fLab) d.fLab.style.opacity = '.45'; }
         if (o.notes) d.notes = o.notes.map((t, i) => { const n = h('div', { class: 'note', text: t }); centreAt(n, 595, 448 + i * 46, 1100); ctx.root.append(n); n.style.visibility = 'hidden'; return n; });
@@ -3424,7 +3613,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
 
   /* ---------- 001 title ---------- */
   add(S.title({ id: '001', src: 1, path: 'main', concept: 'Title', first: '002',
-    line: '', heading: 'Factors and Multiples', /* no caption bubble on the title: the heading names the lesson */ sub: 'Discover factor pairs and build multiples.', cubes: [6, 12, 18] }));
+    line: '', heading: 'Factors and Multiples', /* no caption bubble and no subtitle on the title (product owner): the heading names the lesson */ cubes: [6, 12, 18] }));
   // no "Fractions practice" link on the title (product owner); fractions practice opens from the end screen (END)
 
   /* ---------- Making 6 and 15 (002–016) ---------- */
@@ -3487,7 +3676,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
   add(T.divIntro({ id: '035', src: 35, group: G4, concept: C4, phase: 'define', line: 'A factor divides a number exactly.', next: '036' }));
 
   add(T.tablePage({ id: '036', src: 36, group: GT, concept: CT, n: 24, upto: 0, phase: 'done', line: "Let's check each number in order. Start with 1.", next: '037',
-    extra(ctx) { const g = h('div', { class: 'drow is-active', style: 'position:absolute;border:2px dashed #ffda69aa', 'aria-hidden': 'true' }); ICM.v.place(g, 24, 60, 840, 68); g.style.visibility = 'hidden'; ctx.root.append(g); ctx.data.ghostRow = g; },
+    extra(ctx) { const g = h('div', { class: 'drow is-active', style: 'position:absolute;border:2px dashed #ffda69aa', 'aria-hidden': 'true' }); ICM.v.place(g, 24, 60, 820, 62); g.style.visibility = 'hidden'; ctx.root.append(g); ctx.data.ghostRow = g; },
     cues: ctx => [{ on: '1', run: () => { ctx.data.ghostRow.style.visibility = ''; motion.enter(ctx.data.ghostRow); } }] }));
   const QF = '041';
   add(T.tablePage({ id: '037', src: 37, group: GT, concept: CT, n: 24, upto: 1, phase: 'ask', line: '24 divided by 1 equals what?', fail: QF, success: '038' }));
@@ -3522,8 +3711,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     } }));
   add(T.tablePage({ id: '056', src: 56, group: GT, concept: CT, n: 24, upto: 6, phase: 'done', line: 'From here, the pairs only repeat. No new pairs remain.', next: '057',
     extra(ctx) {
-      ICM.v.slab(ctx.root, 894, -8, 302, 480);
-      const box = h('div', { style: 'position:absolute;display:grid;gap:calc(var(--u)*14);justify-items:center' }); ICM.v.place(box, 900, 10, 290);
+      ICM.v.slab(ctx.root, 884, -8, 306, 474);
+      const box = h('div', { style: 'position:absolute;display:grid;gap:calc(var(--u)*14);justify-items:center' }); ICM.v.place(box, 896, 10, 282);
       box.append(h('div', { class: 'ulabel', text: 'Later divisors repeat:' }));
       ctx.data.rep = [[8, 3], [12, 2], [24, 1]].map(([a, b]) => { const c = chip(`${a} × ${b} = ${b} × ${a}`, { small: true, state: 'idle' }); c.classList.add('is-ghost'); box.append(c); return c; });
       const why = h('div', { class: 'ulabel', style: 'font-size:calc(var(--u)*24);color:#ffda69', text: 'Both numbers above 4 and 6? 5 × 5 = 25 is already more than 24.' });
@@ -3532,9 +3721,10 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     },
     cues: ctx => [{ on: 'repeat', run: () => ctx.data.rep.forEach((c, i) => { c.classList.remove('is-ghost'); motion.enter(c, i * 160); }) },
       { on: 'no', run: () => { ctx.data.why.style.visibility = ''; motion.fadeIn(ctx.data.why, 0, 360); } }] }));
-  add(T.pairsSummary({ id: '057', src: 57, group: 'collect24', concept: CT, n: 24, phase: 'pairs', line: 'Here are all four factor pairs of 24.', cue: 'four', next: '058' }));
-  add(T.pairsSummary({ id: '058', src: 58, group: 'collect24', concept: CT, n: 24, phase: 'collect', line: 'Collect each number from the pairs.', cue: 'collect', next: '059' }));
-  add(T.pairsSummary({ id: '059', src: 59, group: 'collect24', concept: CT, n: 24, phase: 'factors', line: '24 has eight factors.', cue: 'eight', note: 'Four pairs give eight factors.', next: '060', milestone: 'm4' }));
+  // 057–059 finish on the table's own screen: the pairs light up, their numbers fly into the factor row, a card counts them
+  add(T.tableCollect({ id: '057', src: 57, group: GT, concept: CT, n: 24, phase: 'pairs', row: 'tray', line: 'Here are all four factor pairs of 24.', cue: 'four', next: '058' }));
+  add(T.tableCollect({ id: '058', src: 58, group: GT, concept: CT, n: 24, phase: 'collect', row: 'pending', line: 'Collect each number from the pairs.', cue: 'collect', next: '059' }));
+  add(T.tableCollect({ id: '059', src: 59, group: GT, concept: CT, n: 24, phase: 'factors', row: 'filled', line: '24 has eight factors.', cue: 'eight', note: 'Each pair gives two factors.', next: '060', milestone: 'm4' }));
 
   /* ---------- A square number (060–072) ---------- */
   const G5 = 'table36', C5 = 'A square number';
@@ -3571,8 +3761,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
       }); });
       return Promise.all(jobs);
     } }, { on: 'once', run: () => { const six = ctx.data.list.cubes[ctx.data.fs.indexOf(6)]; motion.glow(six); return ICM.scene.after(900, () => motion.pulse(six)); } }] }));
-  add(T.pairsSummary({ id: '071', src: 71, group: 'collect36', concept: C5, n: 36, phase: 'pairs', line: 'Here are all the factor pairs of 36.', cue: 'pairs', next: '072' }));
-  add(T.pairsSummary({ id: '072', src: 72, group: 'collect36', concept: C5, n: 36, phase: 'factors', line: '6 appears just once among the factors of 36.', cue: 'once', accent: 6, note: 'Five pairs, nine factors: 6 × 6 gives one 6.', next: '073', milestone: 'm5' }));
+  add(T.tableCollect({ id: '071', src: 71, group: G5, concept: C5, n: 36, phase: 'pairs', row: 'filled', accent: 6, line: 'Here are all the factor pairs of 36.', cue: 'pairs', next: '072' }));
+  add(T.tableCollect({ id: '072', src: 72, group: G5, concept: C5, n: 36, phase: 'factors', row: 'filled', accent: 6, line: '6 appears just once among the factors of 36.', cue: 'once', note: '6 × 6 gives one 6.', next: '073', milestone: 'm5' }));
 
   /* ---------- Factor properties and common factors (073–087) ---------- */
   const G6 = 'flists', C6 = 'Factor properties and common factors';
@@ -3622,8 +3812,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
   /* ---------- Build positive multiples of 6 (088–106) ---------- */
   const G7 = 'prod6', C7 = 'Build positive multiples of 6', GM = 'mrow6';
   const PH = '093';
-  add(Pr.bridge({ id: '088', src: 88, group: 'bridge6', concept: C7, phase: 'recall', line: 'We found numbers that multiply to give 6.', next: '089' }));
-  add(Pr.bridge({ id: '089', src: 89, group: 'bridge6', concept: C7, phase: 'preview', line: "Now let's multiply 6 by other numbers.", next: '090' }));
+  add(Pr.bridge({ id: '088', src: 88, group: G7, concept: C7, phase: 'recall', line: 'We found numbers that multiply to give 6.', next: '089' }));
+  add(Pr.bridge({ id: '089', src: 89, group: G7, concept: C7, phase: 'preview', line: "Now let's multiply 6 by other numbers.", next: '090' }));
   add(Pr.prodPage({ id: '090', src: 90, group: G7, concept: C7, base: 6, upto: 1, phase: 'show', line: '6 multiplied by 1 gives 6.', next: '091' }));
   add(Pr.prodPage({ id: '091', src: 91, group: G7, concept: C7, base: 6, upto: 2, phase: 'show', line: '6 multiplied by 2 gives 12.', next: '092' }));
   add(Pr.prodPage({ id: '092', src: 92, group: G7, concept: C7, base: 6, upto: 3, phase: 'ask', line: 'Complete the next product.', fail: PH, success: '094' }));
@@ -3635,12 +3825,12 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
   add(Pr.prodPage({ id: '098', src: 98, group: G7, concept: C7, base: 6, upto: 5, phase: 'confirm', line: '6 multiplied by 5 gives 30.', next: '099' }));
   add(Pr.prodPage({ id: '099', src: 99, group: G7, concept: C7, base: 6, upto: 5, phase: 'products', line: 'Look at the products we got.', next: '100' }));
   add(Pr.multRow({ id: '100', src: 100, group: G7, concept: C7, base: 6, phase: 'collect', cue: 'positive', line: 'These are the positive multiples of 6.', next: '101' }));
-  add(Pr.multRow({ id: '101', src: 101, group: GM, concept: C7, base: 6, phase: 'rule', line: 'Multiply by 1, 2, 3, and so on to get positive multiples.', next: '102' }));
-  add(Pr.multRow({ id: '102', src: 102, group: GM, concept: C7, base: 6, phase: 'first', line: '6 is the first positive multiple of 6.', next: '103' }));
-  add(Pr.multRow({ id: '103', src: 103, group: GM, concept: C7, base: 6, phase: 'itself', line: 'Every positive whole number is a multiple of itself.', next: '104' }));
-  add(Pr.multRow({ id: '104', src: 104, group: GM, concept: C7, base: 6, phase: 'lower', line: 'No positive multiple of a number is smaller than the number itself.', next: '105' }));
-  add(Pr.multRow({ id: '105', src: 105, group: GM, concept: C7, base: 6, phase: 'extend', line: 'We can keep adding 6 to get more multiples of 6.', next: '106' }));
-  add(Pr.multRow({ id: '106', src: 106, group: GM, concept: C7, base: 6, count: 7, phase: 'endless', line: 'Positive multiples never end.', next: '107', milestone: 'm7' }));
+  add(Pr.multRow({ id: '101', src: 101, group: G7, concept: C7, base: 6, phase: 'rule', line: 'Multiply by 1, 2, 3, and so on to get positive multiples.', next: '102' }));
+  add(Pr.multRow({ id: '102', src: 102, group: G7, concept: C7, base: 6, phase: 'first', line: '6 is the first positive multiple of 6.', next: '103' }));
+  add(Pr.multRow({ id: '103', src: 103, group: G7, concept: C7, base: 6, phase: 'itself', line: 'Every positive whole number is a multiple of itself.', next: '104' }));
+  add(Pr.multRow({ id: '104', src: 104, group: G7, concept: C7, base: 6, phase: 'lower', line: 'No positive multiple of a number is smaller than the number itself.', next: '105' }));
+  add(Pr.multRow({ id: '105', src: 105, group: G7, concept: C7, base: 6, phase: 'extend', line: 'We can keep adding 6 to get more multiples of 6.', next: '106' }));
+  add(Pr.multRow({ id: '106', src: 106, group: G7, concept: C7, base: 6, count: 7, phase: 'endless', line: 'Positive multiples never end.', next: '107', milestone: 'm7' }));
 
   /* ---------- Transfer to 8 (107–116) ---------- */
   const G8 = 'prod8', C8 = 'Transfer to 8', PH8 = '112';
@@ -4096,6 +4286,185 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
 })(window.ICM = window.ICM || {});
 
 </script>
+<script data-src="content/frames.js">
+/* Ice Cave Maths • generated by tools/frames.mjs (2026-12-24): painted content bounds per concept group,
+   in work units [x, y, w, h], measured over every state and feedback fixture. The engine scales and centres each group
+   once from these, so screens in a group never move relative to each other. Regenerate after changing a view's layout. */
+window.ICM = window.ICM || {};
+window.ICM.frames = {
+  "board": [6, 0, 1178, 394],
+  "divide": [46, 0, 1098, 542],
+  "finish-fractions": [252, 108, 685, 239],
+  "finish-main": [168, 108, 853, 239],
+  "flists": [0, 0, 1190, 426],
+  "fractions": [26, 0, 1138, 478],
+  "make": [146, 10, 898, 540],
+  "mlists": [0, 0, 1190, 460],
+  "p24": [146, 0, 898, 550],
+  "prod6": [6, 0, 1184, 558],
+  "prod8": [6, 0, 1184, 558],
+  "recap12": [0, 0, 1190, 510],
+  "recap12m": [0, 0, 1190, 460],
+  "recapF": [0, 0, 1190, 510],
+  "recapM": [0, 0, 1190, 521],
+  "roles": [86, 0, 1018, 558],
+  "table": [0, 0, 1190, 558],
+  "table36": [0, 0, 1190, 558],
+  "title-fractions": [109, 0, 972, 396],
+  "title-main": [364, 0, 670, 396]
+};
+/* per screen: horizontal extent [x, w] in work units, so each screen centres its own content on the stage axis */
+window.ICM.frameX = {
+  "001": [364, 670],
+  "002": [146, 898],
+  "003": [146, 898],
+  "005": [146, 898],
+  "006": [216, 758],
+  "007": [146, 898],
+  "008": [146, 898],
+  "009": [146, 898],
+  "010": [236, 718],
+  "011": [146, 898],
+  "012": [146, 898],
+  "013": [146, 898],
+  "014": [146, 898],
+  "015": [146, 898],
+  "016": [236, 718],
+  "017": [6, 1178],
+  "018": [6, 1178],
+  "019": [6, 1178],
+  "020": [6, 1178],
+  "021": [146, 898],
+  "022": [146, 898],
+  "023": [146, 898],
+  "024": [146, 898],
+  "025": [146, 898],
+  "026": [146, 898],
+  "027": [146, 898],
+  "028": [146, 898],
+  "029": [146, 898],
+  "030": [236, 718],
+  "031": [236, 718],
+  "032": [216, 758],
+  "033": [216, 758],
+  "034": [216, 758],
+  "035": [46, 1098],
+  "036": [0, 882],
+  "037": [0, 882],
+  "038": [0, 882],
+  "039": [0, 882],
+  "040": [0, 882],
+  "041": [0, 882],
+  "042": [0, 882],
+  "043": [0, 882],
+  "044": [0, 882],
+  "045": [0, 882],
+  "046": [0, 882],
+  "047": [0, 882],
+  "048": [0, 882],
+  "049": [0, 882],
+  "050": [0, 882],
+  "051": [0, 1190],
+  "052": [0, 1190],
+  "053": [0, 882],
+  "054": [0, 882],
+  "055": [0, 882],
+  "056": [0, 1190],
+  "057": [0, 1066],
+  "058": [0, 909],
+  "059": [0, 1190],
+  "060": [0, 1096],
+  "061": [0, 882],
+  "062": [0, 882],
+  "063": [0, 882],
+  "064": [0, 882],
+  "065": [0, 1190],
+  "066": [0, 1190],
+  "067": [0, 882],
+  "068": [0, 882],
+  "069": [0, 882],
+  "070": [0, 987],
+  "071": [0, 987],
+  "072": [0, 1190],
+  "073": [0, 1190],
+  "074": [0, 1190],
+  "075": [0, 1190],
+  "076": [0, 1190],
+  "077": [0, 1190],
+  "078": [0, 1190],
+  "079": [0, 1190],
+  "080": [0, 1190],
+  "081": [0, 1190],
+  "082": [0, 1190],
+  "083": [0, 1190],
+  "084": [0, 1190],
+  "085": [0, 1190],
+  "086": [0, 1190],
+  "087": [0, 1190],
+  "088": [6, 1184],
+  "089": [6, 1184],
+  "090": [6, 1184],
+  "091": [6, 1184],
+  "092": [6, 1184],
+  "093": [6, 1184],
+  "094": [6, 1184],
+  "095": [6, 1184],
+  "096": [6, 1184],
+  "097": [6, 1184],
+  "098": [6, 1184],
+  "099": [6, 1184],
+  "100": [6, 1184],
+  "101": [6, 1184],
+  "102": [6, 1184],
+  "103": [6, 1184],
+  "104": [6, 1184],
+  "105": [6, 1184],
+  "106": [6, 1184],
+  "107": [6, 1184],
+  "108": [6, 1184],
+  "109": [6, 1184],
+  "110": [6, 1184],
+  "111": [6, 1184],
+  "112": [6, 1184],
+  "113": [6, 1184],
+  "114": [6, 1184],
+  "115": [6, 1184],
+  "116": [6, 1184],
+  "117": [0, 1190],
+  "118": [0, 1190],
+  "119": [0, 1190],
+  "120": [0, 1190],
+  "121": [0, 1190],
+  "122": [0, 1190],
+  "123": [0, 1190],
+  "124": [0, 1190],
+  "125": [0, 1190],
+  "126": [0, 1190],
+  "127": [406, 378],
+  "128": [86, 1018],
+  "129": [86, 1018],
+  "130": [86, 1018],
+  "131": [86, 1018],
+  "132": [86, 1018],
+  "133": [86, 1018],
+  "134": [0, 1190],
+  "135": [0, 1190],
+  "END": [168, 853],
+  "F00": [109, 972],
+  "F01": [26, 1138],
+  "F02": [26, 1138],
+  "F03": [26, 1138],
+  "F04": [26, 1138],
+  "F05": [26, 1138],
+  "F06": [26, 1138],
+  "F07": [26, 1138],
+  "F08": [26, 1138],
+  "F09": [26, 1138],
+  "F10": [26, 1138],
+  "FEND": [252, 685]
+};
+
+</script>
 <script data-src="core/engine.js">
 /* Ice Cave Maths • engine: routing, narration, cue scheduling, ready gating, retry/back, milestones.
    Flow: enter → narrate → demonstrate or await input → explicit submit → explain → retry or success → Next. */
@@ -4133,7 +4502,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     dom.fx = h('div', { class: 'layer-fx', 'aria-hidden': 'true' });
     dom.ghost = h('div', { class: 'layer-ghost', 'aria-hidden': 'true' });
     dom.pop = h('div', { class: 'layer-pop' });
-    dom.scene = h('div', { class: 'scene' }, bg, h('div', { class: 'scene__shade' }), dom.work, dom.fx, dom.ghost, dom.pop);
+    dom.carry = h('div', { class: 'layer-ghost layer-carry', 'aria-hidden': 'true' }); // objects carried across a concept change
+    dom.scene = h('div', { class: 'scene' }, bg, h('div', { class: 'scene__shade' }), dom.work, dom.fx, dom.ghost, dom.carry, dom.pop);
     dom.tray = h('div', { class: 'tray', 'aria-label': 'Crystals earned', role: 'img' });
     dom.scene.append(dom.tray);
     dom.text = h('p', { class: 'narr__text', 'aria-hidden': 'true' });
@@ -4219,33 +4589,43 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
       const s = h('span', { class: 'w' + (/^\d+[.,!?]?$/.test(t) && cur && cur.page.goldNumbers !== false ? ' num' : '') });
       s.textContent = t; dom.text.append(s); if (i < toks.length - 1) dom.text.append(' ');
     });
-    dom.text.classList.toggle('is-long', line.length > 56 && line.length <= 84);
-    dom.text.classList.toggle('is-xlong', line.length > 84);
     fitNarr(true);
     dom.live.textContent = '';
     // one complete caption for assistive tech, never word by word
     setTimeout(() => { dom.live.textContent = line; }, 30);
   }
-  /** shrink the caption box to the widest rendered line (a wrapped box otherwise stays at full width); ease between sizes */
+  /** one-line caption: the box hugs the line; the font shrinks only as far as the line needs to fit beside the slide panel.
+      Below LEGIBLE_PX the caption wraps instead (small phones, the longest lines). Eases between sizes. */
+  const GUIDE_RIGHT = 92 + 140; // .guide left + width in stage units (styles/stage.css)
+  const LEGIBLE_PX = 12; // px: the caption is extra-bold, still readable on a phone at 12 px
   function fitNarr(animate) {
     const el = dom.narr, t = dom.text;
     if (!el) return;
     if (el._fit) { el._fit.cancel(); el._fit = null; t.style.width = ''; }
     const before = animate && !el.classList.contains('is-hidden') && el.offsetWidth ? el.getBoundingClientRect() : null;
-    el.style.width = '';
-    if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width
-    // widest allowed: up to the slide panel at the top right, with a clear gap
-    const unit = document.getElementById('app').getBoundingClientRect().width / 1600;
-    if (dom.top && getComputedStyle(dom.top).position === 'absolute') {
-      const room = dom.top.getBoundingClientRect().left - el.getBoundingClientRect().left - 22 * unit;
-      el.style.maxWidth = `calc(var(--u) * ${(room / unit).toFixed(1)})`;
+    el.style.width = ''; t.style.fontSize = ''; t.classList.remove('is-wrap');
+    if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width, wrapping
+    // widest allowed: centred on the stage, clear of the guide on the left and the slide panel on the right
+    const ar = document.getElementById('app').getBoundingClientRect(), unit = ar.width / 1600, cx = ar.left + ar.width / 2;
+    let half = ar.width / 2 - 24 * unit;
+    if (dom.top && getComputedStyle(dom.top).position === 'absolute') half = Math.min(half, dom.top.getBoundingClientRect().left - 22 * unit - cx);
+    half = Math.min(half, (800 - GUIDE_RIGHT - 12) * unit); // the guide's corner place (not its live box: it may still be flying back from the title)
+    el.style.maxWidth = `calc(var(--u) * ${(2 * half / unit).toFixed(1)})`;
+    const cs = getComputedStyle(el), app = unit, pads = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
+    const avail = parseFloat(getComputedStyle(el).maxWidth) - pads;
+    const extent = () => { const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 0);
+      return rects.length ? Math.max(...rects.map(r => r.right)) - Math.min(...rects.map(r => r.left)) : 0; };
+    t.classList.add('is-measuring'); // words not yet spoken are drawn shrunk (pop-in); measure them at full size
+    let textW = extent();
+    if (!textW) { t.classList.remove('is-measuring'); return; }
+    if (textW > avail) {
+      const basePx = parseFloat(getComputedStyle(t).fontSize), px = Math.floor(basePx * avail / textW * 4) / 4;
+      if (px >= LEGIBLE_PX) { let f = px; t.style.fontSize = f + 'px'; while (extent() > avail && f - .5 >= LEGIBLE_PX) { f -= .5; t.style.fontSize = f + 'px'; } } // font hinting can round a line a pixel wider
+      else { t.classList.add('is-wrap'); t.style.fontSize = Math.max(LEGIBLE_PX, Math.min(basePx, Math.floor(basePx * avail * 1.8 / textW))) + 'px'; }
+      textW = Math.min(extent(), avail);
     }
-    const rg = document.createRange(); rg.selectNodeContents(t);
-    const rects = [...rg.getClientRects()].filter(r => r.width > 0);
-    if (!rects.length) return;
-    const textW = Math.max(...rects.map(r => r.right)) - Math.min(...rects.map(r => r.left));
-    const cs = getComputedStyle(el), app = unit;
-    const w = textW + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
+    t.classList.remove('is-measuring');
+    const w = textW + pads;
     el.style.width = `calc(var(--u) * ${(w / app).toFixed(1)})`;
     if (t.scrollHeight > t.clientHeight + 2) { el.style.width = ''; return; } // never trade width for a clipped line
     const after = el.getBoundingClientRect();
@@ -4304,10 +4684,10 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
         const resolved = resolveCues(line, cues);
         const promises = [];
         ready = false; renderButtons();
-        if (ctx.instant) { revealWords(1e9); resolved.forEach(c => promises.push(c.run && c.run())); return Promise.all(promises).then(() => ICM.scene.settled()).then(() => { if (leaving) return; ready = true; renderButtons(); }); }
+        if (ctx.instant) { revealWords(1e9); resolved.forEach(c => promises.push(settle(c.run && c.run()))); return Promise.all(promises).then(() => ICM.scene.settled()).then(() => { if (leaving) return; ready = true; renderButtons(); }); }
         ICM.sfx.duck(true);
         narration = ICM.clock.play({ id: page.id + '~', line, signal: ICM.scene.signal, onWords: revealWords,
-          cues: resolved.map(c => ({ ...c, run: () => promises.push(c.run && c.run()) })), manifestEntry: null });
+          cues: resolved.map(c => ({ ...c, run: () => promises.push(settle(c.run && c.run())) })), manifestEntry: null });
         updateTag();
         const sig = ICM.scene.signal;
         return narration.done.then(() => Promise.all(promises)).then(() => ICM.scene.settled()).then(() => {
@@ -4348,6 +4728,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
       if (b.round) dom.play.append(el); else if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
     }
     if (!hasNext) dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' }));
+    // a round play button with a text button under it (the practice title) moves up so the two never touch
+    dom.play.classList.toggle('has-companion', dom.play.childElementCount > 0 && dom.right.childElementCount > 0);
     if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"], .playslot [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
     dom.backBtn.setAttribute('aria-disabled', String(!history().length));
     renderProgress(page);
@@ -4379,6 +4761,52 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     else if (kind === 'home') dom.bird.classList.remove('is-title');
   }
 
+  /* ---------- carry: a familiar object travels across a concept change instead of fading ----------
+     Elements marked data-carry="key" on the leaving screen fly to the element with the same key on the new screen
+     (taking on its colour in flight); unmatched ones fade with the rest. Same group: positions already match. */
+  function snapCarry() {
+    dom.carry.getAnimations({ subtree: true }).forEach(a => a.finish());
+    dom.carry.innerHTML = '';
+    if (cfg.reducedMotion) return null;
+    const els = [...dom.work.querySelectorAll('[data-carry]')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    if (!els.length) return null;
+    const base = dom.carry.getBoundingClientRect();
+    return els.map(e => {
+      const r = e.getBoundingClientRect(), c = e.cloneNode(true);
+      c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+      c.classList.remove('is-centred', 'is-pending');
+      c.style.cssText += `;position:absolute;left:${r.left - base.left}px;top:${r.top - base.top}px;width:${r.width}px;height:${r.height}px;--s:${r.width}px;margin:0;transform-origin:0 0;animation:none;`;
+      dom.carry.append(c); e.style.visibility = 'hidden';
+      return { key: e.dataset.carry, c, r };
+    });
+  }
+  function flyCarry(snap, across) {
+    if (!snap) return;
+    requestAnimationFrame(() => {
+      for (const s of snap) {
+        const dst = !ICM.scene.instant && dom.work.querySelector(`[data-carry="${CSS.escape(s.key)}"]`);
+        const r = dst && dst.getBoundingClientRect();
+        // inside a concept the new screen is drawn in place: drop clones that have nowhere to go or would not move
+        if (!across && (!dst || (Math.abs(r.left - s.r.left) < 4 && Math.abs(r.top - s.r.top) < 4 && Math.abs(r.width / s.r.width - 1) < .03))) { s.c.remove(); continue; }
+        if (!dst) { const a = s.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cfg.ms(160), fill: 'forwards' }); a.finished.then(() => s.c.remove(), () => s.c.remove()); continue; }
+        dst.style.visibility = 'hidden';
+        if (dst.dataset.state) s.c.dataset.state = dst.dataset.state; // the colour changes in flight; the digit stays upright and readable
+        // a panel (data-carry-box) stretches to its new size; objects keep their shape and travel on an arc
+        const box = !!dst.dataset.carryBox, dx = r.left - s.r.left, dy = r.top - s.r.top, k = r.width / s.r.width, ky = box ? r.height / s.r.height : k, lift = box ? 0 : Math.min(90, 30 + Math.hypot(dx, dy) * .12);
+        const a = s.c.animate([
+          { transform: 'none' },
+          { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(1 + k) / 2}, ${(1 + ky) / 2})`, offset: .5 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${k}, ${ky})` }],
+          { duration: cfg.ms(560), easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+        const land = () => { dst.style.visibility = ''; s.c.remove(); };
+        a.finished.then(() => { land(); ICM.anim && ICM.anim(dst, [{ transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 200 }); }, land);
+      }
+    });
+  }
+
+  // a cue's animation is cancelled when the learner moves on; that rejection (AbortError) is expected, anything else is logged
+  function settle(p) { return p && typeof p.then === 'function' ? p.then(null, err => { if (!err || err.name !== 'AbortError') console.error(err); }) : p; }
+
   /* ---------- navigation ---------- */
   E.trail = []; // ids of entered states, for QA
   E.go = function (id, o) {
@@ -4394,17 +4822,48 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     store.s.currentCue = null;
     store.save();
     const changeGroup = !prev || prev.page.group !== page.group || o.back || o.fresh;
-    const doEnter = () => enter(page, Object.assign({ fromId: prev ? prev.page.id : null }, o));
+    // carried elements fly between screens: across concepts always, inside one only when the element moves
+    const snap = prev && !o.instant && prev.page.id !== id ? snapCarry() : null;
+    const doEnter = () => { dom.work.getAnimations().forEach(a => a.cancel()); enter(page, Object.assign({ fromId: prev ? prev.page.id : null }, o)); flyCarry(snap, changeGroup); };
     if (prev && changeGroup && !o.instant && !cfg.reducedMotion && dom.work.children.length) {
       // concept change: fade unrelated content out over 140 ms, keep the cave stable
       v.closePicker(false);
       if (narration) narration.stop();
-      const kids = [...dom.work.children];
-      const anims = kids.map(k => k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cfg.ms(140), fill: 'forwards' }));
+      // one layer fades, not every child: a single compositing surface keeps the frame rate up
+      const fade = dom.work.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cfg.ms(140), fill: 'forwards' });
       const token = (E._tok = (E._tok || 0) + 1);
-      Promise.all(anims.map(a => a.finished.catch(() => 0))).then(() => { if (E._tok === token) doEnter(); });
+      fade.finished.catch(() => 0).then(() => { if (E._tok === token) doEnter(); });
     } else doEnter();
   };
+
+  /* ---------- fit: scale a concept group's measured content into the stage band, centre each screen on the stage axis ----------
+     One zoom and one vertical placement per group (content/frames.js); each screen's own width (ICM.frameX) centres it
+     horizontally under the centred caption. Phones in compact mode and the portrait reflow keep the base layout.
+     Work-area units (--u) scale with it; screen-measured motion follows. */
+  const BAND = { x: 205, y: 176, w: 1190, h: 530 }, ZMAX = 1.45;
+  function applyFrame(page, glide) {
+    const w = dom.work, z0 = E._zoom || 1, before = glide ? w.getBoundingClientRect().left : 0;
+    let css = '', z = 1;
+    const f = cfg.frames && page && page.fit !== false && getComputedStyle(dom.narr).position === 'absolute' && !v.compact() && ICM.frames && ICM.frames[page.group];
+    if (f) {
+      const [fx, fy, fw, fh] = f, B = page.band || BAND; // a page may reserve part of the stage (the title keeps room for its play button)
+      z = Math.max(1, Math.min(ZMAX, B.w / fw, B.h / fh));
+      // horizontally each screen centres its own content on the stage axis (under the centred caption); the zoom and the
+      // vertical placement stay per concept, so screens of a concept share one scale and one baseline
+      const px = ICM.frameX && ICM.frameX[page.id], [hx, hw] = px || [fx, fw];
+      const L = B.x + (B.w - z * hw) / 2 - z * hx;
+      let T = B.y + (B.h - z * fh) / 2 - z * fy;
+      T = Math.max(T, B.y - z * fy); // never above the band (the narrator)
+      const su = '100cqw / 1600';
+      css = `--u: calc(${su} * ${z.toFixed(4)}); left: calc(${su} * ${L.toFixed(1)}); top: calc(${su} * ${T.toFixed(1)}); width: calc(${su} * ${(1190 * z).toFixed(1)}); height: calc(${su} * ${(558 * z).toFixed(1)});`;
+    }
+    w.style.cssText = css; E._zoom = z;
+    // inside a concept, a screen whose content is wider or narrower glides to its new centre instead of jumping
+    if (glide && !cfg.reducedMotion && Math.abs(z - z0) < .001) {
+      const dx = before - w.getBoundingClientRect().left;
+      if (Math.abs(dx) > 2) w.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: cfg.ms(460), easing: 'cubic-bezier(.3,0,.2,1)' });
+    }
+  }
 
   function enter(page, o) {
     v.closePicker(false);
@@ -4414,6 +4873,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     ICM.scene.instant = !!o.instant;
     dom.work.innerHTML = ''; dom.ghost.innerHTML = ''; dom.pop.innerHTML = '';
     dom.work.className = 'work view-' + (page.view || 'none');
+    applyFrame(page, !o.instant && cur && cur.page.group === page.group && cur.page.id !== page.id);
     E._tok = (E._tok || 0) + 1;
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();
     const ctx = makeCtx(page, o);
@@ -4451,7 +4911,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
       ICM.scene.instant = true;
       const mute = cfg.muted; cfg.muted = true;
       revealWords(1e9);
-      cues.forEach(c => { try { promises.push(c.run && c.run()); } catch (e) { console.error(e); } });
+      cues.forEach(c => { try { promises.push(settle(c.run && c.run())); } catch (e) { console.error(e); } });
       cfg.muted = mute;
       Promise.all(promises).then(() => { ICM.scene.instant = false; });
       updateTag(); dom.tag.textContent = '';
@@ -4462,7 +4922,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     narration = ICM.clock.play({
       id: page.id, line, say: page.say ? (typeof page.say === 'function' ? page.say(ctx) : page.say) : null,
       signal: sig, onWords: revealWords, manifestEntry: (ICM.voice && ICM.voice[page.id]) || null,
-      cues: cues.map(c => ({ ...c, run: () => { store.s.currentCue = c.key; promises.push(c.run && c.run()); } }))
+      cues: cues.map(c => ({ ...c, run: () => { store.s.currentCue = c.key; promises.push(settle(c.run && c.run())); } }))
     });
     updateTag();
     narration.done.then(r => { if (r === 'ended') finish(); });
@@ -4529,11 +4989,12 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
   function onResize() {
     fitNarr(false);
     if (!cur) return;
+    const z0 = E._zoom; applyFrame(cur.page); const rezoom = Math.abs((E._zoom || 1) - (z0 || 1)) > .001;
     // snap to the current teaching state; recompute any paths
     const running = ICM.scene.anims.size > 0;
     const flip = v.compact() !== E._compact; // layout mode changed: rebuild from data
     v.closePicker(false);
-    if (running || flip) E.go(cur.page.id, { replace: true, instant: true, retry: cur.ctx.retry, fromId: cur.page.id });
+    if (running || flip || rezoom) E.go(cur.page.id, { replace: true, instant: true, retry: cur.ctx.retry, fromId: cur.page.id });
   }
 
   /* ---------- crystal award (discreet, at transitions) ---------- */
@@ -4579,6 +5040,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
   E.start = function () {
     for (const k of Object.keys(ICM.order)) ICM.order[k].sort((a, b) => ICM.pages[a].src - ICM.pages[b].src);
     buildShell();
+    // open the audio device once the first screen has painted, so the Start tap itself never stalls
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => ICM.sfx.prepare(), 0)));
     const had = store.load();
     const q = new URLSearchParams(location.search);
     const startAt = q.get('state');

@@ -2,7 +2,7 @@
    Pages 002–016 and 021–031. Selections live in the store; every page rebuilds from data. */
 (function (ICM) {
   'use strict';
-  const { h, place, centreAt, slab, eq, chip, eqText, socket, wait, U } = ICM.v;
+  const { h, place, centreAt, slab, eq, chip, eqText, socket, wait, U, local, svgLayer, svgPath } = ICM.v;
   const M = ICM.math, store = ICM.store, motion = ICM.motion, fx = ICM.fx;
   const range = n => Array.from({ length: n }, (_, i) => i + 1);
   const EQ_TOP = 150;            // keeps room above for a picker of 24 values
@@ -19,7 +19,7 @@
 
   function stageSlab(ctx) { slab(ctx.root, 160, EQ_TOP - 46, 870, 236); }
 
-  function targetCube(t, state) { const c = ICM.cube(t, { size: 'lg', state: state || 'warm' }); c.setAttribute('aria-label', 'target ' + t); return c; }
+  function targetCube(t, state) { const c = ICM.cube(t, { size: 'lg', state: state || 'warm' }); c.setAttribute('aria-label', 'target ' + t); c.dataset.carry = 'n' + t; return c; }
 
   /* ---------------- question: choose a pair ---------------- */
   /**
@@ -192,11 +192,11 @@
         const proof = h('div', { class: 'proof', role: 'img', 'aria-label': `${att.a} times ${att.b} equals ${att.product}, which does not equal ${t}` });
         const pA = h('span', { text: `${att.a} × ${att.b} = ` }), pP = h('span', { class: 't', text: String(att.product) }), pN = h('span', { class: 'ne', text: '≠' }), pT = h('span', { class: 't', text: String(t) });
         proof.append(pA, pP, ' ', pN, ' ', pT);
-        centreAt(proof, 595, EQ_TOP + 186); ctx.root.append(proof);
+        centreAt(proof, 595, EQ_TOP + 176); ctx.root.append(proof);
         pP.style.visibility = 'hidden'; pN.style.visibility = 'hidden'; pT.style.visibility = 'hidden';
         Object.assign(ctx.data, { A, B, T, row, pP, pN, pT, proof });
         ctx.data.shelf = shelf(ctx, store.pairsFor(t));
-        if (o.note) { const n = h('div', { class: 'note note--soft', text: o.note }); centreAt(n, 595, EQ_TOP + 262); ctx.root.append(n); ctx.data.note = n; n.style.visibility = 'hidden'; }
+        if (o.note) { const n = h('div', { class: 'note note--soft', text: o.note }); centreAt(n, 595, EQ_TOP + 244); ctx.root.append(n); ctx.data.note = n; n.style.visibility = 'hidden'; }
       },
       cues(ctx) {
         const d = ctx.data;
@@ -266,7 +266,11 @@
         ctx.root.append(r1.el, r2.el);
         const note = h('div', { class: 'note note--warm', text: 'Count this pair only once.' });
         centreAt(note, 595, 368); note.style.visibility = 'hidden'; ctx.root.append(note);
-        Object.assign(ctx.data, { r1, r2, note });
+        // a bracket on the right joins the two orders into one pair (drawn on "same")
+        const svg = svgLayer(ctx.root, 3);
+        const brace = svgPath(svg, 'M0 0', '#FFDA69', 5, { fill: 'none', 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+        brace.style.visibility = 'hidden';
+        Object.assign(ctx.data, { r1, r2, note, brace });
         ctx.data.shelf = shelf(ctx, []);
       },
       cues(ctx) {
@@ -274,14 +278,16 @@
         return [
           { on: 'both', run: () => { motion.pulse(d.r1.el); motion.pulse(d.r2.el, 120); } },
           { on: 'same', run: () => {
-              // collapse to one saved pair: the reversed copy rises onto the original and merges
-              const r1 = d.r1.el.getBoundingClientRect(), r2 = d.r2.el.getBoundingClientRect();
-              const a = ICM.anim(d.r2.el, [{ transform: 'none', opacity: 1 }, { transform: `translateY(${r1.top - r2.top}px)`, opacity: 0 }], { duration: 520, fill: 'forwards', essential: true });
+              // two orders, one pair: both equations stay true and visible; a bracket joins them, and ONE chip leaves it for the shelf
+              const a = local(d.r1.cubes[2]), b = local(d.r2.cubes[2]), x = Math.max(a.x + a.w, b.x + b.w) + 26;
+              d.brace.setAttribute('d', `M${x - 14} ${a.cy} L${x} ${a.cy} L${x} ${b.cy} L${x - 14} ${b.cy} M${x} ${(a.cy + b.cy) / 2} L${x + 18} ${(a.cy + b.cy) / 2}`);
+              d.brace.style.visibility = ''; fx.draw(d.brace, { duration: 380 });
+              motion.glow(d.r1.cubes[2]); motion.glow(d.r2.cubes[2]);
               d.note.style.visibility = ''; motion.fadeIn(d.note, 320);
-              return (a ? a.finished.catch(() => 0) : Promise.resolve()).then(() => {
-                d.r2.el.style.visibility = 'hidden';
+              return ICM.scene.after(420).then(alive => {
+                if (!alive) return;
                 const dst = d.shelf.add(d.p, true);
-                return fx.transfer(d.r1.el, dst, { duration: 560, ghost: chip(pairText(d.p.a, d.p.b), { state: 'right' }) });
+                return fx.transfer(d.brace, dst, { duration: 560, ghost: chip(pairText(d.p.a, d.p.b), { state: 'right' }) });
               });
           } }
         ];

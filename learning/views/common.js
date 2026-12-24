@@ -73,7 +73,8 @@
 
   /** number row: heading + cubes */
   /** true when the stage is scaled so far down that a 92-unit cube pitch is under 46 CSS px */
-  function compact() { const w = document.getElementById('work'); const r = w && w.getBoundingClientRect(); return !!(r && r.width) && (r.width / 1190) * 92 < 46; }
+  // measured on the stage, not the work area: the per-group fit (engine applyFrame) never changes the layout mode
+  function compact() { const a = document.getElementById('app'); const r = a && a.getBoundingClientRect(); return !!(r && r.width) && (r.width / 1600) * 92 < 46; }
 
   function numRow(o) {
     const cells = h('div', { class: 'nrow__cells' });

@@ -33,29 +33,41 @@ button { font-family: inherit; }
 .work { position: absolute; left: calc(var(--u)*205); top: calc(var(--u)*194); width: calc(var(--u)*1190); height: calc(var(--u)*558); }
 .layer-fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
 .layer-ghost { position: absolute; inset: 0; pointer-events: none; z-index: 31; }
+.layer-carry { z-index: 32; }
+/* title: large white-to-cyan lettering, gold ampersand */
+.title-head { margin: 0; text-align: center; font-weight: 900; font-size: calc(var(--u)*76); line-height: 1.02; letter-spacing: .005em;
+  background: linear-gradient(180deg, #ffffff 0%, #f2fdff 42%, #a8eaff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  filter: drop-shadow(0 calc(var(--u)*4) 0 #0a2f66) drop-shadow(0 calc(var(--u)*10) calc(var(--u)*16) #04163a55); }
+.title-head__amp { background: linear-gradient(180deg, #fff3b8, #ffd24d 55%, #f0a81e); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .layer-pop { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
 .layer-pop > * { pointer-events: auto; }
 
 /* ---------- narrator capsule ---------- */
 .narr {
-  /* sized to its caption (see fitNarr in core/engine.js): grows right from beside the guide, centred on the guide's height */
-  position: absolute; left: calc(var(--u)*225); top: calc(var(--u)*108); transform: translateY(-50%);
+  /* sized to its caption (see fitNarr in core/engine.js), centred on the stage axis like the content below it, level with the guide */
+  position: absolute; left: 50%; top: calc(var(--u)*108); transform: translate(-50%, -50%);
   width: max-content; max-width: calc(var(--u)*900); /* leaves the top-right slide panel clear */ min-width: calc(var(--u)*300); min-height: calc(var(--u)*92); box-sizing: border-box; overflow: hidden;
   border-radius: calc(var(--u)*70); background: rgb(9 40 73 / .92);
   box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #bff8ffb0, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, inset 0 calc(var(--u)*-14) calc(var(--u)*30) #76ddff1a;
-  display: flex; align-items: center; padding: calc(var(--u)*20) calc(var(--u)*50) calc(var(--u)*20) calc(var(--u)*56); z-index: 20;
+  display: flex; align-items: center; justify-content: center; padding: calc(var(--u)*20) calc(var(--u)*53); z-index: 20;
   transition: opacity .3s;
 }
+/* one line: fitNarr (core/engine.js) lowers the font size only as far as a caption needs to fit beside the slide panel.
+   Below a 12 px legibility floor (small phones, the longest captions) it wraps instead: .is-wrap */
 .narr__text {
   margin: 0; font-weight: 800; color: var(--frost); line-height: 1.26;
-  font-size: max(16px, calc(var(--u)*40)); letter-spacing: .005em;
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  text-wrap: balance; /* two-line captions split evenly, no long line over a short tail */
+  font-size: calc(var(--u)*40); letter-spacing: .005em;
+  display: block; white-space: nowrap; overflow: hidden;
 }
-.narr__text.is-long { font-size: max(16px, calc(var(--u)*34)); }
-.narr__text.is-xlong { font-size: max(15px, calc(var(--u)*30)); line-height: 1.2; -webkit-line-clamp: 3; } /* the few longest lines may take a third line */
-.narr__text .w { opacity: 0; transition: opacity .16s ease-out; }
-.narr__text .w.on, .full-captions .narr__text .w { opacity: 1; }
+.narr__text.is-wrap { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-wrap: balance; line-height: 1.2; }
+/* word by word: each word pops gently into place as it is spoken (fades in while growing from 86 %); unspoken words keep their space,
+   so the line never shifts. A shrunken word never pokes outside the capsule. Opacity + transform only: composited, cheap on slow devices */
+.narr__text .w { display: inline-block; opacity: 0; transform: scale(.86); transform-origin: 50% 70%;
+  transition: opacity .2s cubic-bezier(.2,.7,.3,1), transform .28s cubic-bezier(.34,1.4,.64,1); }
+.narr__text .w.on, .full-captions .narr__text .w { opacity: 1; transform: none; }
+.narr__text.is-measuring .w { transform: none !important; transition: none !important; }
+html.reduced-motion .narr__text .w { transform: none; transition: opacity .16s ease-out; }
+@media (prefers-reduced-motion: reduce) { .narr__text .w { transform: none; transition: opacity .16s ease-out; } }
 .narr__text .w.num { color: var(--warm); }
 .narr.is-hidden { opacity: 0; pointer-events: none; }
 
@@ -76,7 +88,10 @@ button { font-family: inherit; }
 .nav { position: absolute; left: calc(var(--u)*60); right: calc(var(--u)*60); top: calc(var(--u)*776); height: calc(var(--u)*94); display: flex; align-items: center; gap: calc(var(--u)*14); z-index: 22; pointer-events: none; }
 .nav > * { pointer-events: auto; }
 .nav__spacer { flex: 1; pointer-events: none; }
-.nav__right { display: flex; gap: calc(var(--u)*18); align-items: center; }
+/* the main action slot: centred (x 800), shared by Check, Add pair, Try again, Start again; Next and Back live in the top-right panel */
+.nav__right { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: calc(var(--u)*20); align-items: center; }
+.nav__right .btn { --h: max(48px, calc(var(--u)*88)); min-width: max(128px, calc(var(--u)*270)); font-size: max(18px, calc(var(--u)*35)); }
+.nav__right .btn--ghost { min-width: max(104px, calc(var(--u)*200)); font-size: max(17px, calc(var(--u)*31)); } /* Done sits beside Add pair, quieter */
 
 /* ---------- portrait handling ---------- */
 .rotate { display: none; }
@@ -95,9 +110,10 @@ html.portrait-ok body { overflow: auto; }
   html.portrait-ok .work { left: calc(var(--u) * 10); top: calc(var(--u) * 22); }
   html.portrait-ok .narr { position: relative; grid-area: narr; left: auto; top: auto; transform: none; width: auto !important; max-width: none; min-width: 0; height: auto; min-height: 96px;
     margin: 12px 12px 8px 12px; border-radius: 26px; padding: 14px 18px 14px 92px; }
-  html.portrait-ok .narr__text { font-size: 20px; -webkit-line-clamp: 4; }
+  html.portrait-ok .narr__text { font-size: 20px !important; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
   html.portrait-ok .guide { left: 16px; top: 14px; width: 72px; height: 80px; }
   html.portrait-ok .nav { position: relative; grid-area: nav; left: auto; right: auto; top: auto; height: auto; padding: 12px; flex-wrap: wrap; }
+  html.portrait-ok .nav__right { position: static; transform: none; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
   html.portrait-ok .tray { top: 8px; }
 }
 
@@ -120,17 +136,17 @@ html.portrait-ok body { overflow: auto; }
    Pinned to the corner with one inset on both sides (--corner); the crystal column below lines up with the Next button's right edge. */
 .app > * { --corner: max(10px, calc(var(--u)*24)); }
 .topnav { position: absolute; right: var(--corner); top: var(--corner); z-index: 22;
-  display: flex; align-items: center; gap: calc(var(--u)*12); padding: calc(var(--u)*8);
+  display: flex; align-items: center; gap: calc(var(--u)*10); padding: calc(var(--u)*7);
   border-radius: 999px; background: rgb(9 40 73 / .86);
   box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff80, 0 calc(var(--u)*8) calc(var(--u)*22) #04163a55; }
-.topnav .icon-btn { width: max(44px, calc(var(--u)*64)); height: max(44px, calc(var(--u)*64)); }
+.topnav .icon-btn { width: max(44px, calc(var(--u)*54)); height: max(44px, calc(var(--u)*54)); }
 .topnav .icon-btn svg { width: 46%; height: 46%; }
-.topnav__progress { display: grid; gap: calc(var(--u)*7); justify-items: center; min-width: max(72px, calc(var(--u)*142)); padding: 0 calc(var(--u)*4); }
-.topnav__count { font-weight: 800; font-size: max(13px, calc(var(--u)*25)); line-height: 1; color: var(--frost); font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
-.topnav__bar { width: 100%; height: max(3px, calc(var(--u)*6)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; }
+.topnav__progress { display: grid; gap: calc(var(--u)*6); justify-items: center; min-width: max(72px, calc(var(--u)*120)); padding: 0 calc(var(--u)*4); }
+.topnav__count { font-weight: 800; font-size: max(13px, calc(var(--u)*21)); line-height: 1; color: var(--frost); font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+.topnav__bar { width: 100%; height: max(3px, calc(var(--u)*5)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; }
 .topnav__fill { height: 100%; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
 .topnav.is-blank .topnav__progress { visibility: hidden; }
-.btn.btn--next { --h: max(44px, calc(var(--u)*64)); min-width: max(72px, calc(var(--u)*150)); padding: 0 calc(var(--u)*26); font-size: max(15px, calc(var(--u)*27)); }
+.btn.btn--next { --h: max(44px, calc(var(--u)*54)); min-width: max(72px, calc(var(--u)*126)); padding: 0 calc(var(--u)*22); font-size: max(15px, calc(var(--u)*23)); }
 .btn.btn--next[aria-disabled="true"] { opacity: .38; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .topnav__fill { transition: none; } }
 /* ---------- title: round play button, centred on the stage below the cubes ----------
@@ -138,6 +154,7 @@ html.portrait-ok body { overflow: auto; }
    A slow "breathing" scale plus a halo that widens and fades invites the first tap. */
 .playslot { position: absolute; left: 50%; top: calc(var(--u)*718); transform: translate(-50%, -50%); z-index: 23; pointer-events: none; }
 .playslot:empty { display: none; }
+.playslot.has-companion { top: calc(var(--u)*652); }
 .btn-play { --s: max(92px, calc(var(--u)*172)); position: relative; display: grid; place-items: center; width: var(--s); height: var(--s); padding: calc(var(--s)*.085);
   border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
   background: linear-gradient(155deg, #fff4b8 0%, #ffd34d 22%, #f2a922 52%, #c97d12 78%, #ffd965 100%);

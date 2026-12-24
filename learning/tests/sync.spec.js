@@ -15,6 +15,7 @@ const STATES = ['002', '003', '004', '005', '006', '018', '019', '020', '032', '
 let browser;
 test.before(async () => { browser = await H.launch(); });
 test.after(async () => { await browser.close(); });
+test.afterEach(() => H.closeAll());
 
 async function playState(p, id) {
   await p.evaluate(() => { ICM.clock.log.length = 0; });
@@ -99,5 +100,57 @@ test('muted / voice preview unavailable: the silent path still completes every p
     await p.waitForFunction(i => ICM.test.current() === i, id);
     assert.equal(await H.settle(p, 30000), id);
   }
+  assert.deepEqual(p.errors, []);
+});
+
+/* A stand-in speech engine (headless browsers have no audible voice): it reports its start after a delay, as real engines do,
+   then a word boundary for every spoken word at known times. Captions must show each word at its boundary, never before. */
+function fakeSpeech() {
+  const bounds = []; let timers = [];
+  window.__speech = { bounds, startedAt: null };
+  window.SpeechSynthesisUtterance = function (text) { this.text = text; };
+  Object.defineProperty(window, 'speechSynthesis', { configurable: true, value: {
+    getVoices: () => [], onvoiceschanged: null, pause() {}, resume() {},
+    cancel() { timers.forEach(clearTimeout); timers = []; },
+    speak(u) {
+      const START = 450, STEP = 260; const words = []; const re = /\S+/g; let m;
+      while ((m = re.exec(u.text))) words.push(m.index);
+      timers.push(setTimeout(() => { window.__speech.startedAt = performance.now(); u.onstart && u.onstart(); }, START));
+      words.forEach((ci, k) => timers.push(setTimeout(() => { bounds.push({ ci, t: performance.now() }); u.onboundary && u.onboundary({ name: 'word', charIndex: ci }); }, START + 30 + k * STEP)));
+      timers.push(setTimeout(() => u.onend && u.onend(), START + 30 + words.length * STEP + 300));
+    } } });
+}
+
+test('speech preview: each caption word appears as it is spoken (at its word boundary), never before; none before the voice starts', async () => {
+  const p = await H.open(browser, { query: 'speed=1&dev=1', initScript: fakeSpeech });
+  const report = [];
+  for (const id of ['002', '019', '131', 'F02']) {
+    await p.evaluate(() => { window.__speech.bounds.length = 0; window.__speech.startedAt = null; window.__on = []; });
+    await p.evaluate(() => { const t = document.querySelector('.narr__text'); window.__mo && window.__mo.disconnect();
+      window.__mo = new MutationObserver(() => { t.querySelectorAll('.w').forEach((w, i) => { if (w.classList.contains('on') && window.__on[i] == null) window.__on[i] = performance.now(); }); });
+      window.__mo.observe(t, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true }); });
+    await p.evaluate(i => ICM.test.go(i), id);
+    await p.waitForFunction(i => ICM.test.current() === i && ICM.clock.current && ICM.clock.current.mode === 'tts', id, { timeout: 5000 });
+    await H.settle(p, 30000);
+    const r = await p.evaluate(() => {
+      const line = document.querySelector('.narr__text').textContent.trim();
+      const toks = ICM.math.tokenize(line), spoken = toks.map(ICM.math.speakToken);
+      const offs = []; let c = 0; for (const s of spoken) { offs.push(c); c += s.length + 1; }
+      const b = window.__speech.bounds;
+      return toks.map((tok, i) => { const hit = b.find(x => x.ci >= offs[i] && (i + 1 >= offs.length || x.ci < offs[i + 1])); return { tok, spokenAt: hit ? hit.t : null, shownAt: window.__on[i] }; })
+        .concat([{ start: window.__speech.startedAt }]);
+    });
+    const start = r.pop().start;
+    for (const w of r) {
+      assert.ok(w.spokenAt != null && w.shownAt != null, id + ': ' + JSON.stringify(w));
+      assert.ok(w.shownAt >= start, id + ': "' + w.tok + '" shown before the voice started');
+      const lag = w.shownAt - w.spokenAt;
+      assert.ok(lag >= -1, id + ': "' + w.tok + '" shown ' + (-lag).toFixed(0) + ' ms before it was spoken');
+      assert.ok(lag <= 50, id + ': "' + w.tok + '" shown ' + lag.toFixed(0) + ' ms after it was spoken');
+      report.push({ state: id, word: w.tok, lagMs: +lag.toFixed(1) });
+    }
+  }
+  const lags = report.map(x => x.lagMs);
+  fs.writeFileSync(path.join(SHOTS, 'speech-sync-report.json'), JSON.stringify({ engine: 'stand-in (start +450 ms, a boundary every 260 ms)', words: report.length, meanLagMs: +(lags.reduce((a, b) => a + b, 0) / lags.length).toFixed(1), maxLagMs: Math.max(...lags), rows: report }, null, 2));
   assert.deepEqual(p.errors, []);
 });

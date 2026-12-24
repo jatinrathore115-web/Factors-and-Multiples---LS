@@ -8,7 +8,9 @@
   let ducked = false;
   const played = []; // names of effects actually scheduled (read by tests)
 
-  function unlock() {
+  // Creating an AudioContext can block the page for seconds on some machines (it opens the audio device).
+  // prepare() does that once at load, after the first paint, so the Start tap only has to resume it.
+  function prepare() {
     try {
       if (!ctx) {
         const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -19,8 +21,11 @@
         const d = noiseBuf.getChannelData(0); let seed = 7;
         for (let i = 0; i < d.length; i++) { seed = (seed * 16807) % 2147483647; d[i] = (seed / 2147483647) * 2 - 1; }
       }
-      if (ctx.state === 'suspended') ctx.resume();
     } catch (e) { ctx = null; }
+  }
+  function unlock() {
+    prepare();
+    try { if (ctx && ctx.state === 'suspended') ctx.resume(); } catch (e) { /* stays silent */ }
   }
 
   function ready() { return ctx && !cfg.muted && ctx.state === 'running' && active < MAX_ACTIVE; }
@@ -67,5 +72,5 @@
     sfxBus.gain.setTargetAtTime(on ? 0.3 : 0.55, ctx.currentTime, 0.08);
   }
 
-  ICM.sfx = { unlock, duck, ...play, played, get context() { return ctx; } };
+  ICM.sfx = { prepare, unlock, duck, ...play, played, get context() { return ctx; } };
 })(window.ICM = window.ICM || {});

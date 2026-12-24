@@ -34,7 +34,8 @@
     dom.fx = h('div', { class: 'layer-fx', 'aria-hidden': 'true' });
     dom.ghost = h('div', { class: 'layer-ghost', 'aria-hidden': 'true' });
     dom.pop = h('div', { class: 'layer-pop' });
-    dom.scene = h('div', { class: 'scene' }, bg, h('div', { class: 'scene__shade' }), dom.work, dom.fx, dom.ghost, dom.pop);
+    dom.carry = h('div', { class: 'layer-ghost layer-carry', 'aria-hidden': 'true' }); // objects carried across a concept change
+    dom.scene = h('div', { class: 'scene' }, bg, h('div', { class: 'scene__shade' }), dom.work, dom.fx, dom.ghost, dom.carry, dom.pop);
     dom.tray = h('div', { class: 'tray', 'aria-label': 'Crystals earned', role: 'img' });
     dom.scene.append(dom.tray);
     dom.text = h('p', { class: 'narr__text', 'aria-hidden': 'true' });
@@ -120,33 +121,43 @@
       const s = h('span', { class: 'w' + (/^\d+[.,!?]?$/.test(t) && cur && cur.page.goldNumbers !== false ? ' num' : '') });
       s.textContent = t; dom.text.append(s); if (i < toks.length - 1) dom.text.append(' ');
     });
-    dom.text.classList.toggle('is-long', line.length > 56 && line.length <= 84);
-    dom.text.classList.toggle('is-xlong', line.length > 84);
     fitNarr(true);
     dom.live.textContent = '';
     // one complete caption for assistive tech, never word by word
     setTimeout(() => { dom.live.textContent = line; }, 30);
   }
-  /** shrink the caption box to the widest rendered line (a wrapped box otherwise stays at full width); ease between sizes */
+  /** one-line caption: the box hugs the line; the font shrinks only as far as the line needs to fit beside the slide panel.
+      Below LEGIBLE_PX the caption wraps instead (small phones, the longest lines). Eases between sizes. */
+  const GUIDE_RIGHT = 92 + 140; // .guide left + width in stage units (styles/stage.css)
+  const LEGIBLE_PX = 12; // px: the caption is extra-bold, still readable on a phone at 12 px
   function fitNarr(animate) {
     const el = dom.narr, t = dom.text;
     if (!el) return;
     if (el._fit) { el._fit.cancel(); el._fit = null; t.style.width = ''; }
     const before = animate && !el.classList.contains('is-hidden') && el.offsetWidth ? el.getBoundingClientRect() : null;
-    el.style.width = '';
-    if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width
-    // widest allowed: up to the slide panel at the top right, with a clear gap
-    const unit = document.getElementById('app').getBoundingClientRect().width / 1600;
-    if (dom.top && getComputedStyle(dom.top).position === 'absolute') {
-      const room = dom.top.getBoundingClientRect().left - el.getBoundingClientRect().left - 22 * unit;
-      el.style.maxWidth = `calc(var(--u) * ${(room / unit).toFixed(1)})`;
+    el.style.width = ''; t.style.fontSize = ''; t.classList.remove('is-wrap');
+    if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width, wrapping
+    // widest allowed: centred on the stage, clear of the guide on the left and the slide panel on the right
+    const ar = document.getElementById('app').getBoundingClientRect(), unit = ar.width / 1600, cx = ar.left + ar.width / 2;
+    let half = ar.width / 2 - 24 * unit;
+    if (dom.top && getComputedStyle(dom.top).position === 'absolute') half = Math.min(half, dom.top.getBoundingClientRect().left - 22 * unit - cx);
+    half = Math.min(half, (800 - GUIDE_RIGHT - 12) * unit); // the guide's corner place (not its live box: it may still be flying back from the title)
+    el.style.maxWidth = `calc(var(--u) * ${(2 * half / unit).toFixed(1)})`;
+    const cs = getComputedStyle(el), app = unit, pads = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
+    const avail = parseFloat(getComputedStyle(el).maxWidth) - pads;
+    const extent = () => { const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 0);
+      return rects.length ? Math.max(...rects.map(r => r.right)) - Math.min(...rects.map(r => r.left)) : 0; };
+    t.classList.add('is-measuring'); // words not yet spoken are drawn shrunk (pop-in); measure them at full size
+    let textW = extent();
+    if (!textW) { t.classList.remove('is-measuring'); return; }
+    if (textW > avail) {
+      const basePx = parseFloat(getComputedStyle(t).fontSize), px = Math.floor(basePx * avail / textW * 4) / 4;
+      if (px >= LEGIBLE_PX) { let f = px; t.style.fontSize = f + 'px'; while (extent() > avail && f - .5 >= LEGIBLE_PX) { f -= .5; t.style.fontSize = f + 'px'; } } // font hinting can round a line a pixel wider
+      else { t.classList.add('is-wrap'); t.style.fontSize = Math.max(LEGIBLE_PX, Math.min(basePx, Math.floor(basePx * avail * 1.8 / textW))) + 'px'; }
+      textW = Math.min(extent(), avail);
     }
-    const rg = document.createRange(); rg.selectNodeContents(t);
-    const rects = [...rg.getClientRects()].filter(r => r.width > 0);
-    if (!rects.length) return;
-    const textW = Math.max(...rects.map(r => r.right)) - Math.min(...rects.map(r => r.left));
-    const cs = getComputedStyle(el), app = unit;
-    const w = textW + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
+    t.classList.remove('is-measuring');
+    const w = textW + pads;
     el.style.width = `calc(var(--u) * ${(w / app).toFixed(1)})`;
     if (t.scrollHeight > t.clientHeight + 2) { el.style.width = ''; return; } // never trade width for a clipped line
     const after = el.getBoundingClientRect();
@@ -205,10 +216,10 @@
         const resolved = resolveCues(line, cues);
         const promises = [];
         ready = false; renderButtons();
-        if (ctx.instant) { revealWords(1e9); resolved.forEach(c => promises.push(c.run && c.run())); return Promise.all(promises).then(() => ICM.scene.settled()).then(() => { if (leaving) return; ready = true; renderButtons(); }); }
+        if (ctx.instant) { revealWords(1e9); resolved.forEach(c => promises.push(settle(c.run && c.run()))); return Promise.all(promises).then(() => ICM.scene.settled()).then(() => { if (leaving) return; ready = true; renderButtons(); }); }
         ICM.sfx.duck(true);
         narration = ICM.clock.play({ id: page.id + '~', line, signal: ICM.scene.signal, onWords: revealWords,
-          cues: resolved.map(c => ({ ...c, run: () => promises.push(c.run && c.run()) })), manifestEntry: null });
+          cues: resolved.map(c => ({ ...c, run: () => promises.push(settle(c.run && c.run())) })), manifestEntry: null });
         updateTag();
         const sig = ICM.scene.signal;
         return narration.done.then(() => Promise.all(promises)).then(() => ICM.scene.settled()).then(() => {
@@ -249,6 +260,8 @@
       if (b.round) dom.play.append(el); else if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
     }
     if (!hasNext) dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' }));
+    // a round play button with a text button under it (the practice title) moves up so the two never touch
+    dom.play.classList.toggle('has-companion', dom.play.childElementCount > 0 && dom.right.childElementCount > 0);
     if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"], .playslot [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
     dom.backBtn.setAttribute('aria-disabled', String(!history().length));
     renderProgress(page);
@@ -280,6 +293,52 @@
     else if (kind === 'home') dom.bird.classList.remove('is-title');
   }
 
+  /* ---------- carry: a familiar object travels across a concept change instead of fading ----------
+     Elements marked data-carry="key" on the leaving screen fly to the element with the same key on the new screen
+     (taking on its colour in flight); unmatched ones fade with the rest. Same group: positions already match. */
+  function snapCarry() {
+    dom.carry.getAnimations({ subtree: true }).forEach(a => a.finish());
+    dom.carry.innerHTML = '';
+    if (cfg.reducedMotion) return null;
+    const els = [...dom.work.querySelectorAll('[data-carry]')].filter(e => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden');
+    if (!els.length) return null;
+    const base = dom.carry.getBoundingClientRect();
+    return els.map(e => {
+      const r = e.getBoundingClientRect(), c = e.cloneNode(true);
+      c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
+      c.classList.remove('is-centred', 'is-pending');
+      c.style.cssText += `;position:absolute;left:${r.left - base.left}px;top:${r.top - base.top}px;width:${r.width}px;height:${r.height}px;--s:${r.width}px;margin:0;transform-origin:0 0;animation:none;`;
+      dom.carry.append(c); e.style.visibility = 'hidden';
+      return { key: e.dataset.carry, c, r };
+    });
+  }
+  function flyCarry(snap, across) {
+    if (!snap) return;
+    requestAnimationFrame(() => {
+      for (const s of snap) {
+        const dst = !ICM.scene.instant && dom.work.querySelector(`[data-carry="${CSS.escape(s.key)}"]`);
+        const r = dst && dst.getBoundingClientRect();
+        // inside a concept the new screen is drawn in place: drop clones that have nowhere to go or would not move
+        if (!across && (!dst || (Math.abs(r.left - s.r.left) < 4 && Math.abs(r.top - s.r.top) < 4 && Math.abs(r.width / s.r.width - 1) < .03))) { s.c.remove(); continue; }
+        if (!dst) { const a = s.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cfg.ms(160), fill: 'forwards' }); a.finished.then(() => s.c.remove(), () => s.c.remove()); continue; }
+        dst.style.visibility = 'hidden';
+        if (dst.dataset.state) s.c.dataset.state = dst.dataset.state; // the colour changes in flight; the digit stays upright and readable
+        // a panel (data-carry-box) stretches to its new size; objects keep their shape and travel on an arc
+        const box = !!dst.dataset.carryBox, dx = r.left - s.r.left, dy = r.top - s.r.top, k = r.width / s.r.width, ky = box ? r.height / s.r.height : k, lift = box ? 0 : Math.min(90, 30 + Math.hypot(dx, dy) * .12);
+        const a = s.c.animate([
+          { transform: 'none' },
+          { transform: `translate(${dx / 2}px, ${dy / 2 - lift}px) scale(${(1 + k) / 2}, ${(1 + ky) / 2})`, offset: .5 },
+          { transform: `translate(${dx}px, ${dy}px) scale(${k}, ${ky})` }],
+          { duration: cfg.ms(560), easing: 'cubic-bezier(.45,0,.25,1)', fill: 'forwards' });
+        const land = () => { dst.style.visibility = ''; s.c.remove(); };
+        a.finished.then(() => { land(); ICM.anim && ICM.anim(dst, [{ transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 200 }); }, land);
+      }
+    });
+  }
+
+  // a cue's animation is cancelled when the learner moves on; that rejection (AbortError) is expected, anything else is logged
+  function settle(p) { return p && typeof p.then === 'function' ? p.then(null, err => { if (!err || err.name !== 'AbortError') console.error(err); }) : p; }
+
   /* ---------- navigation ---------- */
   E.trail = []; // ids of entered states, for QA
   E.go = function (id, o) {
@@ -295,17 +354,48 @@
     store.s.currentCue = null;
     store.save();
     const changeGroup = !prev || prev.page.group !== page.group || o.back || o.fresh;
-    const doEnter = () => enter(page, Object.assign({ fromId: prev ? prev.page.id : null }, o));
+    // carried elements fly between screens: across concepts always, inside one only when the element moves
+    const snap = prev && !o.instant && prev.page.id !== id ? snapCarry() : null;
+    const doEnter = () => { dom.work.getAnimations().forEach(a => a.cancel()); enter(page, Object.assign({ fromId: prev ? prev.page.id : null }, o)); flyCarry(snap, changeGroup); };
     if (prev && changeGroup && !o.instant && !cfg.reducedMotion && dom.work.children.length) {
       // concept change: fade unrelated content out over 140 ms, keep the cave stable
       v.closePicker(false);
       if (narration) narration.stop();
-      const kids = [...dom.work.children];
-      const anims = kids.map(k => k.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cfg.ms(140), fill: 'forwards' }));
+      // one layer fades, not every child: a single compositing surface keeps the frame rate up
+      const fade = dom.work.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cfg.ms(140), fill: 'forwards' });
       const token = (E._tok = (E._tok || 0) + 1);
-      Promise.all(anims.map(a => a.finished.catch(() => 0))).then(() => { if (E._tok === token) doEnter(); });
+      fade.finished.catch(() => 0).then(() => { if (E._tok === token) doEnter(); });
     } else doEnter();
   };
+
+  /* ---------- fit: scale a concept group's measured content into the stage band, centre each screen on the stage axis ----------
+     One zoom and one vertical placement per group (content/frames.js); each screen's own width (ICM.frameX) centres it
+     horizontally under the centred caption. Phones in compact mode and the portrait reflow keep the base layout.
+     Work-area units (--u) scale with it; screen-measured motion follows. */
+  const BAND = { x: 205, y: 176, w: 1190, h: 530 }, ZMAX = 1.45;
+  function applyFrame(page, glide) {
+    const w = dom.work, z0 = E._zoom || 1, before = glide ? w.getBoundingClientRect().left : 0;
+    let css = '', z = 1;
+    const f = cfg.frames && page && page.fit !== false && getComputedStyle(dom.narr).position === 'absolute' && !v.compact() && ICM.frames && ICM.frames[page.group];
+    if (f) {
+      const [fx, fy, fw, fh] = f, B = page.band || BAND; // a page may reserve part of the stage (the title keeps room for its play button)
+      z = Math.max(1, Math.min(ZMAX, B.w / fw, B.h / fh));
+      // horizontally each screen centres its own content on the stage axis (under the centred caption); the zoom and the
+      // vertical placement stay per concept, so screens of a concept share one scale and one baseline
+      const px = ICM.frameX && ICM.frameX[page.id], [hx, hw] = px || [fx, fw];
+      const L = B.x + (B.w - z * hw) / 2 - z * hx;
+      let T = B.y + (B.h - z * fh) / 2 - z * fy;
+      T = Math.max(T, B.y - z * fy); // never above the band (the narrator)
+      const su = '100cqw / 1600';
+      css = `--u: calc(${su} * ${z.toFixed(4)}); left: calc(${su} * ${L.toFixed(1)}); top: calc(${su} * ${T.toFixed(1)}); width: calc(${su} * ${(1190 * z).toFixed(1)}); height: calc(${su} * ${(558 * z).toFixed(1)});`;
+    }
+    w.style.cssText = css; E._zoom = z;
+    // inside a concept, a screen whose content is wider or narrower glides to its new centre instead of jumping
+    if (glide && !cfg.reducedMotion && Math.abs(z - z0) < .001) {
+      const dx = before - w.getBoundingClientRect().left;
+      if (Math.abs(dx) > 2) w.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: cfg.ms(460), easing: 'cubic-bezier(.3,0,.2,1)' });
+    }
+  }
 
   function enter(page, o) {
     v.closePicker(false);
@@ -315,6 +405,7 @@
     ICM.scene.instant = !!o.instant;
     dom.work.innerHTML = ''; dom.ghost.innerHTML = ''; dom.pop.innerHTML = '';
     dom.work.className = 'work view-' + (page.view || 'none');
+    applyFrame(page, !o.instant && cur && cur.page.group === page.group && cur.page.id !== page.id);
     E._tok = (E._tok || 0) + 1;
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();
     const ctx = makeCtx(page, o);
@@ -352,7 +443,7 @@
       ICM.scene.instant = true;
       const mute = cfg.muted; cfg.muted = true;
       revealWords(1e9);
-      cues.forEach(c => { try { promises.push(c.run && c.run()); } catch (e) { console.error(e); } });
+      cues.forEach(c => { try { promises.push(settle(c.run && c.run())); } catch (e) { console.error(e); } });
       cfg.muted = mute;
       Promise.all(promises).then(() => { ICM.scene.instant = false; });
       updateTag(); dom.tag.textContent = '';
@@ -363,7 +454,7 @@
     narration = ICM.clock.play({
       id: page.id, line, say: page.say ? (typeof page.say === 'function' ? page.say(ctx) : page.say) : null,
       signal: sig, onWords: revealWords, manifestEntry: (ICM.voice && ICM.voice[page.id]) || null,
-      cues: cues.map(c => ({ ...c, run: () => { store.s.currentCue = c.key; promises.push(c.run && c.run()); } }))
+      cues: cues.map(c => ({ ...c, run: () => { store.s.currentCue = c.key; promises.push(settle(c.run && c.run())); } }))
     });
     updateTag();
     narration.done.then(r => { if (r === 'ended') finish(); });
@@ -430,11 +521,12 @@
   function onResize() {
     fitNarr(false);
     if (!cur) return;
+    const z0 = E._zoom; applyFrame(cur.page); const rezoom = Math.abs((E._zoom || 1) - (z0 || 1)) > .001;
     // snap to the current teaching state; recompute any paths
     const running = ICM.scene.anims.size > 0;
     const flip = v.compact() !== E._compact; // layout mode changed: rebuild from data
     v.closePicker(false);
-    if (running || flip) E.go(cur.page.id, { replace: true, instant: true, retry: cur.ctx.retry, fromId: cur.page.id });
+    if (running || flip || rezoom) E.go(cur.page.id, { replace: true, instant: true, retry: cur.ctx.retry, fromId: cur.page.id });
   }
 
   /* ---------- crystal award (discreet, at transitions) ---------- */
@@ -480,6 +572,8 @@
   E.start = function () {
     for (const k of Object.keys(ICM.order)) ICM.order[k].sort((a, b) => ICM.pages[a].src - ICM.pages[b].src);
     buildShell();
+    // open the audio device once the first screen has painted, so the Start tap itself never stalls
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => ICM.sfx.prepare(), 0)));
     const had = store.load();
     const q = new URLSearchParams(location.search);
     const startAt = q.get('state');

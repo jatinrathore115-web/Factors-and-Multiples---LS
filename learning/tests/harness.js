@@ -19,8 +19,12 @@ async function launch() {
 }
 
 /** open the lesson with a clean store; collects console errors in page.errors */
+const opened = []; // contexts opened by open(); closeAll() ends them after each test so idle pages (and their audio) do not pile up
+async function closeAll() { for (const c of opened.splice(0)) await c.close().catch(() => {}); }
 async function open(browser, o = {}) {
   const ctx = await browser.newContext({ viewport: o.viewport || { width: 1366, height: 768 }, reducedMotion: o.reducedMotion || 'no-preference', isMobile: !!o.isMobile, hasTouch: !!o.hasTouch });
+  opened.push(ctx);
+  if (o.initScript) await ctx.addInitScript(o.initScript);
   const p = await ctx.newPage();
   p.errors = [];
   p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); });
@@ -49,14 +53,15 @@ const state = p => p.evaluate(() => JSON.parse(JSON.stringify(ICM.test.state()))
 /* nav buttons are re-rendered when a page becomes ready, so press the live one via the DOM
    (pickers, cubes, drags and keyboard paths use real input elsewhere) */
 async function press(p, sel) {
-  await p.waitForFunction(sel => !!document.querySelector(sel), sel, { timeout: 15000 });
-  return p.evaluate(sel => { const b = document.querySelector(sel); b.click(); return b.dataset.btn; }, sel);
+  // find and press in one step, so a re-render between finding and pressing cannot leave a stale or missing button
+  return p.waitForFunction(sel => { const b = document.querySelector(sel); if (!b) return false; b.click(); return b.dataset.btn; }, sel, { timeout: 15000 }).then(h => h.jsonValue());
 }
 const button = (p, id) => press(p, `:is(.nav__right, .topnav, .playslot) [data-btn="${id}"][aria-disabled="false"]`);
 // the page's main action: an action button at the bottom right, else Next in the top-right panel
 async function primary(p) {
   await p.waitForFunction(() => !!document.querySelector('.playslot [data-primary][aria-disabled="false"], .nav__right .btn--primary[aria-disabled="false"], .topnav [data-btn="next"][aria-disabled="false"]'), null, { timeout: 15000 });
-  return p.evaluate(() => { const b = document.querySelector('.playslot [data-primary][aria-disabled="false"]') || document.querySelector('.nav__right .btn--primary[aria-disabled="false"]') || document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'); b.click(); return b.dataset.btn; });
+  // the bar re-renders when a page becomes ready, so find and press the live button in one step (retrying across a re-render)
+  return p.waitForFunction(() => { const b = document.querySelector('.playslot [data-primary][aria-disabled="false"]') || document.querySelector('.nav__right .btn--primary[aria-disabled="false"]') || document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'); if (!b) return false; b.click(); return b.dataset.btn; }, null, { timeout: 15000 }).then(h => h.jsonValue());
 }
 /** choose value v in the i-th cube picker on the work area */
 async function pick(p, i, v) {
@@ -174,4 +179,4 @@ async function walk(p, o = {}) {
   throw new Error('walk did not finish: ' + visited.slice(-8).join('>'));
 }
 
-module.exports = { offered, launch, open, settle, current, jump, kindOf, state, button, primary, pick, answer, rightSpec, walk, nextPair, RIGHT, WRONG, ERROR_STATES, PAIR_TARGET, pageUrl, ROOT, M };
+module.exports = { offered, launch, open, closeAll, settle, current, jump, kindOf, state, button, primary, pick, answer, rightSpec, walk, nextPair, RIGHT, WRONG, ERROR_STATES, PAIR_TARGET, pageUrl, ROOT, M };

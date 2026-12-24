@@ -51,6 +51,9 @@
     let resolveDone; const done = new Promise(r => (resolveDone = r));
     let raf = 0;
     let frames = 0; // estimated clocks start once the new scene has been painted (2nd frame), so a slow first paint is not charged to narration
+    // speech preview: the clock waits for the voice to actually start (engines take 100–600 ms), so no word shows before it is heard
+    let voiceStarted = false, waitFrom = performance.now(), shown = 0;
+    const VOICE_START_WAIT = 1500; // ms; a voice that never reports its start falls back to the estimated clock
 
     const wantSound = !cfg.muted;
     if (entry && entry.audio && entry.words && entry.words.length === tokens.length && !cfg.forcePreview) {
@@ -88,12 +91,18 @@
           if (!spokenTokens || e.name === 'sentence') return;
           let i = 0; while (i + 1 < offs.length && offs[i + 1] <= e.charIndex) i++;
           warpBase = { time: onsets[i], at: performance.now() };
+          startVoiceClock();
+          // show the word now, as it is spoken, rather than on the next animation frame
+          if (!paused && !ended && i + 1 > shown) { shown = i + 1; opts.onWords && opts.onWords(shown); }
         };
+        utter.onstart = () => startVoiceClock();
         utter.onend = () => finish();
         utter.onerror = () => { if (!ended) { mode = 'silent'; } };
         speechSynthesis.speak(utter);
       } catch (e) { mode = 'silent'; }
     }
+
+    function startVoiceClock() { if (voiceStarted) return; voiceStarted = true; frames = 2; started = performance.now(); pausedTotal = 0; }
 
     function now() {
       if (mode === 'audio' && audio) return audio.currentTime;
@@ -120,10 +129,15 @@
     function tick() {
       if (opts.signal && opts.signal.aborted) return stop();
       if (!paused) {
+        if (mode === 'tts' && !voiceStarted) {
+          if (performance.now() - waitFrom < VOICE_START_WAIT) { opts.onWords && opts.onWords(0); raf = requestAnimationFrame(tick); return; }
+          startVoiceClock();
+        }
         if (frames < 2 && mode !== 'audio') { frames++; started = performance.now(); pausedTotal = 0; if (frames < 2) { raf = requestAnimationFrame(tick); return; } }
         const t = now();
         let revealed = 0; while (revealed < onsets.length && onsets[revealed] <= t) revealed++;
-        opts.onWords && opts.onWords(revealed);
+        shown = Math.max(shown, revealed); // a spoken word never disappears when a voice boundary pulls the clock back
+        opts.onWords && opts.onWords(shown);
         for (const c of cues) {
           if (c.t <= t && !fired.has(c.key)) {
             fired.add(c.key);
@@ -166,7 +180,7 @@
     }
 
     const ctl = {
-      get mode() { return mode; }, done, stop,
+      get mode() { return mode; }, get voiceStarted() { return voiceStarted; }, done, stop,
       get paused() { return paused; }, get ended() { return ended; },
       pause() {
         if (paused || ended) return; paused = true; pausedAt = performance.now();
@@ -175,7 +189,7 @@
       },
       resume() {
         if (!paused || ended) return;
-        const gap = performance.now() - pausedAt; pausedTotal += gap; if (warpBase) warpBase.at += gap;
+        const gap = performance.now() - pausedAt; pausedTotal += gap; waitFrom += gap; if (warpBase) warpBase.at += gap;
         paused = false;
         if (audio) audio.play().catch(() => fallbackToPreview());
         if (utter && voiceAvailable()) speechSynthesis.resume();

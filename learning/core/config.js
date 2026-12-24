@@ -2,7 +2,8 @@
    ?dev=1        development jump menu (every page + feedback fixture)
    ?speed=8      faster preview clock and motion for automated tests
    ?voice=off    disable the synthetic voice preview
-   ?motion=reduce force reduced motion */
+   ?motion=reduce force reduced motion
+   ?frames=off   no per-group fit (used by tools/frames.mjs to measure content) */
 (function (ICM) {
   'use strict';
   const q = new URLSearchParams(location.search);
@@ -21,6 +22,7 @@
     fullCaptions: false,
     reducedMotion: q.get('motion') === 'reduce' || prefersReduced,
     forcePreview: false,
+    frames: q.get('frames') !== 'off',
     savePrefs() {
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ muted: cfg.muted, voicePreview: cfg.voicePreview, fullCaptions: cfg.fullCaptions, reducedMotion: cfg.reducedMotion })); } catch (e) { /* storage unavailable */ }
     },

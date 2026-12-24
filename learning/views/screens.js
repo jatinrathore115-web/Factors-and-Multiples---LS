@@ -6,17 +6,22 @@
 
   function title(o) {
     return {
-      id: o.id, src: o.src, kind: 'title', view: 'title', group: 'title-' + o.path, concept: o.concept, path: o.path, silent: true, noReplay: true,
+      id: o.id, src: o.src, kind: 'title', view: 'title', group: 'title-' + o.path, fit: false, // a fixed composition: heading centred, bird and cubes centred as one group, play button below concept: o.concept, path: o.path, silent: true, noReplay: true,
       line: o.line, goldNumbers: false,
       build(ctx) {
         ICM.engine.bird('title');
-        const name = h('div', { class: 'note', style: `font-size:calc(var(--u)*64);font-weight:900;letter-spacing:.01em` , text: o.heading });
-        centreAt(name, 595, 6); ctx.root.append(name);
-        const sub = h('div', { class: 'note note--soft', text: o.sub });
-        centreAt(sub, 595, 96); ctx.root.append(sub);
+        // title: white-to-cyan lettering; "Factors and Multiples" sets on two lines with a gold ampersand
+        const name = h('h1', { class: 'title-head', 'aria-label': o.heading });
+        const two = / and /.exec(o.heading);
+        if (two) name.append(h('span', { text: o.heading.slice(0, two.index) }), h('br'), h('span', { class: 'title-head__amp', text: '& ' }), h('span', { text: o.heading.slice(two.index + 5) }));
+        else name.textContent = o.heading;
+        centreAt(name, 595, two ? -26 : 20); ctx.root.append(name);
+        if (!ctx.instant) ICM.anim(name, [{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.75,.25,1)' });
+        if (o.sub) { const sub = h('div', { class: 'note note--soft', text: o.sub }); centreAt(sub, 595, 96); ctx.root.append(sub); }
         const cubes = o.cubes.map((v, i) => {
           const c = typeof v === 'object' ? ICM.cube(null, { size: 'xl', frac: v, state: 'idle' }) : ICM.cube(v, { size: 'xl', state: i === 0 ? 'idle' : i === 1 ? 'lilac' : 'warm' });
-          place(c, 520 + i * 205, 212); ctx.root.append(c); motion.enter(c, 200 + i * 140, 420); return c;
+          if (typeof v !== 'object') c.dataset.carry = 'n' + v; // the 6 travels on to the target of 002
+          place(c, 490 + i * 190, 212); ctx.root.append(c); motion.enter(c, 220 + i * 90, 400); return c;
         });
         ctx.data.cubes = cubes;
       },
