@@ -17,8 +17,8 @@
 
   /* ---------- 001 title ---------- */
   add(S.title({ id: '001', src: 1, path: 'main', concept: 'Title', first: '002',
-    line: '', heading: 'Factors and Multiples', /* no caption bubble on the title: the heading names the lesson */ sub: 'Discover factor pairs and build multiples.', cubes: [6, 12, 18],
-    other: { label: 'Fractions practice', to: 'F00' } }));
+    line: '', heading: 'Factors and Multiples', /* no caption bubble on the title: the heading names the lesson */ sub: 'Discover factor pairs and build multiples.', cubes: [6, 12, 18] }));
+  // no "Fractions practice" link on the title (product owner); fractions practice opens from the end screen (END)
 
   /* ---------- Making 6 and 15 (002–016) ---------- */
   const G1 = 'make', C1 = 'Making 6 and 15';

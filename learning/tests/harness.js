@@ -52,11 +52,11 @@ async function press(p, sel) {
   await p.waitForFunction(sel => !!document.querySelector(sel), sel, { timeout: 15000 });
   return p.evaluate(sel => { const b = document.querySelector(sel); b.click(); return b.dataset.btn; }, sel);
 }
-const button = (p, id) => press(p, `:is(.nav__right, .topnav) [data-btn="${id}"][aria-disabled="false"]`);
+const button = (p, id) => press(p, `:is(.nav__right, .topnav, .playslot) [data-btn="${id}"][aria-disabled="false"]`);
 // the page's main action: an action button at the bottom right, else Next in the top-right panel
 async function primary(p) {
-  await p.waitForFunction(() => !!document.querySelector('.nav__right .btn--primary[aria-disabled="false"], .topnav [data-btn="next"][aria-disabled="false"]'), null, { timeout: 15000 });
-  return p.evaluate(() => { const b = document.querySelector('.nav__right .btn--primary[aria-disabled="false"]') || document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'); b.click(); return b.dataset.btn; });
+  await p.waitForFunction(() => !!document.querySelector('.playslot [data-primary][aria-disabled="false"], .nav__right .btn--primary[aria-disabled="false"], .topnav [data-btn="next"][aria-disabled="false"]'), null, { timeout: 15000 });
+  return p.evaluate(() => { const b = document.querySelector('.playslot [data-primary][aria-disabled="false"]') || document.querySelector('.nav__right .btn--primary[aria-disabled="false"]') || document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'); b.click(); return b.dataset.btn; });
 }
 /** choose value v in the i-th cube picker on the work area */
 async function pick(p, i, v) {

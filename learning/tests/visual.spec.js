@@ -12,7 +12,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 const VIEWPORTS = [[1920, 1080], [1366, 768], [1280, 720], [1024, 768], [844, 390], [667, 375]];
 const KEY_STATES = ['002', '004', '008', '018', '021', '036', '040', '053', '056', '070', '072', '079', '087', '092', '105', '122', '131', '132', '133', 'F01', 'F03', 'F05', 'F09', 'F10'];
-const INTERACTIVE = '.nav button, .topnav button:not([data-btn="next-off"]), .work button, .work [role="slider"], .work [role="button"], .picker .opt';
+const INTERACTIVE = '.nav button, .playslot button, .topnav button:not([data-btn="next-off"]), .work button, .work [role="slider"], .work [role="button"], .picker .opt';
 
 let browser;
 test.before(async () => { browser = await H.launch(); });

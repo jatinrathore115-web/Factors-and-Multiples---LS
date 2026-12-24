@@ -38,8 +38,8 @@
         if (o.other) list.push({ id: 'other', label: o.other.label, run: () => { ICM.sfx.unlock(); ICM.engine.go(o.other.to, { fresh: true }); } });
         if (resumeId) {
           list.push({ id: 'restart', label: 'Start again', run: () => start(o.first, true) });
-          list.push({ id: 'continue', label: 'Continue', primary: true, run: () => start(resumeId, false) });
-        } else list.push({ id: 'start', label: 'Start', primary: true, run: () => start(o.first, true) });
+          list.push({ id: 'continue', label: 'Continue', primary: true, round: true, run: () => start(resumeId, false) });
+        } else list.push({ id: 'start', label: 'Start', primary: true, round: true, run: () => start(o.first, true) });
         return list;
       }
     };

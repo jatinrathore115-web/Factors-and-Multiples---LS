@@ -17,6 +17,8 @@
     replay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>',
+    // round play button: gold ring (the button), blue disc, gloss, soft-cornered white triangle (centroid on the disc centre)
+    playRound: '<span class="btn-play__disc" aria-hidden="true"><span class="btn-play__gloss"></span><svg viewBox="0 0 24 24"><path d="M8.4 5.6L19 12L8.4 18.4Z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg></span>',
     sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
@@ -49,6 +51,7 @@
     dom.soundBtn.setAttribute('aria-pressed', String(!cfg.muted));
     dom.setBtn = ib('settings', 'Settings', () => openSettings());
     dom.right = h('div', { class: 'nav__right' });
+    dom.play = h('div', { class: 'playslot' }); // the title's round play button, centred on the stage
     dom.nextSlot = h('div', { class: 'topnav__next' });
     dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' })); // stable width before the first page
     dom.count = h('div', { class: 'topnav__count', role: 'status' });
@@ -60,7 +63,7 @@
     dom.veil = h('div', { class: 'paused-veil', hidden: true },
       h('button', { class: 'btn btn--primary', type: 'button', text: 'Resume', persistent: true, onclick: () => E.resume() }));
     dom.dialog = buildSettings();
-    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.veil, dom.dialog, dom.live);
+    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.play, dom.veil, dom.dialog, dom.live);
     renderTray();
 
     const rot = document.getElementById('rotate');
@@ -227,22 +230,26 @@
     const { page, ctx } = cur;
     const list = (page.buttons ? page.buttons(ctx) : defaultButtons(page, ctx)) || [];
     const ae = document.activeElement;
-    const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae)) ? ae.dataset.btn : null;
-    dom.right.innerHTML = ''; dom.nextSlot.innerHTML = '';
+    const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae) || dom.play.contains(ae)) ? ae.dataset.btn : null;
+    dom.right.innerHTML = ''; dom.nextSlot.innerHTML = ''; dom.play.innerHTML = '';
     let hasNext = false;
     for (const b of list) {
       const enabled = ctx.isReady() && b.enabled !== false;
       const isNext = b.id === 'next';
-      const el = h('button', { class: 'btn ' + (isNext ? 'btn--primary btn--next' : b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
-      el.textContent = b.label;
+      const el = b.round
+        ? h('button', { class: 'btn-play', type: 'button', 'data-btn': b.id || b.label, 'data-primary': 'true', 'aria-label': b.label, title: b.label, 'aria-disabled': String(!enabled), html: ICONS.playRound })
+        : h('button', { class: 'btn ' + (isNext ? 'btn--primary btn--next' : b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
+      if (!b.round) el.textContent = b.label;
       el.addEventListener('click', () => {
         if (el.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !ctx.isReady()) return;
-        ICM.sfx.click(); b.run(ctx);
+        ICM.sfx.unlock(); ICM.sfx.click(); // unlock first: on the title this tap is the first gesture, and the click still sounds
+        if (b.round) { el.classList.add('is-pressed'); el.setAttribute('aria-disabled', 'true'); }
+        b.run(ctx);
       });
-      if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
+      if (b.round) dom.play.append(el); else if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
     }
     if (!hasNext) dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' }));
-    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
+    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"], .playslot [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
     dom.backBtn.setAttribute('aria-disabled', String(!history().length));
     renderProgress(page);
   }
@@ -369,7 +376,8 @@
       const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right, .topnav__next')) b.focus({ preventScroll: true });
       return;
     }
-    const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]');
+    // the title's round play button is not auto-focused (no focus ring on arrival); Tab reaches it
+    const b = dom.play.childElementCount ? null : dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]');
     if (b) b.focus({ preventScroll: true });
   }
 

@@ -293,6 +293,28 @@ test('no replay / pause / sound / settings bar; the slide panel sits in the top-
   noErrors(p);
 });
 
+test('title: one round play button centred below the cubes, pulsing; no Fractions practice link; the tap clicks and starts', async () => {
+  const p = await H.open(browser, { query: 'voice=off' }); // normal speed, so the click and the pulse run as a learner sees them
+  await H.jump(p, '001');
+  assert.equal(await p.locator('[data-btn="other"]').count(), 0, 'Fractions practice is still on the title');
+  assert.equal(await p.locator('.nav button').count(), 0, 'a pill button is still at the bottom');
+  const g = await p.evaluate(() => { const a = document.querySelector('.app').getBoundingClientRect(), b = document.querySelector('.btn-play').getBoundingClientRect(), low = Math.max(...[...document.querySelectorAll('.work .ice')].map(e => e.getBoundingClientRect().bottom));
+    return { dx: (b.left + b.width / 2) - (a.left + a.width / 2), round: Math.abs(b.width - b.height), below: b.top - low, inside: b.bottom <= a.bottom, anim: getComputedStyle(document.querySelector('.btn-play')).animationName, label: document.querySelector('.btn-play').getAttribute('aria-label') }; });
+  assert.ok(Math.abs(g.dx) <= 1 && g.round <= 1 && g.below > 0 && g.inside, 'round button not centred below the cubes: ' + JSON.stringify(g));
+  assert.equal(g.anim, 'play-breathe'); assert.equal(g.label, 'Start');
+  await p.locator('.btn-play').click({ force: true }); // force: a pulsing element is never "stable" for Playwright
+  await p.waitForFunction(() => ICM.test.current() === '002');
+  await p.waitForFunction(() => ICM.sfx.played.includes('click'), null, { timeout: 3000 });
+  // fractions practice is still reachable: from the end screen
+  await H.jump(p, 'END');
+  await H.button(p, 'other'); await p.waitForFunction(() => ICM.test.current() === 'F00');
+  // reduced motion: no pulse
+  const r = await H.open(browser, { query: 'voice=off&speed=40&motion=reduce' });
+  await H.jump(r, '001');
+  assert.equal(await r.evaluate(() => getComputedStyle(document.querySelector('.btn-play')).animationName), 'none');
+  noErrors(p); noErrors(r);
+});
+
 test('offline single-file build: no network, no file requests, every state works, clean journey finishes', async (t) => {
   const fs = require('node:fs'), path = require('node:path');
   const dist = path.join(H.ROOT, 'dist', 'ice-cave-maths.html');

@@ -6,6 +6,7 @@
   let ctx = null, master = null, sfxBus = null, noiseBuf = null;
   let active = 0; const MAX_ACTIVE = 4;
   let ducked = false;
+  const played = []; // names of effects actually scheduled (read by tests)
 
   function unlock() {
     try {
@@ -43,7 +44,10 @@
   }
 
   const play = {
-    click() { if (!ready()) return; hold(80); const t = ctx.currentTime; tone(1250, t, 0.05, 0.12, 'triangle'); noise(t, 0.03, 0.05, 'highpass', 3000); },
+    click() {
+      // the first tap of a session (Start) unlocks audio; the context is still resuming, so play once it runs
+      if (ctx && ctx.state === 'suspended' && !cfg.muted) { ctx.resume().then(() => { if (ctx.state === 'running') play.click(); }, () => {}); return; }
+      if (!ready()) return; played.push('click'); hold(80); const t = ctx.currentTime; tone(1250, t, 0.05, 0.12, 'triangle'); noise(t, 0.03, 0.05, 'highpass', 3000); },
     slide() { if (!ready()) return; hold(400); const t = ctx.currentTime; noise(t, 0.34, 0.07, 'bandpass', 700, 2400, 1.4); },
     chime() { if (!ready()) return; hold(900); const t = ctx.currentTime; tone(1318.5, t, 0.7, 0.13); tone(1975.5, t + 0.07, 0.8, 0.09); tone(2637, t + 0.07, 0.4, 0.03); },
     bell() { if (!ready()) return; hold(900); const t = ctx.currentTime; tone(1568, t, 0.9, 0.11); tone(2349, t + 0.04, 0.7, 0.06); },
@@ -63,5 +67,5 @@
     sfxBus.gain.setTargetAtTime(on ? 0.3 : 0.55, ctx.currentTime, 0.08);
   }
 
-  ICM.sfx = { unlock, duck, ...play, get context() { return ctx; } };
+  ICM.sfx = { unlock, duck, ...play, played, get context() { return ctx; } };
 })(window.ICM = window.ICM || {});

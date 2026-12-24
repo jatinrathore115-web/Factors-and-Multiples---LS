@@ -1,6 +1,6 @@
 # Ice Cave Maths: Factors and Multiples
 
-An interactive learning section built from *Factors and Multiples – LS.pdf* (135 pages). The learner builds factor pairs with ice cubes, checks them by division, collects common factors and multiples, and labels the two roles in 5 × 3 = 15. A separate **Fractions practice** path (F01–F10) sits alongside it.
+An interactive learning section built from *Factors and Multiples – LS.pdf* (135 pages). The learner builds factor pairs with ice cubes, checks them by division, collects common factors and multiples, and labels the two roles in 5 × 3 = 15. A separate **Fractions practice** path (F01–F10) sits alongside it; it opens from the end screen of the main lesson.
 
 Everything runs locally in the browser. There is no server, no network access during play, and no build step needed to play.
 
@@ -75,6 +75,7 @@ Screenshots from the visual tests go to `tests/.shots/`, or to `$ICM_SHOTS` if s
 | Pickers | Brief: pair pickers offer every number 1 to the target; quotient/product pickers offer 3–5 choices | **At most three choices in any picker** (product owner's instruction). Each pair cube offers 3 numbers that keep a valid pair open plus the brief's wrong examples (2 × 2, 3 × 4, 3 × 6); the 24 sets follow the pairs not yet found, in the PDF's sample order. Quotient and product pickers: the answer plus two distractors (10 for 24 ÷ 2, 16 for 6 × 3, 9 for 8 × 1 kept). | Instruction from the product owner overrides the brief. Sets are stable on retry and Back. |
 | Slide counter | Brief: source page numbers are never a progress denominator | Top-right panel: Back, "n / 135" with a thin progress bar, Next (fractions: "n / 10"). The number is the PDF slide shown, so feedback slides (e.g. 008) show their own number | Instruction from the product owner overrides the brief; matching PDF numbers lets reviewers compare slide by slide. Answer actions (Check, Try again, Add pair, Done, Start) stay at the bottom right. |
 | Shell controls | Brief lists replay, pause, sound and settings controls | Removed from the screen. Saved preferences from earlier versions (mute, full captions, reduced motion) are ignored so nobody is stuck muted; the OS reduced-motion setting still applies | Instruction from the product owner. A hidden tab still pauses narration, with a Resume button. |
+| Title screen | Brief: title with Start and the other path | One round play button (gold ring, blue disc, white triangle) centred below the cubes, with a slow pulse and halo (none under reduced motion) and a click on tap. No caption bubble and no "Fractions practice" link on the main title | Instruction from the product owner. The round button is not auto-focused, so no focus ring shows on arrival; Tab reaches it. The fractions title uses the same button. |
 
 ## Missing media and fallbacks
 

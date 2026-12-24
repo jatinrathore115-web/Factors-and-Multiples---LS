@@ -133,7 +133,38 @@ html.portrait-ok body { overflow: auto; }
 .btn.btn--next { --h: max(44px, calc(var(--u)*64)); min-width: max(72px, calc(var(--u)*150)); padding: 0 calc(var(--u)*26); font-size: max(15px, calc(var(--u)*27)); }
 .btn.btn--next[aria-disabled="true"] { opacity: .38; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .topnav__fill { transition: none; } }
+/* ---------- title: round play button, centred on the stage below the cubes ----------
+   Gold ring = the button itself; blue disc, gloss and a soft-cornered triangle inside.
+   A slow "breathing" scale plus a halo that widens and fades invites the first tap. */
+.playslot { position: absolute; left: 50%; top: calc(var(--u)*718); transform: translate(-50%, -50%); z-index: 23; pointer-events: none; }
+.playslot:empty { display: none; }
+.btn-play { --s: max(92px, calc(var(--u)*172)); position: relative; display: grid; place-items: center; width: var(--s); height: var(--s); padding: calc(var(--s)*.085);
+  border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(155deg, #fff4b8 0%, #ffd34d 22%, #f2a922 52%, #c97d12 78%, #ffd965 100%);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--s)*.012)) #8f5a0c66, inset 0 calc(var(--s)*.02) calc(var(--s)*.02) #fff8d6aa,
+    0 calc(var(--s)*.07) calc(var(--s)*.14) #04163a8c, 0 0 calc(var(--s)*.22) #ffd34d55;
+  animation: play-breathe 2.4s cubic-bezier(.45,0,.55,1) infinite; transition: filter .15s; }
+.btn-play__disc { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(115% 115% at 50% 18%, #3f8cff 0%, #1f62e6 38%, #1146c4 70%, #0a33a0 100%);
+  box-shadow: 0 0 0 max(2px, calc(var(--s)*.026)) #0b2c86, inset 0 calc(var(--s)*-.05) calc(var(--s)*.09) #05247a, inset 0 calc(var(--s)*.03) calc(var(--s)*.05) #7fb4ff66; }
+.btn-play__gloss { position: absolute; left: 14%; right: 14%; top: 6%; height: 36%; border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff4d, #ffffff00); pointer-events: none; }
+.btn-play svg { position: relative; width: 72%; height: 72%; filter: drop-shadow(0 calc(var(--s)*.018) calc(var(--s)*.02) #0627705e); }
+.btn-play::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 0 #ffd34d99; animation: play-halo 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+.btn-play:hover { filter: brightness(1.07) saturate(1.05); }
+.btn-play:active, .btn-play.is-pressed { animation: none; transform: scale(.93); transition: transform .09s, filter .15s; }
+.btn-play.is-pressed::after { animation: none; opacity: 0; }
+.btn-play:focus-visible { outline: max(3px, calc(var(--u)*5)) solid #fff; outline-offset: max(5px, calc(var(--u)*9)); }
+.btn-play[aria-disabled="true"]:not(.is-pressed) { opacity: .5; animation: none; cursor: default; }
+.btn-play[aria-disabled="true"]:not(.is-pressed)::after { animation: none; }
+@keyframes play-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes play-halo { 0% { box-shadow: 0 0 0 0 #ffd34d8c; } 70%, 100% { box-shadow: 0 0 0 calc(var(--s)*.2) #ffd34d00; } }
+html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .btn-play, .btn-play::after { animation: none; } }
+@media (orientation: portrait) { html.portrait-ok .playslot { position: relative; grid-area: play; left: auto; top: auto; transform: none; justify-self: center; margin: 18px 0 6px; } }
+
 @media (orientation: portrait) {
-  html.portrait-ok .app { grid-template-areas: "narr" "scene" "top" "nav"; grid-template-rows: auto auto auto auto; }
+  html.portrait-ok .app { grid-template-areas: "narr" "scene" "top" "play" "nav"; grid-template-rows: auto auto auto auto auto; }
   html.portrait-ok .topnav { position: relative; grid-area: top; right: auto; top: auto; justify-self: center; margin-top: 10px; }
 }

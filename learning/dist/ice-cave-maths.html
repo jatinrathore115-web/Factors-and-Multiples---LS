@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<!-- built 2026-12-24T05:55:50.501Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
+<!-- built 2026-12-24T06:19:24.761Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ice Cave Maths • Factors and Multiples</title>
@@ -143,8 +143,39 @@ html.portrait-ok body { overflow: auto; }
 .btn.btn--next { --h: max(44px, calc(var(--u)*64)); min-width: max(72px, calc(var(--u)*150)); padding: 0 calc(var(--u)*26); font-size: max(15px, calc(var(--u)*27)); }
 .btn.btn--next[aria-disabled="true"] { opacity: .38; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .topnav__fill { transition: none; } }
+/* ---------- title: round play button, centred on the stage below the cubes ----------
+   Gold ring = the button itself; blue disc, gloss and a soft-cornered triangle inside.
+   A slow "breathing" scale plus a halo that widens and fades invites the first tap. */
+.playslot { position: absolute; left: 50%; top: calc(var(--u)*718); transform: translate(-50%, -50%); z-index: 23; pointer-events: none; }
+.playslot:empty { display: none; }
+.btn-play { --s: max(92px, calc(var(--u)*172)); position: relative; display: grid; place-items: center; width: var(--s); height: var(--s); padding: calc(var(--s)*.085);
+  border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+  background: linear-gradient(155deg, #fff4b8 0%, #ffd34d 22%, #f2a922 52%, #c97d12 78%, #ffd965 100%);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--s)*.012)) #8f5a0c66, inset 0 calc(var(--s)*.02) calc(var(--s)*.02) #fff8d6aa,
+    0 calc(var(--s)*.07) calc(var(--s)*.14) #04163a8c, 0 0 calc(var(--s)*.22) #ffd34d55;
+  animation: play-breathe 2.4s cubic-bezier(.45,0,.55,1) infinite; transition: filter .15s; }
+.btn-play__disc { position: relative; display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+  background: radial-gradient(115% 115% at 50% 18%, #3f8cff 0%, #1f62e6 38%, #1146c4 70%, #0a33a0 100%);
+  box-shadow: 0 0 0 max(2px, calc(var(--s)*.026)) #0b2c86, inset 0 calc(var(--s)*-.05) calc(var(--s)*.09) #05247a, inset 0 calc(var(--s)*.03) calc(var(--s)*.05) #7fb4ff66; }
+.btn-play__gloss { position: absolute; left: 14%; right: 14%; top: 6%; height: 36%; border-radius: 50%;
+  background: linear-gradient(180deg, #ffffff4d, #ffffff00); pointer-events: none; }
+.btn-play svg { position: relative; width: 72%; height: 72%; filter: drop-shadow(0 calc(var(--s)*.018) calc(var(--s)*.02) #0627705e); }
+.btn-play::after { content: ""; position: absolute; inset: 0; border-radius: 50%; pointer-events: none;
+  box-shadow: 0 0 0 0 #ffd34d99; animation: play-halo 2.4s cubic-bezier(.2,.6,.3,1) infinite; }
+.btn-play:hover { filter: brightness(1.07) saturate(1.05); }
+.btn-play:active, .btn-play.is-pressed { animation: none; transform: scale(.93); transition: transform .09s, filter .15s; }
+.btn-play.is-pressed::after { animation: none; opacity: 0; }
+.btn-play:focus-visible { outline: max(3px, calc(var(--u)*5)) solid #fff; outline-offset: max(5px, calc(var(--u)*9)); }
+.btn-play[aria-disabled="true"]:not(.is-pressed) { opacity: .5; animation: none; cursor: default; }
+.btn-play[aria-disabled="true"]:not(.is-pressed)::after { animation: none; }
+@keyframes play-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes play-halo { 0% { box-shadow: 0 0 0 0 #ffd34d8c; } 70%, 100% { box-shadow: 0 0 0 calc(var(--s)*.2) #ffd34d00; } }
+html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .btn-play, .btn-play::after { animation: none; } }
+@media (orientation: portrait) { html.portrait-ok .playslot { position: relative; grid-area: play; left: auto; top: auto; transform: none; justify-self: center; margin: 18px 0 6px; } }
+
 @media (orientation: portrait) {
-  html.portrait-ok .app { grid-template-areas: "narr" "scene" "top" "nav"; grid-template-rows: auto auto auto auto; }
+  html.portrait-ok .app { grid-template-areas: "narr" "scene" "top" "play" "nav"; grid-template-rows: auto auto auto auto auto; }
   html.portrait-ok .topnav { position: relative; grid-area: top; right: auto; top: auto; justify-self: center; margin-top: 10px; }
 }
 
@@ -927,6 +958,7 @@ html.portrait-ok body { overflow: auto; }
   let ctx = null, master = null, sfxBus = null, noiseBuf = null;
   let active = 0; const MAX_ACTIVE = 4;
   let ducked = false;
+  const played = []; // names of effects actually scheduled (read by tests)
 
   function unlock() {
     try {
@@ -964,7 +996,10 @@ html.portrait-ok body { overflow: auto; }
   }
 
   const play = {
-    click() { if (!ready()) return; hold(80); const t = ctx.currentTime; tone(1250, t, 0.05, 0.12, 'triangle'); noise(t, 0.03, 0.05, 'highpass', 3000); },
+    click() {
+      // the first tap of a session (Start) unlocks audio; the context is still resuming, so play once it runs
+      if (ctx && ctx.state === 'suspended' && !cfg.muted) { ctx.resume().then(() => { if (ctx.state === 'running') play.click(); }, () => {}); return; }
+      if (!ready()) return; played.push('click'); hold(80); const t = ctx.currentTime; tone(1250, t, 0.05, 0.12, 'triangle'); noise(t, 0.03, 0.05, 'highpass', 3000); },
     slide() { if (!ready()) return; hold(400); const t = ctx.currentTime; noise(t, 0.34, 0.07, 'bandpass', 700, 2400, 1.4); },
     chime() { if (!ready()) return; hold(900); const t = ctx.currentTime; tone(1318.5, t, 0.7, 0.13); tone(1975.5, t + 0.07, 0.8, 0.09); tone(2637, t + 0.07, 0.4, 0.03); },
     bell() { if (!ready()) return; hold(900); const t = ctx.currentTime; tone(1568, t, 0.9, 0.11); tone(2349, t + 0.04, 0.7, 0.06); },
@@ -984,7 +1019,7 @@ html.portrait-ok body { overflow: auto; }
     sfxBus.gain.setTargetAtTime(on ? 0.3 : 0.55, ctx.currentTime, 0.08);
   }
 
-  ICM.sfx = { unlock, duck, ...play, get context() { return ctx; } };
+  ICM.sfx = { unlock, duck, ...play, played, get context() { return ctx; } };
 })(window.ICM = window.ICM || {});
 
 </script>
@@ -1686,8 +1721,8 @@ html.portrait-ok body { overflow: auto; }
         if (o.other) list.push({ id: 'other', label: o.other.label, run: () => { ICM.sfx.unlock(); ICM.engine.go(o.other.to, { fresh: true }); } });
         if (resumeId) {
           list.push({ id: 'restart', label: 'Start again', run: () => start(o.first, true) });
-          list.push({ id: 'continue', label: 'Continue', primary: true, run: () => start(resumeId, false) });
-        } else list.push({ id: 'start', label: 'Start', primary: true, run: () => start(o.first, true) });
+          list.push({ id: 'continue', label: 'Continue', primary: true, round: true, run: () => start(resumeId, false) });
+        } else list.push({ id: 'start', label: 'Start', primary: true, round: true, run: () => start(o.first, true) });
         return list;
       }
     };
@@ -3389,8 +3424,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
 
   /* ---------- 001 title ---------- */
   add(S.title({ id: '001', src: 1, path: 'main', concept: 'Title', first: '002',
-    line: '', heading: 'Factors and Multiples', /* no caption bubble on the title: the heading names the lesson */ sub: 'Discover factor pairs and build multiples.', cubes: [6, 12, 18],
-    other: { label: 'Fractions practice', to: 'F00' } }));
+    line: '', heading: 'Factors and Multiples', /* no caption bubble on the title: the heading names the lesson */ sub: 'Discover factor pairs and build multiples.', cubes: [6, 12, 18] }));
+  // no "Fractions practice" link on the title (product owner); fractions practice opens from the end screen (END)
 
   /* ---------- Making 6 and 15 (002–016) ---------- */
   const G1 = 'make', C1 = 'Making 6 and 15';
@@ -4081,6 +4116,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     replay: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.1-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M4 3v5h5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5" fill="currentColor"/><rect x="14" y="5" width="4" height="14" rx="1.5" fill="currentColor"/></svg>',
     play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg>',
+    // round play button: gold ring (the button), blue disc, gloss, soft-cornered white triangle (centroid on the disc centre)
+    playRound: '<span class="btn-play__disc" aria-hidden="true"><span class="btn-play__gloss"></span><svg viewBox="0 0 24 24"><path d="M8.4 5.6L19 12L8.4 18.4Z" fill="#fff" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/></svg></span>',
     sound: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     mute: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
     settings: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
@@ -4113,6 +4150,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     dom.soundBtn.setAttribute('aria-pressed', String(!cfg.muted));
     dom.setBtn = ib('settings', 'Settings', () => openSettings());
     dom.right = h('div', { class: 'nav__right' });
+    dom.play = h('div', { class: 'playslot' }); // the title's round play button, centred on the stage
     dom.nextSlot = h('div', { class: 'topnav__next' });
     dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' })); // stable width before the first page
     dom.count = h('div', { class: 'topnav__count', role: 'status' });
@@ -4124,7 +4162,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     dom.veil = h('div', { class: 'paused-veil', hidden: true },
       h('button', { class: 'btn btn--primary', type: 'button', text: 'Resume', persistent: true, onclick: () => E.resume() }));
     dom.dialog = buildSettings();
-    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.veil, dom.dialog, dom.live);
+    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.play, dom.veil, dom.dialog, dom.live);
     renderTray();
 
     const rot = document.getElementById('rotate');
@@ -4291,22 +4329,26 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     const { page, ctx } = cur;
     const list = (page.buttons ? page.buttons(ctx) : defaultButtons(page, ctx)) || [];
     const ae = document.activeElement;
-    const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae)) ? ae.dataset.btn : null;
-    dom.right.innerHTML = ''; dom.nextSlot.innerHTML = '';
+    const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae) || dom.play.contains(ae)) ? ae.dataset.btn : null;
+    dom.right.innerHTML = ''; dom.nextSlot.innerHTML = ''; dom.play.innerHTML = '';
     let hasNext = false;
     for (const b of list) {
       const enabled = ctx.isReady() && b.enabled !== false;
       const isNext = b.id === 'next';
-      const el = h('button', { class: 'btn ' + (isNext ? 'btn--primary btn--next' : b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
-      el.textContent = b.label;
+      const el = b.round
+        ? h('button', { class: 'btn-play', type: 'button', 'data-btn': b.id || b.label, 'data-primary': 'true', 'aria-label': b.label, title: b.label, 'aria-disabled': String(!enabled), html: ICONS.playRound })
+        : h('button', { class: 'btn ' + (isNext ? 'btn--primary btn--next' : b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
+      if (!b.round) el.textContent = b.label;
       el.addEventListener('click', () => {
         if (el.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !ctx.isReady()) return;
-        ICM.sfx.click(); b.run(ctx);
+        ICM.sfx.unlock(); ICM.sfx.click(); // unlock first: on the title this tap is the first gesture, and the click still sounds
+        if (b.round) { el.classList.add('is-pressed'); el.setAttribute('aria-disabled', 'true'); }
+        b.run(ctx);
       });
-      if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
+      if (b.round) dom.play.append(el); else if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
     }
     if (!hasNext) dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' }));
-    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
+    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"], .playslot [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
     dom.backBtn.setAttribute('aria-disabled', String(!history().length));
     renderProgress(page);
   }
@@ -4433,7 +4475,8 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
       const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right, .topnav__next')) b.focus({ preventScroll: true });
       return;
     }
-    const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]');
+    // the title's round play button is not auto-focused (no focus ring on arrival); Tab reaches it
+    const b = dom.play.childElementCount ? null : dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]');
     if (b) b.focus({ preventScroll: true });
   }
 
