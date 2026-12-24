@@ -61,7 +61,7 @@ test('pause holds cues; resume continues on the same clock', async () => {
   await p.evaluate(() => { ICM.clock.log.length = 0; ICM.test.go('019'); });
   await p.waitForFunction(() => ICM.test.current() === '019');
   await p.waitForTimeout(250);
-  await p.getByRole('button', { name: 'Pause' }).click();
+  await p.evaluate(() => ICM.engine.pause(true)); // no on-screen pause button; the veil is what a learner sees
   const n = await p.evaluate(() => ICM.clock.log.length);
   await p.waitForTimeout(1500);
   assert.equal(await p.evaluate(() => ICM.clock.log.length), n, 'a cue fired while paused');
@@ -84,7 +84,7 @@ test('a hidden tab pauses narration; replay re-runs cues once without losing sta
   await p.locator('.paused-veil button').click();
   assert.equal(await H.settle(p, 20000), '018');
   await p.evaluate(() => { ICM.clock.log.length = 0; });
-  await p.getByRole('button', { name: 'Replay' }).click();
+  await p.evaluate(() => ICM.engine.replay());
   assert.equal(await H.settle(p, 20000), '018');
   const keys = await p.evaluate(() => ICM.clock.log.map(x => x.cue));
   assert.ok(keys.length > 0, 'replay ran no cues');

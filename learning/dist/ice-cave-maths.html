@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<!-- built 2026-12-24T05:45:18.968Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
+<!-- built 2026-12-24T05:55:50.501Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ice Cave Maths • Factors and Multiples</title>
@@ -77,7 +77,7 @@ button { font-family: inherit; }
 .guide.is-title { transform: translate(calc(var(--u)*330), calc(var(--u)*380)) scale(1.55); }
 
 /* ---------- crystal tray (earned milestones) ---------- */
-.tray { position: absolute; right: calc(var(--u)*34); top: calc(var(--u)*196); display: flex; flex-direction: column; gap: calc(var(--u)*6); z-index: 19; pointer-events: none; opacity: .92; }
+.tray { position: absolute; right: calc(var(--corner) + var(--u)*8); top: calc(var(--u)*196); display: flex; flex-direction: column; gap: calc(var(--u)*6); z-index: 19; pointer-events: none; opacity: .92; }
 .tray__slot { width: calc(var(--u)*30); height: calc(var(--u)*40); }
 .tray__slot svg { width: 100%; height: 100%; display: block; }
 .tray__slot:not(.is-on) svg { opacity: .3; }
@@ -85,7 +85,6 @@ button { font-family: inherit; }
 /* ---------- navigation ---------- */
 .nav { position: absolute; left: calc(var(--u)*60); right: calc(var(--u)*60); top: calc(var(--u)*776); height: calc(var(--u)*94); display: flex; align-items: center; gap: calc(var(--u)*14); z-index: 22; pointer-events: none; }
 .nav > * { pointer-events: auto; }
-.nav__left { display: flex; gap: calc(var(--u)*12); }
 .nav__spacer { flex: 1; pointer-events: none; }
 .nav__right { display: flex; gap: calc(var(--u)*18); align-items: center; }
 
@@ -127,8 +126,10 @@ html.portrait-ok body { overflow: auto; }
 .paused-veil { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: #04163a66; }
 .paused-veil[hidden] { display: none; }
 
-/* ---------- top-right slide panel: Back · counter + progress · Next ---------- */
-.topnav { position: absolute; right: calc(var(--u)*28); top: calc(var(--u)*72); z-index: 22;
+/* ---------- top-right slide panel: Back · counter + progress · Next ----------
+   Pinned to the corner with one inset on both sides (--corner); the crystal column below lines up with the Next button's right edge. */
+.app > * { --corner: max(10px, calc(var(--u)*24)); }
+.topnav { position: absolute; right: var(--corner); top: var(--corner); z-index: 22;
   display: flex; align-items: center; gap: calc(var(--u)*12); padding: calc(var(--u)*8);
   border-radius: 999px; background: rgb(9 40 73 / .86);
   box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff80, 0 calc(var(--u)*8) calc(var(--u)*22) #04163a55; }
@@ -488,10 +489,12 @@ html.portrait-ok body { overflow: auto; }
   const cfg = {
     dev: q.get('dev') === '1',
     speed: Math.max(1, Math.min(40, Number(q.get('speed')) || 1)),
-    muted: !!prefs.muted,
-    voicePreview: q.get('voice') === 'off' ? false : prefs.voicePreview !== false,
-    fullCaptions: !!prefs.fullCaptions,
-    reducedMotion: q.get('motion') === 'reduce' || (prefs.reducedMotion != null ? !!prefs.reducedMotion : prefersReduced),
+    // there are no sound or settings controls on screen any more, so preferences saved by an earlier version are ignored:
+    // nobody can end up muted (or with captions or motion changed) without a way to undo it. The OS reduced-motion setting still applies.
+    muted: false,
+    voicePreview: q.get('voice') !== 'off',
+    fullCaptions: false,
+    reducedMotion: q.get('motion') === 'reduce' || prefersReduced,
     forcePreview: false,
     savePrefs() {
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ muted: cfg.muted, voicePreview: cfg.voicePreview, fullCaptions: cfg.fullCaptions, reducedMotion: cfg.reducedMotion })); } catch (e) { /* storage unavailable */ }
@@ -4117,7 +4120,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     dom.top = h('nav', { class: 'topnav', 'aria-label': 'Slides' }, dom.backBtn,
       h('div', { class: 'topnav__progress' }, dom.count, h('div', { class: 'topnav__bar', 'aria-hidden': 'true' }, dom.bar)), dom.nextSlot);
     dom.nav = h('nav', { class: 'nav', 'aria-label': 'Lesson controls' },
-      h('div', { class: 'nav__left' }, dom.replayBtn, dom.pauseBtn, dom.soundBtn, dom.setBtn), h('div', { class: 'nav__spacer' }), dom.right);
+      h('div', { class: 'nav__spacer' }), dom.right); // no replay / pause / sound / settings bar on screen (the buttons stay detached so their engine calls stay harmless)
     dom.veil = h('div', { class: 'paused-veil', hidden: true },
       h('button', { class: 'btn btn--primary', type: 'button', text: 'Resume', persistent: true, onclick: () => E.resume() }));
     dom.dialog = buildSettings();

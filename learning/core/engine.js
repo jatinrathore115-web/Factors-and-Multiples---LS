@@ -56,7 +56,7 @@
     dom.top = h('nav', { class: 'topnav', 'aria-label': 'Slides' }, dom.backBtn,
       h('div', { class: 'topnav__progress' }, dom.count, h('div', { class: 'topnav__bar', 'aria-hidden': 'true' }, dom.bar)), dom.nextSlot);
     dom.nav = h('nav', { class: 'nav', 'aria-label': 'Lesson controls' },
-      h('div', { class: 'nav__left' }, dom.replayBtn, dom.pauseBtn, dom.soundBtn, dom.setBtn), h('div', { class: 'nav__spacer' }), dom.right);
+      h('div', { class: 'nav__spacer' }), dom.right); // no replay / pause / sound / settings bar on screen (the buttons stay detached so their engine calls stay harmless)
     dom.veil = h('div', { class: 'paused-veil', hidden: true },
       h('button', { class: 'btn btn--primary', type: 'button', text: 'Resume', persistent: true, onclick: () => E.resume() }));
     dom.dialog = buildSettings();

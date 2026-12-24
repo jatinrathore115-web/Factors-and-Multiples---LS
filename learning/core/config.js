@@ -14,10 +14,12 @@
   const cfg = {
     dev: q.get('dev') === '1',
     speed: Math.max(1, Math.min(40, Number(q.get('speed')) || 1)),
-    muted: !!prefs.muted,
-    voicePreview: q.get('voice') === 'off' ? false : prefs.voicePreview !== false,
-    fullCaptions: !!prefs.fullCaptions,
-    reducedMotion: q.get('motion') === 'reduce' || (prefs.reducedMotion != null ? !!prefs.reducedMotion : prefersReduced),
+    // there are no sound or settings controls on screen any more, so preferences saved by an earlier version are ignored:
+    // nobody can end up muted (or with captions or motion changed) without a way to undo it. The OS reduced-motion setting still applies.
+    muted: false,
+    voicePreview: q.get('voice') !== 'off',
+    fullCaptions: false,
+    reducedMotion: q.get('motion') === 'reduce' || prefersReduced,
     forcePreview: false,
     savePrefs() {
       try { localStorage.setItem(PREF_KEY, JSON.stringify({ muted: cfg.muted, voicePreview: cfg.voicePreview, fullCaptions: cfg.fullCaptions, reducedMotion: cfg.reducedMotion })); } catch (e) { /* storage unavailable */ }

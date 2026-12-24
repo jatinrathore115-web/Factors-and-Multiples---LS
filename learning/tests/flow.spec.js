@@ -177,7 +177,7 @@ test('30 seconds of inactivity changes nothing; replay keeps a pending answer', 
   assert.deepEqual(later.selected, snap.selected);
   assert.deepEqual(later.attempts, snap.attempts);
   assert.equal(await p.locator('.work button.ice--socket').first().getAttribute('data-value'), '1');
-  await p.getByRole('button', { name: 'Replay' }).click();
+  await p.evaluate(() => ICM.engine.replay()); // no on-screen replay button; the engine call is still used by resume paths
   await H.settle(p);
   assert.equal(await p.locator('.work button.ice--socket').first().getAttribute('data-value'), '1', 'replay lost the pending answer');
   noErrors(p);
@@ -272,27 +272,24 @@ test('drag labels on 132 with a real pointer drag', async () => {
   noErrors(p);
 });
 
-test('shell controls keep working after many page changes (settings, pause veil)', async () => {
+test('no replay / pause / sound / settings bar; the slide panel sits in the top-right corner; the pause veil still resumes after many page changes', async () => {
   const p = await H.open(browser);
-  for (const id of ['002', '003', '005', '010', '019']) await H.jump(p, id);
-  await p.getByRole('button', { name: 'Settings' }).click();
-  assert.equal(await p.locator('.dialog').isVisible(), true);
-  await p.locator('.dialog').getByRole('button', { name: 'Close' }).click();
-  assert.equal(await p.locator('.dialog').isVisible(), false, 'Close did nothing');
-  await H.jump(p, '020');
-  await p.getByRole('button', { name: 'Settings' }).click();
-  await p.keyboard.press('Escape');
-  assert.equal(await p.locator('.dialog').isVisible(), false, 'Escape did not close settings');
-  await p.getByRole('button', { name: 'Pause' }).click();
+  for (const id of ['002', '003', '005', '010', '019', '020']) await H.jump(p, id);
+  for (const name of ['Replay', 'Pause', 'Sound', 'Settings']) assert.equal(await p.getByRole('button', { name, exact: true }).count(), 0, name + ' button is still on screen');
+  assert.equal(await p.locator('.nav__left').count(), 0);
+  // corner: equal inset from the top and right edges of the stage
+  const g = await p.evaluate(() => { const a = document.querySelector('.app').getBoundingClientRect(), t = document.querySelector('.topnav').getBoundingClientRect(); return { top: t.top - a.top, right: a.right - t.right }; });
+  assert.ok(Math.abs(g.top - g.right) <= 1 && g.top <= 24, 'panel not pinned to the corner: ' + JSON.stringify(g));
+  // a hidden tab still pauses; Resume on the veil works on a late page
+  await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); Object.defineProperty(document, 'hidden', { value: false, configurable: true }); });
+  assert.equal(await p.locator('.paused-veil').isVisible(), true);
   await p.locator('.paused-veil button').click();
   assert.equal(await p.locator('.paused-veil').isVisible(), false, 'Resume on the veil did nothing');
   assert.equal(await H.settle(p), '020');
-  // Start over (confirmed) returns to the title with a clean main route
-  p.once('dialog', d => d.accept());
-  await p.getByRole('button', { name: 'Settings' }).click();
-  await p.locator('.dialog').getByRole('button', { name: 'Start over' }).click();
-  await p.waitForFunction(() => ICM.test.current() === '001');
-  assert.equal(Object.keys((await H.state(p)).earned).length, 0);
+  // a mute saved by an earlier version cannot leave the lesson silent with no way back
+  await p.evaluate(() => localStorage.setItem('icecave.prefs', JSON.stringify({ muted: true, fullCaptions: true })));
+  await p.reload(); await p.waitForFunction(() => window.ICM && ICM.test && ICM.test.current());
+  assert.deepEqual(await p.evaluate(() => [ICM.config.muted, ICM.config.fullCaptions]), [false, false]);
   noErrors(p);
 });
 

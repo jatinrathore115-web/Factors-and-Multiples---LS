@@ -20,14 +20,14 @@ Other URL flags, for QA only:
 
 Learners never see these flags or the jump menu.
 
-Progress saves in the browser (`localStorage`, key `icecave.factors-multiples.progress`). Use **Settings → Start over** to clear it.
+Progress saves in the browser (`localStorage`, key `icecave.factors-multiples.progress`). To begin again from the title, use **Start again** (shown there once a lesson is in progress).
 
 ## How a page works
 
 - Each page follows the same sequence: enter → narration (captions reveal word by word) → demonstrate or wait for input → explicit **Check** → explanation → **Try again** or success → **Next**.
 - The narration is the master clock. Each visual change is anchored to a word of the caption (see `docs/cue-manifest.md`).
 - Controls stay visibly disabled until the question has been spoken. Once live, a tap is recorded immediately.
-- Back and Next sit in a small panel at the top right with the slide number and a progress bar. Back follows the learner's history. Replay re-narrates without losing a pending answer.
+- Back and Next sit in a small panel pinned to the top-right corner (equal inset from the top and right edges) with the slide number and a progress bar. Back follows the learner's history. There is no replay, pause, sound or settings bar: narration pauses on its own when the tab is hidden, and a Resume button brings it back.
 - A crystal is awarded once for each of the 10 milestones.
 - A wrong answer shows the real result of the learner's own numbers (for example "2 × 2 = 4 ≠ 6"), and only that attempt shatters. The target, earlier pairs and valid choices are kept.
 - There are no timers, lives or penalties.
@@ -74,10 +74,11 @@ Screenshots from the visual tests go to `tests/.shots/`, or to `$ICM_SHOTS` if s
 | F01 answer cube | Brief: a small answer cube records the choice; options carry no ABCD prefixes | The cube shows a miniature of the chosen strip's parts; strips have no letters | Satisfies both rules. |
 | Pickers | Brief: pair pickers offer every number 1 to the target; quotient/product pickers offer 3–5 choices | **At most three choices in any picker** (product owner's instruction). Each pair cube offers 3 numbers that keep a valid pair open plus the brief's wrong examples (2 × 2, 3 × 4, 3 × 6); the 24 sets follow the pairs not yet found, in the PDF's sample order. Quotient and product pickers: the answer plus two distractors (10 for 24 ÷ 2, 16 for 6 × 3, 9 for 8 × 1 kept). | Instruction from the product owner overrides the brief. Sets are stable on retry and Back. |
 | Slide counter | Brief: source page numbers are never a progress denominator | Top-right panel: Back, "n / 135" with a thin progress bar, Next (fractions: "n / 10"). The number is the PDF slide shown, so feedback slides (e.g. 008) show their own number | Instruction from the product owner overrides the brief; matching PDF numbers lets reviewers compare slide by slide. Answer actions (Check, Try again, Add pair, Done, Start) stay at the bottom right. |
+| Shell controls | Brief lists replay, pause, sound and settings controls | Removed from the screen. Saved preferences from earlier versions (mute, full captions, reduced motion) are ignored so nobody is stuck muted; the OS reduced-motion setting still applies | Instruction from the product owner. A hidden tab still pauses narration, with a Resume button. |
 
 ## Missing media and fallbacks
 
-- **Voice-over:** none supplied, and no word timestamps. Captions and cues run on an estimated-onset clock. With sound on and voice preview enabled (Settings), the browser's speech synthesis reads the lines as a **preview only**, and only at normal speed. Synchronisation with real recordings has **not** been tested. To add recordings, put the audio and word timestamps in `content/voice-manifest.js` (its format is described in that file). Then re-run `tests/sync.spec.js` against them.
+- **Voice-over:** none supplied, and no word timestamps. Captions and cues run on an estimated-onset clock. The browser's speech synthesis reads the lines as a **preview only**, and only at normal speed. Synchronisation with real recordings has **not** been tested. To add recordings, put the audio and word timestamps in `content/voice-manifest.js` (its format is described in that file). Then re-run `tests/sync.spec.js` against them.
 - **Sound effects:** synthesised with Web Audio. There are no audio files.
 - **Fonts:** no local font was supplied, so the system UI font stack is used. Glyph widths can therefore differ slightly between operating systems.
 - **Background:** the supplied PNG is 1052 × 591 and is used as is. No higher-resolution version exists in the project.
