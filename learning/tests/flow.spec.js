@@ -85,7 +85,7 @@ test('fractions path: clean and wrong-first both finish; wrong answers stay inli
 
 test('alternate journey: other orders, both orientations, early Done → 030', async () => {
   const p = await H.open(browser);
-  const flips = { '002': [6, 1], '007': [3, 2], '011': [15, 1], '013': [5, 3] };
+  const flips = { '002': [3, 2], '007': [1, 6], '011': [1, 15], '013': [3, 5] };
   let found24 = 0;
   await H.walk(p, {
     mode: 'clean',
@@ -93,7 +93,7 @@ test('alternate journey: other orders, both orientations, early Done → 030', a
       if (flips[id]) { await H.answer(p, id, { pair: flips[id] }); return 'handled'; }
       if (id === '021' || id === '023') {
         if (found24 === 1) { await H.button(p, 'done'); return 'handled'; }
-        await H.answer(p, id, { pair: [8, 3] }); found24++; return 'handled';
+        await H.answer(p, id, { pair: [3, 8] }); found24++; return 'handled';
       }
     }
   });
@@ -102,7 +102,7 @@ test('alternate journey: other orders, both orientations, early Done → 030', a
   assert.equal(visited[visited.indexOf('030') + 1], '032', '030 → 032');
   assert.equal(visited[visited.length - 1], 'END');
   const s = await H.state(p);
-  assert.deepEqual(s.discovered[6].map(x => [x.a, x.b]), [[6, 1], [3, 2]], 'learner orientation preserved');
+  assert.deepEqual(s.discovered[6].map(x => [x.a, x.b]), [[3, 2], [1, 6]], 'learner orientation preserved');
   assert.deepEqual(s.discovered[24].map(x => x.key), ['3x8']);
   noErrors(p);
 });
@@ -133,7 +133,7 @@ test('question guards: before narration ends, empty selection, changed choice, d
   await p.locator('.nav__right [data-btn="check"]').click({ force: true });
   assert.equal(await H.current(p), '002');
   // a selection never auto-checks; change the first choice; no green before Check
-  await H.pick(p, 0, 4); await H.pick(p, 1, 2);
+  await H.pick(p, 0, 1); await H.pick(p, 1, 2);
   await p.waitForTimeout(300);
   assert.equal(await H.current(p), '002');
   assert.equal(await p.locator('.work [data-state="right"]').count(), 0);
@@ -148,7 +148,7 @@ test('question guards: before narration ends, empty selection, changed choice, d
   // double tap on Next advances one page only
   await H.settle(p);
   const before = (await H.state(p)).route.history.length;
-  await p.locator('.nav__right [data-btn="next"]').dblclick();
+  await p.locator('.topnav [data-btn="next"]').dblclick();
   await p.waitForTimeout(400);
   const after = await H.state(p);
   assert.equal(after.route.history.length, before + 1, 'double tap skipped a page');
@@ -239,7 +239,7 @@ test('keyboard-only: picker opens, arrows move, Enter chooses, Escape closes and
   assert.equal(await sock.getAttribute('data-value'), '2');
   const sock2 = p.locator('.work button.ice--socket').nth(1);
   await sock2.focus(); await p.keyboard.press('Enter'); await p.locator('.picker').waitFor();
-  await p.keyboard.press('Home'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
+  await p.keyboard.press('Home'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
   assert.equal(await sock2.getAttribute('data-value'), '3');
   const check = p.locator('.nav__right [data-btn="check"]');
   await check.focus(); await p.keyboard.press('Enter');
@@ -320,4 +320,27 @@ test('offline single-file build: no network, no file requests, every state works
   assert.deepEqual(requests.filter(u => !u.endsWith('ice-cave-maths.html?voice=off&speed=40&dev=1')), []);
   assert.deepEqual(p.errors, []);
   await ctx.close();
+});
+
+test('no picker offers more than three choices; each still allows a correct answer', async () => {
+  const p = await H.open(browser);
+  const ids = await p.evaluate(() => [...ICM.order.main, ...ICM.order.fractions].filter(i => ICM.pages[i].kind === 'question'));
+  const bad = [];
+  for (const id of ids) {
+    await H.jump(p, id);
+    const sets = await H.offered(p);
+    for (const s of sets) if (s.length > 3) bad.push(`${id}: ${s}`);
+    const radios = await p.locator('.work [role="radio"], .work .strip[role="button"]').count();
+    if (radios > 3) bad.push(`${id}: ${radios} choice buttons`);
+    if (H.PAIR_TARGET[id] && sets.length === 2) {
+      const t = H.PAIR_TARGET[id];
+      if (!sets[0].some(a => sets[1].some(b => a * b === t))) bad.push(`${id}: no valid pair offered`);
+    } else if (sets.length === 1 && H.RIGHT[id] && !sets[0].includes(H.RIGHT[id].pick)) bad.push(`${id}: correct answer not offered`);
+  }
+  assert.deepEqual(bad, []);
+  // the brief's wrong examples remain possible
+  await H.jump(p, '002'); let s = await H.offered(p); assert.ok(s[0].includes(2) && s[1].includes(2), '2 × 2 at 002');
+  await H.jump(p, '011'); s = await H.offered(p); assert.ok(s[0].includes(3) && s[1].includes(4), '3 × 4 at 011');
+  await H.jump(p, '021'); s = await H.offered(p); assert.ok(s[0].includes(3) && s[1].includes(6), '3 × 6 at 021');
+  assert.deepEqual(p.errors, []);
 });

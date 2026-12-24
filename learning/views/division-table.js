@@ -79,7 +79,8 @@
   }
 
   /* ---------- the table ---------- */
-  const CHOICES = { '24:1': [1, 12, 24, 25], '24:2': [10, 12, 14, 22], '24:3': [6, 7, 8, 9], '24:4': [4, 5, 6, 8], '24:6': [3, 4, 5, 6], '36:6': [5, 6, 7, 9] };
+  // three choices each, the correct quotient exactly once (10 kept for 24 ÷ 2, the brief's wrong example)
+  const CHOICES = { '24:1': [1, 24, 25], '24:2': [10, 12, 14], '24:3': [6, 8, 9], '24:4': [5, 6, 8], '24:6': [4, 5, 6], '36:6': [5, 6, 7] };
 
   function done(n, d) { const { q, r } = M.divmod(n, d); return r === 0 ? { d, q, right: 'pair' } : { d, q, r, right: 'nf' }; }
   /** rows shown on a page: earlier rows complete, the current row in its phase */
@@ -116,7 +117,7 @@
       if (r.ask) {
         const sel = store.getSelected(ctx.id, null);
         eqs.classList.add('op', 'op--xs', 'is-claim'); eqs.style.width = 'auto';
-        qEl = socket(ctx, { size: 'sm', value: sel, options: CHOICES[n + ':' + r.d] || [r.d, M.divmod(n, r.d).q], cols: 4, title: `${n} ÷ ${r.d} =`, label: `${n} divided by ${r.d} equals`,
+        qEl = socket(ctx, { size: 'sm', value: sel, options: CHOICES[n + ':' + r.d] || [r.d, M.divmod(n, r.d).q], cols: 3, title: `${n} ÷ ${r.d} =`, label: `${n} divided by ${r.d} equals`,
           onPick: v => { store.setSelected(ctx.id, v); ctx.data.choice = v; ctx.refresh(); } });
         ctx.data.choice = sel;
         qwrap.append(qEl);

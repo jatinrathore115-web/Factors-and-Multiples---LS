@@ -113,8 +113,10 @@
    * A cube-shaped button that opens a listbox above itself. Selection is recorded synchronously.
    */
   function socket(ctx, o) {
+    if (o.options.length > 3) console.error('picker offers more than three choices', o.options); // design rule: max three
     const c = ICM.cube(o.value == null ? '' : o.value, { size: o.size || 'lg', state: o.value == null ? 'socket' : 'selected', tag: 'button', cls: 'ice--socket' });
     c.type = 'button';
+    c.dataset.options = o.options.join(','); // offered values (QA)
     c.setAttribute('aria-haspopup', 'listbox'); c.setAttribute('aria-expanded', 'false');
     const caret = h('span', { class: 'ice__caret', 'aria-hidden': 'true' }); c.append(caret);
     const setLabel = () => c.setAttribute('aria-label', (o.label || 'Choose a number') + (c.dataset.value ? ', chosen ' + c.dataset.value : ', empty'));

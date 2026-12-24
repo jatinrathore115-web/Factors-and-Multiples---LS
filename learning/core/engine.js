@@ -37,7 +37,7 @@
     dom.scene.append(dom.tray);
     dom.text = h('p', { class: 'narr__text', 'aria-hidden': 'true' });
     dom.tag = h('span', { class: 'narr__tag', 'aria-hidden': 'true' });
-    dom.narr = h('header', { class: 'narr' }, dom.text, dom.tag);
+    dom.narr = h('header', { class: 'narr' }, dom.text); // no mode label on screen (dom.tag kept detached so updateTag stays harmless)
     dom.live = h('div', { class: 'sr-only', 'aria-live': 'polite', role: 'status' });
     dom.birdInner = h('div', { class: 'guide__inner' }, h('img', { src: ICM.assets.bird, alt: '' }));
     dom.bird = h('div', { class: 'guide', 'aria-hidden': 'true' }, dom.birdInner);
@@ -49,12 +49,18 @@
     dom.soundBtn.setAttribute('aria-pressed', String(!cfg.muted));
     dom.setBtn = ib('settings', 'Settings', () => openSettings());
     dom.right = h('div', { class: 'nav__right' });
+    dom.nextSlot = h('div', { class: 'topnav__next' });
+    dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' })); // stable width before the first page
+    dom.count = h('div', { class: 'topnav__count', role: 'status' });
+    dom.bar = h('div', { class: 'topnav__fill' });
+    dom.top = h('nav', { class: 'topnav', 'aria-label': 'Slides' }, dom.backBtn,
+      h('div', { class: 'topnav__progress' }, dom.count, h('div', { class: 'topnav__bar', 'aria-hidden': 'true' }, dom.bar)), dom.nextSlot);
     dom.nav = h('nav', { class: 'nav', 'aria-label': 'Lesson controls' },
-      h('div', { class: 'nav__left' }, dom.backBtn, dom.replayBtn, dom.pauseBtn, dom.soundBtn, dom.setBtn), h('div', { class: 'nav__spacer' }), dom.right);
+      h('div', { class: 'nav__left' }, dom.replayBtn, dom.pauseBtn, dom.soundBtn, dom.setBtn), h('div', { class: 'nav__spacer' }), dom.right);
     dom.veil = h('div', { class: 'paused-veil', hidden: true },
       h('button', { class: 'btn btn--primary', type: 'button', text: 'Resume', persistent: true, onclick: () => E.resume() }));
     dom.dialog = buildSettings();
-    root.append(dom.scene, dom.narr, dom.bird, dom.nav, dom.veil, dom.dialog, dom.live);
+    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.veil, dom.dialog, dom.live);
     renderTray();
 
     const rot = document.getElementById('rotate');
@@ -111,10 +117,42 @@
       const s = h('span', { class: 'w' + (/^\d+[.,!?]?$/.test(t) && cur && cur.page.goldNumbers !== false ? ' num' : '') });
       s.textContent = t; dom.text.append(s); if (i < toks.length - 1) dom.text.append(' ');
     });
-    dom.text.classList.toggle('is-long', line.length > 64);
+    dom.text.classList.toggle('is-long', line.length > 56 && line.length <= 84);
+    dom.text.classList.toggle('is-xlong', line.length > 84);
+    fitNarr(true);
     dom.live.textContent = '';
     // one complete caption for assistive tech, never word by word
     setTimeout(() => { dom.live.textContent = line; }, 30);
+  }
+  /** shrink the caption box to the widest rendered line (a wrapped box otherwise stays at full width); ease between sizes */
+  function fitNarr(animate) {
+    const el = dom.narr, t = dom.text;
+    if (!el) return;
+    if (el._fit) { el._fit.cancel(); el._fit = null; t.style.width = ''; }
+    const before = animate && !el.classList.contains('is-hidden') && el.offsetWidth ? el.getBoundingClientRect() : null;
+    el.style.width = '';
+    if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width
+    // widest allowed: up to the slide panel at the top right, with a clear gap
+    const unit = document.getElementById('app').getBoundingClientRect().width / 1600;
+    if (dom.top && getComputedStyle(dom.top).position === 'absolute') {
+      const room = dom.top.getBoundingClientRect().left - el.getBoundingClientRect().left - 22 * unit;
+      el.style.maxWidth = `calc(var(--u) * ${(room / unit).toFixed(1)})`;
+    }
+    const rg = document.createRange(); rg.selectNodeContents(t);
+    const rects = [...rg.getClientRects()].filter(r => r.width > 0);
+    if (!rects.length) return;
+    const textW = Math.max(...rects.map(r => r.right)) - Math.min(...rects.map(r => r.left));
+    const cs = getComputedStyle(el), app = unit;
+    const w = textW + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
+    el.style.width = `calc(var(--u) * ${(w / app).toFixed(1)})`;
+    if (t.scrollHeight > t.clientHeight + 2) { el.style.width = ''; return; } // never trade width for a clipped line
+    const after = el.getBoundingClientRect();
+    if (before && !cfg.reducedMotion && (Math.abs(after.width - before.width) > 2 || Math.abs(after.height - before.height) > 2)) {
+      t.style.width = Math.ceil(textW + 4) + 'px'; // hold the final line breaks while the box eases
+      el._fit = el.animate([{ width: before.width + 'px', minHeight: before.height + 'px' }, { width: after.width + 'px', minHeight: after.height + 'px' }],
+        { duration: cfg.ms(260), easing: 'cubic-bezier(.2,.8,.2,1)' });
+      el._fit.finished.then(() => { t.style.width = ''; el._fit = null; }, () => {});
+    }
   }
   function revealWords(n) {
     const ws = dom.text.querySelectorAll('.w');
@@ -188,20 +226,35 @@
     if (!cur) return;
     const { page, ctx } = cur;
     const list = (page.buttons ? page.buttons(ctx) : defaultButtons(page, ctx)) || [];
-    const focusedId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.btn : null;
-    dom.right.innerHTML = '';
+    const ae = document.activeElement;
+    const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae)) ? ae.dataset.btn : null;
+    dom.right.innerHTML = ''; dom.nextSlot.innerHTML = '';
+    let hasNext = false;
     for (const b of list) {
       const enabled = ctx.isReady() && b.enabled !== false;
-      const el = h('button', { class: 'btn ' + (b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
+      const isNext = b.id === 'next';
+      const el = h('button', { class: 'btn ' + (isNext ? 'btn--primary btn--next' : b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
       el.textContent = b.label;
       el.addEventListener('click', () => {
         if (el.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !ctx.isReady()) return;
         ICM.sfx.click(); b.run(ctx);
       });
-      dom.right.append(el);
+      if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
     }
-    if (focusedId) { const f = dom.right.querySelector(`[data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
+    if (!hasNext) dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' }));
+    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
     dom.backBtn.setAttribute('aria-disabled', String(!history().length));
+    renderProgress(page);
+  }
+  /** slide counter: PDF slide number of the current state out of 135 (fractions: practice step out of 10) */
+  function renderProgress(page) {
+    let n, total, show = true;
+    if (page.path === 'fractions') { total = 10; n = Math.max(0, Math.min(10, page.src - 1000)); if (page.kind === 'title') show = false; if (page.kind === 'finish') n = 10; }
+    else { total = 135; n = page.kind === 'finish' ? 135 : Math.min(135, page.src); }
+    dom.count.textContent = show ? `${n} / ${total}` : '';
+    dom.count.setAttribute('aria-label', show ? `Slide ${n} of ${total}` : '');
+    dom.top.classList.toggle('is-blank', !show);
+    dom.bar.style.transform = `scaleX(${show ? n / total : 0})`;
   }
   function defaultButtons(page, ctx) {
     if (page.kind === 'question') return [];
@@ -313,10 +366,10 @@
     const pref = ctx.data.focus;
     if (pref && pref.isConnected) { pref.focus({ preventScroll: true }); return; }
     if (document.activeElement && document.activeElement !== document.body && document.body.contains(document.activeElement) && !dom.work.contains(document.activeElement)) {
-      const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right')) b.focus({ preventScroll: true });
+      const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right, .topnav__next')) b.focus({ preventScroll: true });
       return;
     }
-    const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]');
+    const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]');
     if (b) b.focus({ preventScroll: true });
   }
 
@@ -367,6 +420,7 @@
   };
 
   function onResize() {
+    fitNarr(false);
     if (!cur) return;
     // snap to the current teaching state; recompute any paths
     const running = ICM.scene.anims.size > 0;

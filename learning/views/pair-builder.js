@@ -22,6 +22,25 @@
   function targetCube(t, state) { const c = ICM.cube(t, { size: 'lg', state: state || 'warm' }); c.setAttribute('aria-label', 'target ' + t); return c; }
 
   /* ---------------- question: choose a pair ---------------- */
+  /**
+   * Three choices per cube (never more). Each set leaves at least one valid pair open and keeps the brief's
+   * wrong examples possible (2 × 2 for 6, 3 × 4 for 15, 3 × 6 for 24). Sets depend only on pairs found
+   * before this state, so they stay the same on retry and on Back.
+   */
+  function pairOptions(t, id) {
+    if (t === 6) return [[1, 2, 3], [2, 3, 6]];     // 1 × 6, 2 × 3 (2 and 3 in either order); 2 × 2 misses
+    if (t === 15) return [[1, 3, 5], [4, 5, 15]];   // 1 × 15, 3 × 5; 3 × 4 misses
+    const all = M.pairs(t).sort((p, q) => (p[0] === 1 ? 1e9 : p[0]) - (q[0] === 1 ? 1e9 : q[0])); // the PDF sample order: 2 × 12, 3 × 8, 4 × 6, then 1 × 24
+    const found = new Set(store.pairsBefore(t, id).map(p => p.key));
+    const take = all.filter(p => !found.has(M.key(p[0], p[1]))).slice(0, 2);
+    for (const p of all) { if (take.length >= 2) break; if (!take.includes(p)) take.push(p); } // a found pair gets the usual 'already found' reply
+    const firsts = take.map(p => p[0]), seconds = take.map(p => p[1]);
+    const d1 = [5, 7, 9, 10, 11].find(x => t % x !== 0 && !firsts.includes(x));
+    const d2 = [6, 9, 10, 18].find(x => !seconds.includes(x));
+    const sort = a => [...new Set(a)].sort((x, y) => x - y);
+    return [sort([...firsts, d1]), sort([...seconds, d2])];
+  }
+
   function question(o) {
     // o: { id, src, target, line, fail, success(count)→id, firstEncounter, explore (24: Add pair + Done) }
     return {
@@ -32,10 +51,9 @@
         stageSlab(ctx);
         const sel = (store.getSelected(o.id, [null, null]) || [null, null]).slice();
         ctx.data.sel = sel;
-        const opts = range(t);
-        const cols = t <= 6 ? t : t <= 15 ? 8 : 8;
+        const opts = pairOptions(t, o.id); // at most three choices per cube
         const mk = (i, label) => socket(ctx, {
-          value: sel[i], options: opts, cols, title: label, label: label,
+          value: sel[i], options: opts[i], cols: 3, title: label, label: label,
           onPick: v => { sel[i] = v; store.setSelected(o.id, sel.slice()); ctx.refresh(); }
         });
         const A = mk(0, 'First number'), B = mk(1, 'Second number');

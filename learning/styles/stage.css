@@ -38,22 +38,25 @@ button { font-family: inherit; }
 
 /* ---------- narrator capsule ---------- */
 .narr {
-  position: absolute; left: calc(var(--u)*225); top: calc(var(--u)*38); width: calc(var(--u)*1150); height: calc(var(--u)*140);
+  /* sized to its caption (see fitNarr in core/engine.js): grows right from beside the guide, centred on the guide's height */
+  position: absolute; left: calc(var(--u)*225); top: calc(var(--u)*108); transform: translateY(-50%);
+  width: max-content; max-width: calc(var(--u)*900); /* leaves the top-right slide panel clear */ min-width: calc(var(--u)*300); min-height: calc(var(--u)*92); box-sizing: border-box; overflow: hidden;
   border-radius: calc(var(--u)*70); background: rgb(9 40 73 / .92);
   box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #bff8ffb0, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, inset 0 calc(var(--u)*-14) calc(var(--u)*30) #76ddff1a;
-  display: flex; align-items: center; padding: 0 calc(var(--u)*64) 0 calc(var(--u)*70); z-index: 20;
+  display: flex; align-items: center; padding: calc(var(--u)*20) calc(var(--u)*50) calc(var(--u)*20) calc(var(--u)*56); z-index: 20;
   transition: opacity .3s;
 }
 .narr__text {
   margin: 0; font-weight: 800; color: var(--frost); line-height: 1.26;
   font-size: max(16px, calc(var(--u)*40)); letter-spacing: .005em;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  text-wrap: balance; /* two-line captions split evenly, no long line over a short tail */
 }
-.narr__text.is-long { font-size: max(16px, calc(var(--u)*35)); }
+.narr__text.is-long { font-size: max(16px, calc(var(--u)*34)); }
+.narr__text.is-xlong { font-size: max(15px, calc(var(--u)*30)); line-height: 1.2; -webkit-line-clamp: 3; } /* the few longest lines may take a third line */
 .narr__text .w { opacity: 0; transition: opacity .16s ease-out; }
 .narr__text .w.on, .full-captions .narr__text .w { opacity: 1; }
 .narr__text .w.num { color: var(--warm); }
-.narr__tag { position: absolute; right: calc(var(--u)*30); bottom: calc(var(--u)*10); font-size: max(10px, calc(var(--u)*15)); color: #bff8ff99; font-weight: 700; letter-spacing: .04em; }
 .narr.is-hidden { opacity: 0; pointer-events: none; }
 
 /* ---------- guide bird (supplied character, never redrawn) ---------- */
@@ -91,7 +94,7 @@ html.portrait-ok body { overflow: auto; }
   /* the work area spans the full width (the cave crops at the sides); the stage below it is not needed */
   html.portrait-ok .app > .scene { position: relative; grid-area: scene; aspect-ratio: auto; --u: calc(100cqw / 1210); height: calc(var(--u) * 600); }
   html.portrait-ok .work { left: calc(var(--u) * 10); top: calc(var(--u) * 22); }
-  html.portrait-ok .narr { position: relative; grid-area: narr; left: auto; top: auto; width: auto; height: auto; min-height: 96px;
+  html.portrait-ok .narr { position: relative; grid-area: narr; left: auto; top: auto; transform: none; width: auto !important; max-width: none; min-width: 0; height: auto; min-height: 96px;
     margin: 12px 12px 8px 12px; border-radius: 26px; padding: 14px 18px 14px 92px; }
   html.portrait-ok .narr__text { font-size: 20px; -webkit-line-clamp: 4; }
   html.portrait-ok .guide { left: 16px; top: 14px; width: 72px; height: 80px; }
@@ -113,3 +116,23 @@ html.portrait-ok body { overflow: auto; }
 .dialog__note { color: #bff8ffbb; font-size: max(14px, calc(var(--u)*22)); margin: calc(var(--u)*12) 0 0; max-width: calc(var(--u)*640); }
 .paused-veil { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: #04163a66; }
 .paused-veil[hidden] { display: none; }
+
+/* ---------- top-right slide panel: Back · counter + progress · Next ---------- */
+.topnav { position: absolute; right: calc(var(--u)*28); top: calc(var(--u)*72); z-index: 22;
+  display: flex; align-items: center; gap: calc(var(--u)*12); padding: calc(var(--u)*8);
+  border-radius: 999px; background: rgb(9 40 73 / .86);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff80, 0 calc(var(--u)*8) calc(var(--u)*22) #04163a55; }
+.topnav .icon-btn { width: max(44px, calc(var(--u)*64)); height: max(44px, calc(var(--u)*64)); }
+.topnav .icon-btn svg { width: 46%; height: 46%; }
+.topnav__progress { display: grid; gap: calc(var(--u)*7); justify-items: center; min-width: max(72px, calc(var(--u)*142)); padding: 0 calc(var(--u)*4); }
+.topnav__count { font-weight: 800; font-size: max(13px, calc(var(--u)*25)); line-height: 1; color: var(--frost); font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+.topnav__bar { width: 100%; height: max(3px, calc(var(--u)*6)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; }
+.topnav__fill { height: 100%; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.topnav.is-blank .topnav__progress { visibility: hidden; }
+.btn.btn--next { --h: max(44px, calc(var(--u)*64)); min-width: max(72px, calc(var(--u)*150)); padding: 0 calc(var(--u)*26); font-size: max(15px, calc(var(--u)*27)); }
+.btn.btn--next[aria-disabled="true"] { opacity: .38; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .topnav__fill { transition: none; } }
+@media (orientation: portrait) {
+  html.portrait-ok .app { grid-template-areas: "narr" "scene" "top" "nav"; grid-template-rows: auto auto auto auto; }
+  html.portrait-ok .topnav { position: relative; grid-area: top; right: auto; top: auto; justify-self: center; margin-top: 10px; }
+}

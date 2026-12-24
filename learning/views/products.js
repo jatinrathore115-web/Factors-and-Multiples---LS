@@ -4,7 +4,8 @@
   const V = ICM.v;
   const { h, place, centreAt, slab, eq, socket, local, svgLayer, svgPath, numRow } = V;
   const M = ICM.math, store = ICM.store, motion = ICM.motion, fx = ICM.fx;
-  const CHOICES = { '6:3': [9, 16, 18, 24], '6:4': [20, 22, 24, 28], '6:5': [25, 30, 32, 36], '8:1': [1, 8, 9, 16], '8:2': [10, 14, 16, 18], '8:3': [20, 22, 24, 32], '8:4': [28, 30, 32, 36] };
+  // three choices each, the correct product exactly once (16 for 6 × 3 and 9 for 8 × 1 kept as the brief's wrong examples)
+  const CHOICES = { '6:3': [16, 18, 24], '6:4': [22, 24, 28], '6:5': [25, 30, 36], '8:1': [1, 8, 9], '8:2': [14, 16, 18], '8:3': [22, 24, 32], '8:4': [28, 32, 36] };
   const ROW_Y = k => 10 + (k - 1) * 82;
 
   /* product rows on the left; returns row objects {el, res} */
@@ -18,7 +19,7 @@
       let res;
       if (o.ask && k === upto) {
         const sel = store.getSelected(ctx.id, null); ctx.data.choice = sel;
-        res = socket(ctx, { size: 'sm', value: sel, options: CHOICES[base + ':' + k] || [base * k], cols: 4, title: `${base} × ${k} =`, label: `${base} times ${k} equals`,
+        res = socket(ctx, { size: 'sm', value: sel, options: CHOICES[base + ':' + k] || [base * k], cols: 3, title: `${base} × ${k} =`, label: `${base} times ${k} equals`,
           onPick: v => { store.setSelected(ctx.id, v); ctx.data.choice = v; ctx.refresh(); } });
         res.style.setProperty('--s', 'calc(var(--u)*74)');
       } else if (o.attempt != null && k === upto) {

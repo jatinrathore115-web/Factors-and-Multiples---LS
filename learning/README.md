@@ -27,7 +27,7 @@ Progress saves in the browser (`localStorage`, key `icecave.factors-multiples.pr
 - Each page follows the same sequence: enter → narration (captions reveal word by word) → demonstrate or wait for input → explicit **Check** → explanation → **Try again** or success → **Next**.
 - The narration is the master clock. Each visual change is anchored to a word of the caption (see `docs/cue-manifest.md`).
 - Controls stay visibly disabled until the question has been spoken. Once live, a tap is recorded immediately.
-- Back follows the learner's history. Replay re-narrates without losing a pending answer.
+- Back and Next sit in a small panel at the top right with the slide number and a progress bar. Back follows the learner's history. Replay re-narrates without losing a pending answer.
 - A crystal is awarded once for each of the 10 milestones.
 - A wrong answer shows the real result of the learner's own numbers (for example "2 × 2 = 4 ≠ 6"), and only that attempt shatters. The target, earlier pairs and valid choices are kept.
 - There are no timers, lives or penalties.
@@ -55,7 +55,7 @@ Requires Node 18+ and, for the browser tests only, the `playwright` package with
 ```
 npm install            # dev-only: playwright
 npm run build          # writes dist/ice-cave-maths.html (re-run after editing sources)
-npm test               # math + flow + visual + sync (about 12 minutes)
+npm test               # math + flow + visual + sync (about 8 minutes)
 npm run test:math      # maths and store only; no browser needed
 node tools/docs.mjs    # regenerate coverage table and cue manifest
 ```
@@ -72,6 +72,8 @@ Screenshots from the visual tests go to `tests/.shots/`, or to `$ICM_SHOTS` if s
 | Recaps | "every number" | "every positive whole number" | Mathematical accuracy (zero and negatives are excluded). |
 | 050 | Empty picker in the PDF | Treated as a prediction pause, then revealed | No answer is collected there in the source. |
 | F01 answer cube | Brief: a small answer cube records the choice; options carry no ABCD prefixes | The cube shows a miniature of the chosen strip's parts; strips have no letters | Satisfies both rules. |
+| Pickers | Brief: pair pickers offer every number 1 to the target; quotient/product pickers offer 3–5 choices | **At most three choices in any picker** (product owner's instruction). Each pair cube offers 3 numbers that keep a valid pair open plus the brief's wrong examples (2 × 2, 3 × 4, 3 × 6); the 24 sets follow the pairs not yet found, in the PDF's sample order. Quotient and product pickers: the answer plus two distractors (10 for 24 ÷ 2, 16 for 6 × 3, 9 for 8 × 1 kept). | Instruction from the product owner overrides the brief. Sets are stable on retry and Back. |
+| Slide counter | Brief: source page numbers are never a progress denominator | Top-right panel: Back, "n / 135" with a thin progress bar, Next (fractions: "n / 10"). The number is the PDF slide shown, so feedback slides (e.g. 008) show their own number | Instruction from the product owner overrides the brief; matching PDF numbers lets reviewers compare slide by slide. Answer actions (Check, Try again, Add pair, Done, Start) stay at the bottom right. |
 
 ## Missing media and fallbacks
 

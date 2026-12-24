@@ -52,8 +52,12 @@ async function press(p, sel) {
   await p.waitForFunction(sel => !!document.querySelector(sel), sel, { timeout: 15000 });
   return p.evaluate(sel => { const b = document.querySelector(sel); b.click(); return b.dataset.btn; }, sel);
 }
-const button = (p, id) => press(p, `.nav__right [data-btn="${id}"][aria-disabled="false"]`);
-const primary = p => press(p, '.nav__right .btn--primary[aria-disabled="false"]');
+const button = (p, id) => press(p, `:is(.nav__right, .topnav) [data-btn="${id}"][aria-disabled="false"]`);
+// the page's main action: an action button at the bottom right, else Next in the top-right panel
+async function primary(p) {
+  await p.waitForFunction(() => !!document.querySelector('.nav__right .btn--primary[aria-disabled="false"], .topnav [data-btn="next"][aria-disabled="false"]'), null, { timeout: 15000 });
+  return p.evaluate(() => { const b = document.querySelector('.nav__right .btn--primary[aria-disabled="false"]') || document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'); b.click(); return b.dataset.btn; });
+}
 /** choose value v in the i-th cube picker on the work area */
 async function pick(p, i, v) {
   await p.locator('.work button.ice--socket').nth(i).click();
@@ -89,10 +93,13 @@ const ERROR_STATES = ['008', '014', '029', '041', '080', '085', '093', '112', '1
 async function nextPair(p, id) {
   const t = PAIR_TARGET[id];
   const s = await state(p);
-  const found = new Set((s.discovered[t] || []).map(x => x.key));
-  const pr = M.pairs(t).find(([a, b]) => !found.has(M.key(a, b)));
-  return pr;
+  const found = new Set((s.discovered[t] || []).filter(x => x.at !== id).map(x => x.key));
+  const [A, B] = await p.evaluate(() => [...document.querySelectorAll('.work button.ice--socket')].slice(0, 2).map(e => e.dataset.options.split(',').map(Number)));
+  for (const a of A) for (const b of B) if (a * b === t && !found.has(M.key(a, b))) return [a, b];
+  throw new Error(`no new pair of ${t} offered at ${id}: ${A} / ${B}`);
 }
+/** values each picker on the work area offers */
+const offered = p => p.evaluate(() => [...document.querySelectorAll('.work button.ice--socket')].map(e => e.dataset.options.split(',').map(Number)));
 
 /** perform an answer spec on the current question; then click its submit control */
 async function answer(p, id, spec) {
@@ -167,4 +174,4 @@ async function walk(p, o = {}) {
   throw new Error('walk did not finish: ' + visited.slice(-8).join('>'));
 }
 
-module.exports = { launch, open, settle, current, jump, kindOf, state, button, primary, pick, answer, rightSpec, walk, nextPair, RIGHT, WRONG, ERROR_STATES, PAIR_TARGET, pageUrl, ROOT, M };
+module.exports = { offered, launch, open, settle, current, jump, kindOf, state, button, primary, pick, answer, rightSpec, walk, nextPair, RIGHT, WRONG, ERROR_STATES, PAIR_TARGET, pageUrl, ROOT, M };

@@ -12,7 +12,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 const VIEWPORTS = [[1920, 1080], [1366, 768], [1280, 720], [1024, 768], [844, 390], [667, 375]];
 const KEY_STATES = ['002', '004', '008', '018', '021', '036', '040', '053', '056', '070', '072', '079', '087', '092', '105', '122', '131', '132', '133', 'F01', 'F03', 'F05', 'F09', 'F10'];
-const INTERACTIVE = '.nav button, .work button, .work [role="slider"], .work [role="button"], .picker .opt';
+const INTERACTIVE = '.nav button, .topnav button:not([data-btn="next-off"]), .work button, .work [role="slider"], .work [role="button"], .picker .opt';
 
 let browser;
 test.before(async () => { browser = await H.launch(); });
@@ -50,6 +50,12 @@ function audit() {
   // caption fits its capsule
   const narr = document.querySelector('.narr'), txt = document.querySelector('.narr__text');
   if (narr && !narr.classList.contains('is-hidden') && txt.scrollHeight > txt.clientHeight + 2) out.push('caption clipped');
+  const tn = document.querySelector('.topnav');
+  if (tn && getComputedStyle(tn).position === 'absolute') {
+    const b = tn.getBoundingClientRect();
+    if (b.right > vw + 1 || b.top < -1) out.push('slide panel outside viewport');
+    if (narr && !narr.classList.contains('is-hidden')) { const n = narr.getBoundingClientRect(); if (n.right > b.left - 2 && n.bottom > b.top && n.top < b.bottom) out.push('caption overlaps slide panel'); }
+  }
   return out;
 }
 /** controls whose effective tap area (hit-tested, so invisible hit rings count) is under 44 × 44 CSS px */
@@ -107,7 +113,7 @@ test('portrait: rotate prompt, Continue anyway reflows and stays usable', async 
   await p.locator('.work button.ice--socket').first().tap();
   await p.locator('.picker .opt').filter({ hasText: /^2$/ }).first().tap();
   assert.equal(await p.locator('.work button.ice--socket').first().getAttribute('data-value'), '2');
-  const s = await p.evaluate(smallTargets, '.nav button, .work button');
+  const s = await p.evaluate(smallTargets, '.nav button, .topnav button, .work button');
   assert.deepEqual(s, []);
   assert.deepEqual(p.errors, []);
 });
@@ -115,10 +121,10 @@ test('portrait: rotate prompt, Continue anyway reflows and stays usable', async 
 test('selection survives a resize', async () => {
   const p = await H.open(browser);
   await H.jump(p, '021');
-  await H.pick(p, 0, 4);
+  await H.pick(p, 0, 3);
   await p.setViewportSize({ width: 1024, height: 768 });
   await p.waitForTimeout(500); await H.settle(p);
-  assert.equal(await p.locator('.work button.ice--socket').first().getAttribute('data-value'), '4');
+  assert.equal(await p.locator('.work button.ice--socket').first().getAttribute('data-value'), '3');
   assert.equal(await H.current(p), '021');
 });
 

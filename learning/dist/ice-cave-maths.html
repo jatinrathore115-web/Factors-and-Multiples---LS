@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<!-- built 2026-12-24T05:03:48.557Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
+<!-- built 2026-12-24T05:45:18.968Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ice Cave Maths • Factors and Multiples</title>
@@ -48,22 +48,25 @@ button { font-family: inherit; }
 
 /* ---------- narrator capsule ---------- */
 .narr {
-  position: absolute; left: calc(var(--u)*225); top: calc(var(--u)*38); width: calc(var(--u)*1150); height: calc(var(--u)*140);
+  /* sized to its caption (see fitNarr in core/engine.js): grows right from beside the guide, centred on the guide's height */
+  position: absolute; left: calc(var(--u)*225); top: calc(var(--u)*108); transform: translateY(-50%);
+  width: max-content; max-width: calc(var(--u)*900); /* leaves the top-right slide panel clear */ min-width: calc(var(--u)*300); min-height: calc(var(--u)*92); box-sizing: border-box; overflow: hidden;
   border-radius: calc(var(--u)*70); background: rgb(9 40 73 / .92);
   box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #bff8ffb0, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, inset 0 calc(var(--u)*-14) calc(var(--u)*30) #76ddff1a;
-  display: flex; align-items: center; padding: 0 calc(var(--u)*64) 0 calc(var(--u)*70); z-index: 20;
+  display: flex; align-items: center; padding: calc(var(--u)*20) calc(var(--u)*50) calc(var(--u)*20) calc(var(--u)*56); z-index: 20;
   transition: opacity .3s;
 }
 .narr__text {
   margin: 0; font-weight: 800; color: var(--frost); line-height: 1.26;
   font-size: max(16px, calc(var(--u)*40)); letter-spacing: .005em;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  text-wrap: balance; /* two-line captions split evenly, no long line over a short tail */
 }
-.narr__text.is-long { font-size: max(16px, calc(var(--u)*35)); }
+.narr__text.is-long { font-size: max(16px, calc(var(--u)*34)); }
+.narr__text.is-xlong { font-size: max(15px, calc(var(--u)*30)); line-height: 1.2; -webkit-line-clamp: 3; } /* the few longest lines may take a third line */
 .narr__text .w { opacity: 0; transition: opacity .16s ease-out; }
 .narr__text .w.on, .full-captions .narr__text .w { opacity: 1; }
 .narr__text .w.num { color: var(--warm); }
-.narr__tag { position: absolute; right: calc(var(--u)*30); bottom: calc(var(--u)*10); font-size: max(10px, calc(var(--u)*15)); color: #bff8ff99; font-weight: 700; letter-spacing: .04em; }
 .narr.is-hidden { opacity: 0; pointer-events: none; }
 
 /* ---------- guide bird (supplied character, never redrawn) ---------- */
@@ -101,7 +104,7 @@ html.portrait-ok body { overflow: auto; }
   /* the work area spans the full width (the cave crops at the sides); the stage below it is not needed */
   html.portrait-ok .app > .scene { position: relative; grid-area: scene; aspect-ratio: auto; --u: calc(100cqw / 1210); height: calc(var(--u) * 600); }
   html.portrait-ok .work { left: calc(var(--u) * 10); top: calc(var(--u) * 22); }
-  html.portrait-ok .narr { position: relative; grid-area: narr; left: auto; top: auto; width: auto; height: auto; min-height: 96px;
+  html.portrait-ok .narr { position: relative; grid-area: narr; left: auto; top: auto; transform: none; width: auto !important; max-width: none; min-width: 0; height: auto; min-height: 96px;
     margin: 12px 12px 8px 12px; border-radius: 26px; padding: 14px 18px 14px 92px; }
   html.portrait-ok .narr__text { font-size: 20px; -webkit-line-clamp: 4; }
   html.portrait-ok .guide { left: 16px; top: 14px; width: 72px; height: 80px; }
@@ -123,6 +126,26 @@ html.portrait-ok body { overflow: auto; }
 .dialog__note { color: #bff8ffbb; font-size: max(14px, calc(var(--u)*22)); margin: calc(var(--u)*12) 0 0; max-width: calc(var(--u)*640); }
 .paused-veil { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: #04163a66; }
 .paused-veil[hidden] { display: none; }
+
+/* ---------- top-right slide panel: Back · counter + progress · Next ---------- */
+.topnav { position: absolute; right: calc(var(--u)*28); top: calc(var(--u)*72); z-index: 22;
+  display: flex; align-items: center; gap: calc(var(--u)*12); padding: calc(var(--u)*8);
+  border-radius: 999px; background: rgb(9 40 73 / .86);
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff80, 0 calc(var(--u)*8) calc(var(--u)*22) #04163a55; }
+.topnav .icon-btn { width: max(44px, calc(var(--u)*64)); height: max(44px, calc(var(--u)*64)); }
+.topnav .icon-btn svg { width: 46%; height: 46%; }
+.topnav__progress { display: grid; gap: calc(var(--u)*7); justify-items: center; min-width: max(72px, calc(var(--u)*142)); padding: 0 calc(var(--u)*4); }
+.topnav__count { font-weight: 800; font-size: max(13px, calc(var(--u)*25)); line-height: 1; color: var(--frost); font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
+.topnav__bar { width: 100%; height: max(3px, calc(var(--u)*6)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; }
+.topnav__fill { height: 100%; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+.topnav.is-blank .topnav__progress { visibility: hidden; }
+.btn.btn--next { --h: max(44px, calc(var(--u)*64)); min-width: max(72px, calc(var(--u)*150)); padding: 0 calc(var(--u)*26); font-size: max(15px, calc(var(--u)*27)); }
+.btn.btn--next[aria-disabled="true"] { opacity: .38; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .topnav__fill { transition: none; } }
+@media (orientation: portrait) {
+  html.portrait-ok .app { grid-template-areas: "narr" "scene" "top" "nav"; grid-template-rows: auto auto auto auto; }
+  html.portrait-ok .topnav { position: relative; grid-area: top; right: auto; top: auto; justify-self: center; margin-top: 10px; }
+}
 
 </style>
 <style data-src="styles/cubes.css">
@@ -1505,8 +1528,10 @@ html.portrait-ok body { overflow: auto; }
    * A cube-shaped button that opens a listbox above itself. Selection is recorded synchronously.
    */
   function socket(ctx, o) {
+    if (o.options.length > 3) console.error('picker offers more than three choices', o.options); // design rule: max three
     const c = ICM.cube(o.value == null ? '' : o.value, { size: o.size || 'lg', state: o.value == null ? 'socket' : 'selected', tag: 'button', cls: 'ice--socket' });
     c.type = 'button';
+    c.dataset.options = o.options.join(','); // offered values (QA)
     c.setAttribute('aria-haspopup', 'listbox'); c.setAttribute('aria-expanded', 'false');
     const caret = h('span', { class: 'ice__caret', 'aria-hidden': 'true' }); c.append(caret);
     const setLabel = () => c.setAttribute('aria-label', (o.label || 'Choose a number') + (c.dataset.value ? ', chosen ' + c.dataset.value : ', empty'));
@@ -1723,6 +1748,25 @@ html.portrait-ok body { overflow: auto; }
   function targetCube(t, state) { const c = ICM.cube(t, { size: 'lg', state: state || 'warm' }); c.setAttribute('aria-label', 'target ' + t); return c; }
 
   /* ---------------- question: choose a pair ---------------- */
+  /**
+   * Three choices per cube (never more). Each set leaves at least one valid pair open and keeps the brief's
+   * wrong examples possible (2 × 2 for 6, 3 × 4 for 15, 3 × 6 for 24). Sets depend only on pairs found
+   * before this state, so they stay the same on retry and on Back.
+   */
+  function pairOptions(t, id) {
+    if (t === 6) return [[1, 2, 3], [2, 3, 6]];     // 1 × 6, 2 × 3 (2 and 3 in either order); 2 × 2 misses
+    if (t === 15) return [[1, 3, 5], [4, 5, 15]];   // 1 × 15, 3 × 5; 3 × 4 misses
+    const all = M.pairs(t).sort((p, q) => (p[0] === 1 ? 1e9 : p[0]) - (q[0] === 1 ? 1e9 : q[0])); // the PDF sample order: 2 × 12, 3 × 8, 4 × 6, then 1 × 24
+    const found = new Set(store.pairsBefore(t, id).map(p => p.key));
+    const take = all.filter(p => !found.has(M.key(p[0], p[1]))).slice(0, 2);
+    for (const p of all) { if (take.length >= 2) break; if (!take.includes(p)) take.push(p); } // a found pair gets the usual 'already found' reply
+    const firsts = take.map(p => p[0]), seconds = take.map(p => p[1]);
+    const d1 = [5, 7, 9, 10, 11].find(x => t % x !== 0 && !firsts.includes(x));
+    const d2 = [6, 9, 10, 18].find(x => !seconds.includes(x));
+    const sort = a => [...new Set(a)].sort((x, y) => x - y);
+    return [sort([...firsts, d1]), sort([...seconds, d2])];
+  }
+
   function question(o) {
     // o: { id, src, target, line, fail, success(count)→id, firstEncounter, explore (24: Add pair + Done) }
     return {
@@ -1733,10 +1777,9 @@ html.portrait-ok body { overflow: auto; }
         stageSlab(ctx);
         const sel = (store.getSelected(o.id, [null, null]) || [null, null]).slice();
         ctx.data.sel = sel;
-        const opts = range(t);
-        const cols = t <= 6 ? t : t <= 15 ? 8 : 8;
+        const opts = pairOptions(t, o.id); // at most three choices per cube
         const mk = (i, label) => socket(ctx, {
-          value: sel[i], options: opts, cols, title: label, label: label,
+          value: sel[i], options: opts[i], cols: 3, title: label, label: label,
           onPick: v => { sel[i] = v; store.setSelected(o.id, sel.slice()); ctx.refresh(); }
         });
         const A = mk(0, 'First number'), B = mk(1, 'Second number');
@@ -2087,7 +2130,8 @@ html.portrait-ok body { overflow: auto; }
   }
 
   /* ---------- the table ---------- */
-  const CHOICES = { '24:1': [1, 12, 24, 25], '24:2': [10, 12, 14, 22], '24:3': [6, 7, 8, 9], '24:4': [4, 5, 6, 8], '24:6': [3, 4, 5, 6], '36:6': [5, 6, 7, 9] };
+  // three choices each, the correct quotient exactly once (10 kept for 24 ÷ 2, the brief's wrong example)
+  const CHOICES = { '24:1': [1, 24, 25], '24:2': [10, 12, 14], '24:3': [6, 8, 9], '24:4': [5, 6, 8], '24:6': [4, 5, 6], '36:6': [5, 6, 7] };
 
   function done(n, d) { const { q, r } = M.divmod(n, d); return r === 0 ? { d, q, right: 'pair' } : { d, q, r, right: 'nf' }; }
   /** rows shown on a page: earlier rows complete, the current row in its phase */
@@ -2124,7 +2168,7 @@ html.portrait-ok body { overflow: auto; }
       if (r.ask) {
         const sel = store.getSelected(ctx.id, null);
         eqs.classList.add('op', 'op--xs', 'is-claim'); eqs.style.width = 'auto';
-        qEl = socket(ctx, { size: 'sm', value: sel, options: CHOICES[n + ':' + r.d] || [r.d, M.divmod(n, r.d).q], cols: 4, title: `${n} ÷ ${r.d} =`, label: `${n} divided by ${r.d} equals`,
+        qEl = socket(ctx, { size: 'sm', value: sel, options: CHOICES[n + ':' + r.d] || [r.d, M.divmod(n, r.d).q], cols: 3, title: `${n} ÷ ${r.d} =`, label: `${n} divided by ${r.d} equals`,
           onPick: v => { store.setSelected(ctx.id, v); ctx.data.choice = v; ctx.refresh(); } });
         ctx.data.choice = sel;
         qwrap.append(qEl);
@@ -2636,7 +2680,8 @@ html.portrait-ok body { overflow: auto; }
   const V = ICM.v;
   const { h, place, centreAt, slab, eq, socket, local, svgLayer, svgPath, numRow } = V;
   const M = ICM.math, store = ICM.store, motion = ICM.motion, fx = ICM.fx;
-  const CHOICES = { '6:3': [9, 16, 18, 24], '6:4': [20, 22, 24, 28], '6:5': [25, 30, 32, 36], '8:1': [1, 8, 9, 16], '8:2': [10, 14, 16, 18], '8:3': [20, 22, 24, 32], '8:4': [28, 30, 32, 36] };
+  // three choices each, the correct product exactly once (16 for 6 × 3 and 9 for 8 × 1 kept as the brief's wrong examples)
+  const CHOICES = { '6:3': [16, 18, 24], '6:4': [22, 24, 28], '6:5': [25, 30, 36], '8:1': [1, 8, 9], '8:2': [14, 16, 18], '8:3': [22, 24, 32], '8:4': [28, 32, 36] };
   const ROW_Y = k => 10 + (k - 1) * 82;
 
   /* product rows on the left; returns row objects {el, res} */
@@ -2650,7 +2695,7 @@ html.portrait-ok body { overflow: auto; }
       let res;
       if (o.ask && k === upto) {
         const sel = store.getSelected(ctx.id, null); ctx.data.choice = sel;
-        res = socket(ctx, { size: 'sm', value: sel, options: CHOICES[base + ':' + k] || [base * k], cols: 4, title: `${base} × ${k} =`, label: `${base} times ${k} equals`,
+        res = socket(ctx, { size: 'sm', value: sel, options: CHOICES[base + ':' + k] || [base * k], cols: 3, title: `${base} × ${k} =`, label: `${base} times ${k} equals`,
           onPick: v => { store.setSelected(ctx.id, v); ctx.data.choice = v; ctx.refresh(); } });
         res.style.setProperty('--s', 'calc(var(--u)*74)');
       } else if (o.attempt != null && k === upto) {
@@ -3341,7 +3386,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
 
   /* ---------- 001 title ---------- */
   add(S.title({ id: '001', src: 1, path: 'main', concept: 'Title', first: '002',
-    line: 'Factors and Multiples', heading: 'Factors and Multiples', sub: 'Discover factor pairs and build multiples.', cubes: [6, 12, 18],
+    line: '', heading: 'Factors and Multiples', /* no caption bubble on the title: the heading names the lesson */ sub: 'Discover factor pairs and build multiples.', cubes: [6, 12, 18],
     other: { label: 'Fractions practice', to: 'F00' } }));
 
   /* ---------- Making 6 and 15 (002–016) ---------- */
@@ -4053,7 +4098,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     dom.scene.append(dom.tray);
     dom.text = h('p', { class: 'narr__text', 'aria-hidden': 'true' });
     dom.tag = h('span', { class: 'narr__tag', 'aria-hidden': 'true' });
-    dom.narr = h('header', { class: 'narr' }, dom.text, dom.tag);
+    dom.narr = h('header', { class: 'narr' }, dom.text); // no mode label on screen (dom.tag kept detached so updateTag stays harmless)
     dom.live = h('div', { class: 'sr-only', 'aria-live': 'polite', role: 'status' });
     dom.birdInner = h('div', { class: 'guide__inner' }, h('img', { src: ICM.assets.bird, alt: '' }));
     dom.bird = h('div', { class: 'guide', 'aria-hidden': 'true' }, dom.birdInner);
@@ -4065,12 +4110,18 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     dom.soundBtn.setAttribute('aria-pressed', String(!cfg.muted));
     dom.setBtn = ib('settings', 'Settings', () => openSettings());
     dom.right = h('div', { class: 'nav__right' });
+    dom.nextSlot = h('div', { class: 'topnav__next' });
+    dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' })); // stable width before the first page
+    dom.count = h('div', { class: 'topnav__count', role: 'status' });
+    dom.bar = h('div', { class: 'topnav__fill' });
+    dom.top = h('nav', { class: 'topnav', 'aria-label': 'Slides' }, dom.backBtn,
+      h('div', { class: 'topnav__progress' }, dom.count, h('div', { class: 'topnav__bar', 'aria-hidden': 'true' }, dom.bar)), dom.nextSlot);
     dom.nav = h('nav', { class: 'nav', 'aria-label': 'Lesson controls' },
-      h('div', { class: 'nav__left' }, dom.backBtn, dom.replayBtn, dom.pauseBtn, dom.soundBtn, dom.setBtn), h('div', { class: 'nav__spacer' }), dom.right);
+      h('div', { class: 'nav__left' }, dom.replayBtn, dom.pauseBtn, dom.soundBtn, dom.setBtn), h('div', { class: 'nav__spacer' }), dom.right);
     dom.veil = h('div', { class: 'paused-veil', hidden: true },
       h('button', { class: 'btn btn--primary', type: 'button', text: 'Resume', persistent: true, onclick: () => E.resume() }));
     dom.dialog = buildSettings();
-    root.append(dom.scene, dom.narr, dom.bird, dom.nav, dom.veil, dom.dialog, dom.live);
+    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.veil, dom.dialog, dom.live);
     renderTray();
 
     const rot = document.getElementById('rotate');
@@ -4127,10 +4178,42 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
       const s = h('span', { class: 'w' + (/^\d+[.,!?]?$/.test(t) && cur && cur.page.goldNumbers !== false ? ' num' : '') });
       s.textContent = t; dom.text.append(s); if (i < toks.length - 1) dom.text.append(' ');
     });
-    dom.text.classList.toggle('is-long', line.length > 64);
+    dom.text.classList.toggle('is-long', line.length > 56 && line.length <= 84);
+    dom.text.classList.toggle('is-xlong', line.length > 84);
+    fitNarr(true);
     dom.live.textContent = '';
     // one complete caption for assistive tech, never word by word
     setTimeout(() => { dom.live.textContent = line; }, 30);
+  }
+  /** shrink the caption box to the widest rendered line (a wrapped box otherwise stays at full width); ease between sizes */
+  function fitNarr(animate) {
+    const el = dom.narr, t = dom.text;
+    if (!el) return;
+    if (el._fit) { el._fit.cancel(); el._fit = null; t.style.width = ''; }
+    const before = animate && !el.classList.contains('is-hidden') && el.offsetWidth ? el.getBoundingClientRect() : null;
+    el.style.width = '';
+    if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width
+    // widest allowed: up to the slide panel at the top right, with a clear gap
+    const unit = document.getElementById('app').getBoundingClientRect().width / 1600;
+    if (dom.top && getComputedStyle(dom.top).position === 'absolute') {
+      const room = dom.top.getBoundingClientRect().left - el.getBoundingClientRect().left - 22 * unit;
+      el.style.maxWidth = `calc(var(--u) * ${(room / unit).toFixed(1)})`;
+    }
+    const rg = document.createRange(); rg.selectNodeContents(t);
+    const rects = [...rg.getClientRects()].filter(r => r.width > 0);
+    if (!rects.length) return;
+    const textW = Math.max(...rects.map(r => r.right)) - Math.min(...rects.map(r => r.left));
+    const cs = getComputedStyle(el), app = unit;
+    const w = textW + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
+    el.style.width = `calc(var(--u) * ${(w / app).toFixed(1)})`;
+    if (t.scrollHeight > t.clientHeight + 2) { el.style.width = ''; return; } // never trade width for a clipped line
+    const after = el.getBoundingClientRect();
+    if (before && !cfg.reducedMotion && (Math.abs(after.width - before.width) > 2 || Math.abs(after.height - before.height) > 2)) {
+      t.style.width = Math.ceil(textW + 4) + 'px'; // hold the final line breaks while the box eases
+      el._fit = el.animate([{ width: before.width + 'px', minHeight: before.height + 'px' }, { width: after.width + 'px', minHeight: after.height + 'px' }],
+        { duration: cfg.ms(260), easing: 'cubic-bezier(.2,.8,.2,1)' });
+      el._fit.finished.then(() => { t.style.width = ''; el._fit = null; }, () => {});
+    }
   }
   function revealWords(n) {
     const ws = dom.text.querySelectorAll('.w');
@@ -4204,20 +4287,35 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     if (!cur) return;
     const { page, ctx } = cur;
     const list = (page.buttons ? page.buttons(ctx) : defaultButtons(page, ctx)) || [];
-    const focusedId = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.btn : null;
-    dom.right.innerHTML = '';
+    const ae = document.activeElement;
+    const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae)) ? ae.dataset.btn : null;
+    dom.right.innerHTML = ''; dom.nextSlot.innerHTML = '';
+    let hasNext = false;
     for (const b of list) {
       const enabled = ctx.isReady() && b.enabled !== false;
-      const el = h('button', { class: 'btn ' + (b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
+      const isNext = b.id === 'next';
+      const el = h('button', { class: 'btn ' + (isNext ? 'btn--primary btn--next' : b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
       el.textContent = b.label;
       el.addEventListener('click', () => {
         if (el.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !ctx.isReady()) return;
         ICM.sfx.click(); b.run(ctx);
       });
-      dom.right.append(el);
+      if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
     }
-    if (focusedId) { const f = dom.right.querySelector(`[data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
+    if (!hasNext) dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' }));
+    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
     dom.backBtn.setAttribute('aria-disabled', String(!history().length));
+    renderProgress(page);
+  }
+  /** slide counter: PDF slide number of the current state out of 135 (fractions: practice step out of 10) */
+  function renderProgress(page) {
+    let n, total, show = true;
+    if (page.path === 'fractions') { total = 10; n = Math.max(0, Math.min(10, page.src - 1000)); if (page.kind === 'title') show = false; if (page.kind === 'finish') n = 10; }
+    else { total = 135; n = page.kind === 'finish' ? 135 : Math.min(135, page.src); }
+    dom.count.textContent = show ? `${n} / ${total}` : '';
+    dom.count.setAttribute('aria-label', show ? `Slide ${n} of ${total}` : '');
+    dom.top.classList.toggle('is-blank', !show);
+    dom.bar.style.transform = `scaleX(${show ? n / total : 0})`;
   }
   function defaultButtons(page, ctx) {
     if (page.kind === 'question') return [];
@@ -4329,10 +4427,10 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
     const pref = ctx.data.focus;
     if (pref && pref.isConnected) { pref.focus({ preventScroll: true }); return; }
     if (document.activeElement && document.activeElement !== document.body && document.body.contains(document.activeElement) && !dom.work.contains(document.activeElement)) {
-      const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right')) b.focus({ preventScroll: true });
+      const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right, .topnav__next')) b.focus({ preventScroll: true });
       return;
     }
-    const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]');
+    const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]');
     if (b) b.focus({ preventScroll: true });
   }
 
@@ -4383,6 +4481,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
   };
 
   function onResize() {
+    fitNarr(false);
     if (!cur) return;
     // snap to the current teaching state; recompute any paths
     const running = ICM.scene.anims.size > 0;
