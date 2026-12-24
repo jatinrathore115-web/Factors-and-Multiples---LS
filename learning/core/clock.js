@@ -50,6 +50,7 @@
     let warpBase = null; // tts boundary correction {time, at}
     let resolveDone; const done = new Promise(r => (resolveDone = r));
     let raf = 0;
+    let frames = 0; // estimated clocks start once the new scene has been painted (2nd frame), so a slow first paint is not charged to narration
 
     const wantSound = !cfg.muted;
     if (entry && entry.audio && entry.words && entry.words.length === tokens.length && !cfg.forcePreview) {
@@ -119,6 +120,7 @@
     function tick() {
       if (opts.signal && opts.signal.aborted) return stop();
       if (!paused) {
+        if (frames < 2 && mode !== 'audio') { frames++; started = performance.now(); pausedTotal = 0; if (frames < 2) { raf = requestAnimationFrame(tick); return; } }
         const t = now();
         let revealed = 0; while (revealed < onsets.length && onsets[revealed] <= t) revealed++;
         opts.onWords && opts.onWords(revealed);

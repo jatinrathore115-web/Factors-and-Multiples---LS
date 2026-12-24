@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<!-- built 2026-12-23T15:52:42.980Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
+<!-- built 2026-12-24T05:03:48.557Z by tools/build.mjs from 27 source files; edit the sources, not this file -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ice Cave Maths • Factors and Multiples</title>
 <meta name="description" content="Discover factor pairs and build multiples in the ice cave.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath d=%27M16 2l9 9-9 19-9-19z%27 fill=%27%238fe0ff%27 stroke=%27%237b6cf0%27 stroke-width=%272%27/%3E%3C/svg%3E">
 <style data-src="styles/stage.css">
 /* Ice Cave Maths • stage, regions, narrator, guide, navigation. Logical scene 1600 × 900 (--u = 1 logical px). */
 :root {
@@ -747,6 +748,7 @@ html.portrait-ok body { overflow: auto; }
     let warpBase = null; // tts boundary correction {time, at}
     let resolveDone; const done = new Promise(r => (resolveDone = r));
     let raf = 0;
+    let frames = 0; // estimated clocks start once the new scene has been painted (2nd frame), so a slow first paint is not charged to narration
 
     const wantSound = !cfg.muted;
     if (entry && entry.audio && entry.words && entry.words.length === tokens.length && !cfg.forcePreview) {
@@ -816,6 +818,7 @@ html.portrait-ok body { overflow: auto; }
     function tick() {
       if (opts.signal && opts.signal.aborted) return stop();
       if (!paused) {
+        if (frames < 2 && mode !== 'audio') { frames++; started = performance.now(); pausedTotal = 0; if (frames < 2) { raf = requestAnimationFrame(tick); return; } }
         const t = now();
         let revealed = 0; while (revealed < onsets.length && onsets[revealed] <= t) revealed++;
         opts.onWords && opts.onWords(revealed);
