@@ -1,21 +1,36 @@
 # Test report
 
-Last full run: 2026-12-24 on Windows 11 with Chrome (stable channel, launched headless by Playwright 1.66) and Node 24.18.
+Last runs: 2026-12-27 on Windows 11 with Chrome (stable channel, launched headless by Playwright 1.66) and Node 24.18.
 
-Command: `npm test`, i.e. `node --test --test-concurrency=1` over the four spec files. Duration: 7.3 minutes.
+Command: `node --test --test-concurrency=1` over the four spec files (`npm test`).
 
-**Result: 43 tests, 43 passed, 0 failed.**
+**Result: 50 tests, 50 passed, 0 failed**, across two runs after the last code change: visual + flow (33 tests, 8.2 minutes), then math + sync (17 tests, 2 minutes).
 
-This run includes, all checked: the slide panel (Back · n / total · Next) pinned to the top-right corner; no replay / pause / sound / settings bar; pickers with at most three choices; the narrator box sized to its text (three lines allowed for the longest captions on phones); no caption bubble on the title screen; the title's round play button (centred, pulsing, click sound on tap) with no "Fractions practice" link.
+The full four-file run before that, on the same code apart from the caption fix, had 47 passed and 3 failed. All three failures were the layout checks at 1024×768, 844×390 and 667×375, with the same finding: "131: caption clipped". That line is long, and in its three-line fallback the last line was cut off. Fixed: the caption may use a fourth line before its text goes under 12 px, and wrapped captions are centred. Nothing clips now, and the text is at least 12 px at every tested size.
+
+That run also had an unexplained stall. Two layout tests took 97 and 24 minutes, and a few later screenshot runs timed out once waiting for a page change, then passed on retry. Opening the audio device takes 13–30 ms, no test processes were left over, and the machine was busy with other work at the time. The harness now waits for a page change by polling on a timer (up to 60 s) instead of on animation frames. The rerun timings were normal (14–38 s per layout test). The cause is not established.
+
+### What the visual upgrade and its follow-ups added to the tests
+
+- The Start tap does not stall (under 250 ms), and the number cube carries from the title into 002 and lands.
+- Recaps add one statement at a time.
+- Panels inside a concept keep their row line, width and height. The table pairs 037/049 and 037/059, the 36 table 060/072, the multiples of 6 088/106 and 090/098, the multiples of 8 107/116, and the board 017/020 are checked.
+- One concept, one screen: 057–059 share the division-table screen with 037; 071–072 share it with 060; 088, 089 and 100–106 share the multiples-of-6 screen with 090. The factor list and the pairs → factors card are built on 059.
+- The narrator box and the screen content share the stage centre line (002, 037, 046, 059, 090, 104, 118 and 128 at 1366×768: the narrator within 2 px, the content within 12 stage units).
+- Rapid page changes leave no unhandled rejections from cancelled animations.
+
+A separate sweep of all 148 states at 1366×768 (not part of `npm test`) found every caption and every screen's content centred except the title (001), whose composition is intentionally offset. Captions stay on one line at that size; 63 shrink to fit, the smallest to 12.5 px.
 
 | Suite | Tests | Pass | What it covers |
 |---|---|---|---|
 | math.spec.js | 12 | 12 | Every numerical acceptance test in the brief, in Node with no browser: pairs and factors of 6, 15, 24 and 36; all 24 discovery orders of the 24-pairs in both orientations; 24 ÷ 5 = 4 r 4 and 36 ÷ 5 = 7 r 1; common factors and multiples, including subsets and extraneous values; roles; fractions (2/4 = 1/2, 3/6 = 1/2, 5/4 > 1, 1/3 < 1/6 rejected, zero denominator rejected, exact form tested separately from equivalence); token-to-speech mapping; store credit-once. |
-| flow.spec.js | 16 | 16 | All 148 states plus 4 named fixtures reach ready with no console errors. Journeys: clean (001 → END never visits an error state; 10 crystals, each once); wrong-first (every brief wrong example → its feedback state → retry of the origin → END); alternate (other orders, reversed orientations, early Done → 030 → 032); Done with zero pairs → "Find one together"; fractions clean and wrong-first. Guards: pickers inert before the question ends, empty Check, changed choice, duplicate pair, double tap on Check and on Next, 30 s of inactivity, replay (engine call) keeps a pending answer, no picker offers more than three choices, Back does not pay twice, 20 retries leave no running animations, debris or pickers, keyboard-only picker use, real pointer drag on 132 (including an outside drop), no replay / pause / sound / settings buttons, the panel's top and right insets equal, the pause veil's Resume on a late page, an old saved mute ignored, the title's round play button (centred below the cubes, pulsing, still under reduced motion, click scheduled on the first tap, starts 002; fractions practice opens from END), and the offline single file with the network disabled. |
+| flow.spec.js | 22 | 22 | All 148 states plus 4 named fixtures reach ready with no console errors. Journeys: clean (001 → END never visits an error state; 10 crystals, each once); wrong-first (every brief wrong example → its feedback state → retry of the origin → END); alternate (other orders, reversed orientations, early Done → 030 → 032); Done with zero pairs → "Find one together"; fractions clean and wrong-first. Guards: pickers inert before the question ends, empty Check, changed choice, duplicate pair, double tap on Check and on Next, 30 s of inactivity, replay (engine call) keeps a pending answer, no picker offers more than three choices, Back does not pay twice, 20 retries leave no running animations, debris or pickers, keyboard-only picker use, real pointer drag on 132 (including an outside drop), no replay / pause / sound / settings buttons, the panel's top and right insets equal, the pause veil's Resume on a late page, an old saved mute ignored, the title's round play button (centred below the cubes, pulsing, still under reduced motion, click scheduled on the first tap, starts 002; fractions practice opens from END), and the offline single file with the network disabled. |
 | visual.spec.js | 11 | 11 | At 1920×1080, 1366×768, 1280×720, 1024×768, 844×390 and 667×375, 24 key states plus the open 24-picker: stage inside the viewport, nothing outside the work area, no text leaving its panel, captions not clipped, and every control's tap area hit-tested at ≥ 44 px. Also: portrait "Continue anyway"; selection survives a resize; mid-flight swap on 004 with no collision while × and = stay fixed; debris gone by about 1 s; reduced motion. |
-| sync.spec.js | 4 | 4 | Silent-clock cue onsets at normal speed. Pause (engine call) holds cues and Resume on the veil keeps the clock. A hidden tab pauses. Replay (engine call) re-runs each cue once. Pages complete when no speech voice is available. |
+| sync.spec.js | 5 | 5 | Silent-clock cue onsets at normal speed. Pause (engine call) holds cues and Resume on the veil keeps the clock. A hidden tab pauses. Replay (engine call) re-runs each cue once. Pages complete when no speech voice is available. |
 
 ## Cue timing (silent clock, normal speed)
+
+The figures below are from the 2026-12-24 run. The 2026-12-27 run passed the same thresholds; its individual figures were not recorded.
 
 39 cues across 21 states: mean +8.6 ms, maximum +16.3 ms. None fired early and none was over 80 ms.
 
@@ -43,6 +58,7 @@ Earlier runs on a busy machine each had **one** outlier (+108 to +145 ms), alway
 - **Other browsers.** Safari/iOS, Firefox, Android Chrome and Edge were not tested. Only desktop Chrome was run. Phone sizes were emulated by viewport, not tested on devices.
 - **Real devices and GPUs.** The 16.7 ms frame budget was not profiled on actual hardware. Headless frames had a median of 17 ms, with spikes at page entry.
 - **Screen readers.** Live-region captions and labels were checked in the DOM, not with NVDA, VoiceOver or TalkBack.
+- **Frame pacing of the new glides and carries on real hardware.** In headless Chrome, transitions ran at 72–73 frames per 1.2 s, with no frame over 100 ms across all 148 states. Real GPUs and phones were not profiled.
 - **The deployed Vercel site after the fix.** It was checked with a local host simulation, not on Vercel.
 - **The reference games other than Aqua Escape** (see reference-observations.md).
 

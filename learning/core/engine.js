@@ -130,12 +130,13 @@
       Below LEGIBLE_PX the caption wraps instead (small phones, the longest lines). Eases between sizes. */
   const GUIDE_RIGHT = 92 + 140; // .guide left + width in stage units (styles/stage.css)
   const LEGIBLE_PX = 12; // px: the caption is extra-bold, still readable on a phone at 12 px
+  const WRAP_MIN_PX = 10; // px: only for a three-line caption that still overflows at 12 px (the longest line on a phone)
   function fitNarr(animate) {
     const el = dom.narr, t = dom.text;
     if (!el) return;
     if (el._fit) { el._fit.cancel(); el._fit = null; t.style.width = ''; }
     const before = animate && !el.classList.contains('is-hidden') && el.offsetWidth ? el.getBoundingClientRect() : null;
-    el.style.width = ''; t.style.fontSize = ''; t.classList.remove('is-wrap');
+    el.style.width = ''; t.style.fontSize = ''; t.style.webkitLineClamp = ''; t.classList.remove('is-wrap');
     if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width, wrapping
     // widest allowed: centred on the stage, clear of the guide on the left and the slide panel on the right
     const ar = document.getElementById('app').getBoundingClientRect(), unit = ar.width / 1600, cx = ar.left + ar.width / 2;
@@ -153,7 +154,13 @@
     if (textW > avail) {
       const basePx = parseFloat(getComputedStyle(t).fontSize), px = Math.floor(basePx * avail / textW * 4) / 4;
       if (px >= LEGIBLE_PX) { let f = px; t.style.fontSize = f + 'px'; while (extent() > avail && f - .5 >= LEGIBLE_PX) { f -= .5; t.style.fontSize = f + 'px'; } } // font hinting can round a line a pixel wider
-      else { t.classList.add('is-wrap'); t.style.fontSize = Math.max(LEGIBLE_PX, Math.min(basePx, Math.floor(basePx * avail * 1.8 / textW))) + 'px'; }
+      else { // too long for one legible line on this screen: up to three balanced lines, smaller until none is clipped
+        t.classList.add('is-wrap'); let f = Math.max(LEGIBLE_PX, Math.min(basePx, Math.floor(basePx * avail * 1.8 / textW))); t.style.fontSize = f + 'px';
+        const clipped = () => t.scrollHeight > t.clientHeight + 2;
+        while (clipped() && f - .5 >= LEGIBLE_PX) { f -= .5; t.style.fontSize = f + 'px'; }
+        if (clipped()) t.style.webkitLineClamp = '4'; // a fourth line before going under 12 px
+        while (clipped() && f - .5 >= WRAP_MIN_PX) { f -= .5; t.style.fontSize = f + 'px'; }
+      }
       textW = Math.min(extent(), avail);
     }
     t.classList.remove('is-measuring');

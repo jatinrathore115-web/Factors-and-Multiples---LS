@@ -44,7 +44,7 @@ const current = p => p.evaluate(() => ICM.test.current());
 async function jump(p, id) {
   const want = id.startsWith('fx:') ? await p.evaluate(i => ICM.fixtures.list.find(f => f.id === i).page, id.slice(3)) : id;
   await p.evaluate(i => ICM.test.go(i), id);
-  await p.waitForFunction(i => ICM.test.current() === i, want);
+  await p.waitForFunction(i => ICM.test.current() === i, want, { polling: 100, timeout: 60000 }); // timer polling: a busy machine can starve animation frames
   return settle(p);
 }
 const kindOf = (p, id) => p.evaluate(i => ICM.pages[i] && ICM.pages[i].kind, id);
