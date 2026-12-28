@@ -258,9 +258,11 @@
      feedback screen continues past the question it answers, any other screen goes to its next. Back walks the history,
      or the lesson order when there is none (after a jump). A double tap counts once: a skip or a step back is refused
      just after another one, and a skip just after a screen opens, so a second tap never lands on the screen the first one opened.
-     The screen's own way on keeps its old rule (it is live only when ready), so quick taps through a recap still count. */
+     The screen's own way on opens only once that window has passed when a tap opened the screen (data-ready waits for it);
+     on the same screen it is live whenever ready, so quick taps through a recap still count. */
   const NAV_GAP = 450;
-  let lastNav = 0, enteredAt = 0;
+  let lastNav = 0, enteredAt = 0, tapOpened = false;
+  const freshFromTap = () => tapOpened && performance.now() - enteredAt < NAV_GAP;
   function navTap(skip) { const t = performance.now(); if (t - lastNav < NAV_GAP || (skip && t - enteredAt < NAV_GAP)) return false; lastNav = t; return true; }
   const neighbour = (page, step) => {
     const ord = ICM.order[page.path] || [], i = ord.indexOf(page.id);
@@ -290,12 +292,14 @@
     const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae) || dom.play.contains(ae)) ? ae.dataset.btn : null;
     dom.right.innerHTML = ''; dom.nextSlot.innerHTML = ''; dom.play.innerHTML = '';
     // Next, top right: always live while there is somewhere to go; data-ready marks the screen's own way on as open
-    const own = list.find(b => b.id === 'next' && !b.round), ownReady = !!own && ctx.isReady() && own.enabled !== false;
+    const own = list.find(b => b.id === 'next' && !b.round), ownReady = !!own && ctx.isReady() && own.enabled !== false && !freshFromTap();
+    if (own && freshFromTap() && !ctx._navWait) ctx._navWait = setTimeout(() => { ctx._navWait = null; if (cur && cur.ctx === ctx) renderButtons(); }, NAV_GAP - (performance.now() - enteredAt) + 20);
     const fwd = forwardOf(page, ctx);
     const nx = h('button', { class: 'btn btn--primary', type: 'button', 'data-btn': 'next', 'data-ready': String(ownReady), 'aria-disabled': String(!own && !fwd), text: own ? own.label : 'Next' });
     nx.addEventListener('click', () => {
       if (nx.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx) return;
       const ready = own && ctx.isReady() && own.enabled !== false;
+      if (ready && freshFromTap()) return;
       if (ready) lastNav = performance.now(); else if (!navTap(true)) return;
       ICM.sfx.unlock(); ICM.sfx.click(); hit(nx); dom.right._hit = { id: 'next', t: performance.now() };
       if (ready) own.run(ctx); else E.forward();
@@ -533,7 +537,7 @@
     E._tok = (E._tok || 0) + 1;
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();
     const ctx = makeCtx(page, o);
-    cur = { page, ctx }; enteredAt = performance.now();
+    cur = { page, ctx }; enteredAt = performance.now(); tapOpened = enteredAt - lastNav < NAV_GAP;
     E._compact = v.compact();
     document.getElementById('app').classList.toggle('is-compact', E._compact);
     E.trail.push(page.id); if (E.trail.length > 4000) E.trail.splice(0, 1000);
