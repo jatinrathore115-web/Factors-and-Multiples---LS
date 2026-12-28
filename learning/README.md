@@ -64,7 +64,7 @@ core/                      config, math (pure), state (learner store), clock (na
 effects/                   cube + scene lifecycle, transfer (arcs, swaps), fracture (Canvas2D debris)
 views/                     pair-builder, division-table, shared-lists, products, labels, fraction-lab, screens
 content/                   factors.js + factors-2.js (pages 001–135), fractions.js, voice-manifest.js, fixtures.js, frames.js, assets.js
-assets/background, guide   supplied cave image; guide bird extracted from the PDF (kept as a shared asset, not shown)
+assets/background, guide   supplied ice-lake background (ice-lake.webp; the earlier cave.png is kept, unused); guide bird extracted from the PDF (kept as a shared asset, not shown)
 assets/title               supplied start-screen thumbnail (WebP), animated on 001 by views/screens.js + styles/stage.css
 assets/cubes               supplied ice-cube sprites (cyan, mint green, golden), framed alike; lilac and coral derived from the cyan one by a hue shift (styles/cubes.css)
 assets/ui/pill.webp        supplied Next button with its lettering removed: the skin of every gold action pill (styles/controls.css)

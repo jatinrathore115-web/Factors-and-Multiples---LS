@@ -2,7 +2,7 @@
 (function (ICM) {
   'use strict';
   ICM.assets = ICM.assets || {
-    background: 'assets/background/cave.png',   // supplied cave scene (1052 × 591)
+    background: 'assets/background/ice-lake.webp', // supplied ice-lake cave scene (1672 × 941, re-encoded from the PNG)
     title: 'assets/title/title.webp',           // supplied start-screen thumbnail (1672 × 941, re-encoded from the PNG)
     bird: 'assets/guide/bird.png'               // guide extracted from the PDF with its transparency
   };

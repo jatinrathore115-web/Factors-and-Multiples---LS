@@ -404,7 +404,7 @@ test('offline single-file build: no network, no file requests, every state works
   p.errors = []; p.on('console', m => { if (m.type() === 'error') p.errors.push(m.text()); }); p.on('pageerror', e => p.errors.push(e.message));
   await p.goto(H.pageUrl('voice=off&speed=40&dev=1', 'dist/ice-cave-maths.html'));
   await p.waitForFunction(() => window.ICM && ICM.test && ICM.test.current());
-  assert.ok(await p.evaluate(() => ICM.assets.background.startsWith('data:image/png') && ICM.assets.bird.startsWith('data:image/png')));
+  assert.ok(await p.evaluate(() => /^data:image\/(png|webp)/.test(ICM.assets.background) && ICM.assets.bird.startsWith('data:image/png')));
   assert.ok(await p.evaluate(() => document.querySelector('.scene__bg').naturalWidth > 1000), 'background did not decode');
   const ids = await p.evaluate(() => [...ICM.order.main, ...ICM.order.fractions]);
   for (const id of ids) assert.equal(await H.jump(p, id), id);
