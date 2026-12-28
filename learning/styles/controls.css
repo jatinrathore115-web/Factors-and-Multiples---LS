@@ -166,6 +166,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .unit.is-rem { background: linear-gradient(145deg, #fff5f0, #ffb59c 60%, #e0704f); box-shadow: inset 1px 1px 2px #fff, 0 2px 0 #b2462a; }
 .ugroup.is-left { border-color: var(--error) !important; border-style: dashed; background: #ff987b1a !important; }
 .drow.is-slot { pointer-events: none; background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
+.drow.is-next { color: #e8fcff6b; text-shadow: none; }
 .drow.is-link { box-shadow: inset 0 0 0 2px #9ff2c9aa; background: #56e6a414; }
 
 /* ---------- unit grids (arrays, groups, remainders) ---------- */
@@ -202,7 +203,6 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .sumcard__note { margin-top: calc(var(--u)*14); font-weight: 800; font-size: max(15px, calc(var(--u)*28)); line-height: 1.25; }
 .drow { transition: opacity .35s, background-color .35s, box-shadow .35s; }
 .collect-slot { position: absolute; pointer-events: none; height: calc(var(--u)*80); border-radius: calc(var(--u)*20); background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
-.prow-slot { position: absolute; pointer-events: none; height: calc(var(--u)*66); border-radius: calc(var(--u)*14); background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
 .ugroup.is-slot { border: 2px dashed #bff8ff40; background: transparent; }
 .ugroup.is-slot .unit { visibility: hidden; }
 .ugroup.is-left { border-color: var(--warm); border-style: dashed; background: #ffda691a; }

@@ -161,7 +161,11 @@
       if (r.reveal === 'rem' || r.reveal === 'nf') { if (r.reveal === 'rem') qEl.style.visibility = 'hidden'; }
       return { r, left, right, qEl, pairEl, partner, pendEl, nfEl };
     });
-    for (let k = rows.length; k < total; k++) t.append(h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }), h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }));
+    // the divisions still to check wait faintly in their rows (review Mockups 3 and 4), so the panel shows the plan, not blanks
+    for (let k = rows.length; k < total; k++) {
+      const next = h('div', { class: 'drow is-slot is-next', 'aria-hidden': 'true' }, h('span', { class: 't-n', text: String(n) }), ' ÷ ', h('span', { class: 't-n', text: String(k + 1) }));
+      t.append(next, h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }));
+    }
     ctx.root.append(t);
     d.table = t;
     return t;
@@ -354,7 +358,7 @@
         // one colour for factor lists everywhere (review rule 4): green; a square's twin factor keeps a gold highlight
         listSlab(ctx);
         d.row = numRow({ head: `Factors of ${n}`, values: fs, count: `${fs.length} factors`, state: v => (o.accent === v ? 'warm' : 'right') });
-        place(d.row.el, 0, 481, 1186); ctx.root.append(d.row.el); d.fs = fs;
+        place(d.row.el, 0, 481, 1158); ctx.root.append(d.row.el); d.fs = fs; // the count keeps clear of the strip's edge
         d.row.count.style.visibility = o.phase === 'factors' && ctx.instant ? '' : 'hidden';
         if (o.row === 'tray') {
           d.row.cubes.forEach(c => (c.style.visibility = 'hidden'));

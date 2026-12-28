@@ -109,9 +109,10 @@
       return anim(el, [{ transform: 'none' }, { transform: 'translateY(3px) scale(.965)', offset: .375 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
     },
     /** Correct: mint sweep across, edges become emerald, one soft glint */
-    correct(el, delay) {
+    // state: the colour it settles in, 'right' (green: factor or correct) unless a multiple is being confirmed ('lilac')
+    correct(el, delay, state) {
       if (!el) return null;
-      setState(el, 'right');
+      setState(el, state || 'right');
       const sw = el.querySelector('.ice__sweep');
       if (sw) anim(sw, [{ opacity: 0, transform: 'translateX(-110%)' }, { opacity: 1, offset: .3 }, { opacity: 0, transform: 'translateX(110%)' }], { duration: 480, delay: delay || 0, easing: 'ease-in-out' });
       return anim(el, [{ transform: 'none' }, { transform: 'scale(1.045)', offset: .45 }, { transform: 'none' }], { duration: 460, delay: delay || 0 });

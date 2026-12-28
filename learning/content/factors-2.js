@@ -212,10 +212,10 @@
   const r68q = r68.map(r => ({ head: r.head, values: r.values }));
   add(Ls.selectQuestion({ id: '118', src: 118, group: G9, concept: C9, rows: r68q, line: 'Some numbers are in both lists. Tap them.', kind: 'multiple', fail: '119', success: '120' }));
   add(Ls.selectFail({ id: '119', src: 119, group: G9, concept: C9, origin: '118', rows: r68q, nums: [6, 8], kind: 'multiple', sample: { extra: [30], picked: [24, 30] } }));
-  add(Ls.selectSuccess({ id: '120', src: 120, group: G9, concept: C9, rows: r68q, line: "That's right! 24 and 48 are in both lists.", next: '121',
+  add(Ls.selectSuccess({ id: '120', src: 120, group: G9, concept: C9, kind: 'multiple', rows: r68q, line: "That's right! 24 and 48 are in both lists.", next: '121',
     notes: [['24', '6 × 4 = 24 = 8 × 3'], ['48', '6 × 8 = 48 = 8 × 6']], notesY: 250 }));
-  add(Ls.selectSuccess({ id: '121', src: 121, group: G9, concept: C9, rows: r68q, preGreen: true, collect: { head: 'Common multiples of 6 and 8', cue: 'common', ellipsis: true }, line: 'These are common multiples of 6 and 8.', next: '122' }));
-  add(Ls.selectSuccess({ id: '122', src: 122, group: G9, concept: C9, rows: r68q, preGreen: true, collect: { head: 'Common multiples of 6 and 8', cue: 'start', ellipsis: true },
+  add(Ls.selectSuccess({ id: '121', src: 121, group: G9, concept: C9, kind: 'multiple', rows: r68q, preGreen: true, collect: { head: 'Common multiples of 6 and 8', cue: 'common', ellipsis: true }, line: 'These are common multiples of 6 and 8.', next: '122' }));
+  add(Ls.selectSuccess({ id: '122', src: 122, group: G9, concept: C9, kind: 'multiple', rows: r68q, preGreen: true, collect: { head: 'Common multiples of 6 and 8', cue: 'start', ellipsis: true },
     line: 'We can keep going: 72, 96, … Common multiples never end.', next: '123', notesY: 352,
     notes: [['72', '72 = 6 × 12 = 8 × 9'], ['96', '96 = 6 × 16 = 8 × 12']],
     extraCues: ctx => {
@@ -224,14 +224,14 @@
         const ell = C.cells.querySelector('.ellipsis'); const fl = ICM.fx.flip(ell);
         // same size as the other common multiples (review, screen 122): 72 and 96 are real common multiples, not extras
         const size = (C.cubes[0].className.match(/ice--(xs|sm|md|lg)/) || [])[1] || 'sm';
-        const c = ICM.cube(v, { size, flat: true, state: 'right' }); C.cells.insertBefore(c, ell); fl.play({ duration: 320 }); motion.enter(c, 0, 360); ICM.sfx.pop();
+        const c = ICM.cube(v, { size, flat: true, state: 'lilac' }); C.cells.insertBefore(c, ell); fl.play({ duration: 320 }); motion.enter(c, 0, 360); ICM.sfx.pop();
       };
       return [{ on: '72', run: addVal(72) }, { on: '96', run: addVal(96) }, { on: 'never', run: () => motion.pulse(C.cells.querySelector('.ellipsis')) }];
     } }));
   const r34 = [{ head: 'Positive multiples of 3', values: M.multiples(3, 8) }, { head: 'Positive multiples of 4', values: M.multiples(4, 8) }];
   add(Ls.selectQuestion({ id: '123', src: 123, group: G9, concept: C9, rows: r34, line: 'Here are multiples of 3 and 4. Tap the common multiples.', kind: 'multiple', fail: '124', success: '125' }));
   add(Ls.selectFail({ id: '124', src: 124, group: G9, concept: C9, origin: '123', rows: r34, nums: [3, 4], kind: 'multiple', sample: { extra: [9], picked: [9, 12] } }));
-  add(Ls.selectSuccess({ id: '125', src: 125, group: G9, concept: C9, rows: r34, collect: { head: 'Common multiples of 3 and 4', cue: 'common', ellipsis: true },
+  add(Ls.selectSuccess({ id: '125', src: 125, group: G9, concept: C9, kind: 'multiple', rows: r34, collect: { head: 'Common multiples of 3 and 4', cue: 'common', ellipsis: true },
     line: "That's right! 12 and 24 are common multiples of 3 and 4.", notes: [['end', 'These are the matches shown here. There are more, like 36.']], notesY: 352, next: '126' }));
   // 126: the multiples recap, the same card pattern (per debrief this middle recap stays)
   add(Ls.recapCards({ id: '126', src: 126, group: 'recapM', concept: C9, line: "Let's recap what we've learned about multiples.", next: '127', milestone: 'm9',

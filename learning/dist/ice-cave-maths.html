@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<!-- built 2026-12-27T20:13:45.139Z by tools/build.mjs from 28 source files; edit the sources, not this file -->
+<!-- built 2026-12-28T05:50:34.316Z by tools/build.mjs from 28 source files; edit the sources, not this file -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ice Cave Maths • Factors and Multiples</title>
@@ -487,6 +487,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .unit.is-rem { background: linear-gradient(145deg, #fff5f0, #ffb59c 60%, #e0704f); box-shadow: inset 1px 1px 2px #fff, 0 2px 0 #b2462a; }
 .ugroup.is-left { border-color: var(--error) !important; border-style: dashed; background: #ff987b1a !important; }
 .drow.is-slot { pointer-events: none; background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
+.drow.is-next { color: #e8fcff6b; text-shadow: none; }
 .drow.is-link { box-shadow: inset 0 0 0 2px #9ff2c9aa; background: #56e6a414; }
 
 /* ---------- unit grids (arrays, groups, remainders) ---------- */
@@ -523,7 +524,6 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .sumcard__note { margin-top: calc(var(--u)*14); font-weight: 800; font-size: max(15px, calc(var(--u)*28)); line-height: 1.25; }
 .drow { transition: opacity .35s, background-color .35s, box-shadow .35s; }
 .collect-slot { position: absolute; pointer-events: none; height: calc(var(--u)*80); border-radius: calc(var(--u)*20); background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
-.prow-slot { position: absolute; pointer-events: none; height: calc(var(--u)*66); border-radius: calc(var(--u)*14); background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
 .ugroup.is-slot { border: 2px dashed #bff8ff40; background: transparent; }
 .ugroup.is-slot .unit { visibility: hidden; }
 .ugroup.is-left { border-color: var(--warm); border-style: dashed; background: #ffda691a; }
@@ -1322,9 +1322,10 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
       return anim(el, [{ transform: 'none' }, { transform: 'translateY(3px) scale(.965)', offset: .375 }, { transform: 'none' }], { duration: 240, easing: 'ease-out' });
     },
     /** Correct: mint sweep across, edges become emerald, one soft glint */
-    correct(el, delay) {
+    // state: the colour it settles in, 'right' (green: factor or correct) unless a multiple is being confirmed ('lilac')
+    correct(el, delay, state) {
       if (!el) return null;
-      setState(el, 'right');
+      setState(el, state || 'right');
       const sw = el.querySelector('.ice__sweep');
       if (sw) anim(sw, [{ opacity: 0, transform: 'translateX(-110%)' }, { opacity: 1, offset: .3 }, { opacity: 0, transform: 'translateX(110%)' }], { duration: 480, delay: delay || 0, easing: 'ease-in-out' });
       return anim(el, [{ transform: 'none' }, { transform: 'scale(1.045)', offset: .45 }, { transform: 'none' }], { duration: 460, delay: delay || 0 });
@@ -2537,7 +2538,11 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
       if (r.reveal === 'rem' || r.reveal === 'nf') { if (r.reveal === 'rem') qEl.style.visibility = 'hidden'; }
       return { r, left, right, qEl, pairEl, partner, pendEl, nfEl };
     });
-    for (let k = rows.length; k < total; k++) t.append(h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }), h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }));
+    // the divisions still to check wait faintly in their rows (review Mockups 3 and 4), so the panel shows the plan, not blanks
+    for (let k = rows.length; k < total; k++) {
+      const next = h('div', { class: 'drow is-slot is-next', 'aria-hidden': 'true' }, h('span', { class: 't-n', text: String(n) }), ' ÷ ', h('span', { class: 't-n', text: String(k + 1) }));
+      t.append(next, h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }));
+    }
     ctx.root.append(t);
     d.table = t;
     return t;
@@ -2730,7 +2735,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
         // one colour for factor lists everywhere (review rule 4): green; a square's twin factor keeps a gold highlight
         listSlab(ctx);
         d.row = numRow({ head: `Factors of ${n}`, values: fs, count: `${fs.length} factors`, state: v => (o.accent === v ? 'warm' : 'right') });
-        place(d.row.el, 0, 481, 1186); ctx.root.append(d.row.el); d.fs = fs;
+        place(d.row.el, 0, 481, 1158); ctx.root.append(d.row.el); d.fs = fs; // the count keeps clear of the strip's edge
         d.row.count.style.visibility = o.phase === 'factors' && ctx.instant ? '' : 'hidden';
         if (o.row === 'tray') {
           d.row.cubes.forEach(c => (c.style.visibility = 'hidden'));
@@ -3087,16 +3092,19 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
       }
     };
   }
-  /** second wrong try: every shared number lights green in both rows and the matching lines join them */
+  /* colour meanings (review rule 4): a common factor is confirmed in green, a common multiple in purple, with its matching lines */
+  const role = kind => (kind === 'multiple' ? { state: 'lilac', line: '#c9b5ff' } : { state: 'right', line: '#56E6A4' });
+
+  /** second wrong try: every shared number lights up in its role colour in both rows and the matching lines join them */
   function showCommon(ctx, o) {
-    const d = ctx.data, [A, B] = d.rows, common = M.shared(o.rows[0].values, o.rows[1].values);
+    const d = ctx.data, [A, B] = d.rows, common = M.shared(o.rows[0].values, o.rows[1].values), r = role(o.kind);
     const list = common.length > 1 ? common.slice(0, -1).join(', ') + ' and ' + common[common.length - 1] : String(common[0]);
     const line = o.kind === 'factor' ? `The common factors of ${o.nums[0]} and ${o.nums[1]} are ${list}.` : `The common multiples shown here are ${list}.`;
     ctx.say(line, [{ on: String(common[0]), run: () => {
       ICM.anim(d.proof, [{ opacity: 1 }, { opacity: .35 }], { duration: 300, fill: 'forwards' });
-      common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90); motion.correct(cubeOf(B, v), i * 90 + 45); });
+      common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90, r.state); motion.correct(cubeOf(B, v), i * 90 + 45, r.state); });
       ICM.sfx.bell(); ctx.bird('hop');
-      return ICM.scene.after(common.length * 90 + 300).then(alive => alive && connect(ctx, A, B, common));
+      return ICM.scene.after(common.length * 90 + 300).then(alive => alive && connect(ctx, A, B, common, { color: r.line }));
     } }]).then(() => { d.revealed = true; ctx.refresh(); });
   }
 
@@ -3105,12 +3113,12 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
     return {
       id: o.id, src: o.src, kind: 'confirm', view: 'lists', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
-        const common = M.shared(o.rows[0].values, o.rows[1].values);
-        ctx.data.common = common;
+        const common = M.shared(o.rows[0].values, o.rows[1].values), rl = role(o.kind);
+        ctx.data.common = common; ctx.data.role = rl;
         const rows = o.rows.concat(o.collect ? [{ head: o.collect.head, values: common, ellipsis: o.collect.ellipsis }] : []);
         // notes (the proof equations, "There are more, like 36") sit inside the panel under the rows (review, screens 122, 125)
         const NOTE_H = 50, nNotes = (o.notes || []).length;
-        ctx.data.rows = rowsBlock(ctx, rows.map((r, i) => Object.assign({}, r, { state: x => i < 2 && common.includes(x) ? (o.preGreen ? 'right' : 'selected') : i === 2 ? 'right' : 'idle' })),
+        ctx.data.rows = rowsBlock(ctx, rows.map((r, i) => Object.assign({}, r, { state: x => i < 2 && common.includes(x) ? (o.preGreen ? rl.state : 'selected') : i === 2 ? rl.state : 'idle' })),
           Object.assign({ extraH: nNotes ? nNotes * NOTE_H + 12 : 0 }, o.layout));
         if (o.collect) ctx.data.rows[2].cubes.forEach(c => c.classList.add('is-pending'));
         if (o.collect && o.collect.ellipsis) ctx.data.rows[2].cells.querySelector('.ellipsis').style.visibility = 'hidden';
@@ -3120,9 +3128,9 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
         const d = ctx.data, [A, B] = d.rows;
         const cues = [];
         if (!o.preGreen) cues.push({ on: 'start', run: () => {
-          d.common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90); motion.correct(cubeOf(B, v), i * 90 + 45); });
+          d.common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90, d.role.state); motion.correct(cubeOf(B, v), i * 90 + 45, d.role.state); });
           ICM.sfx.bell(); ctx.bird('hop');
-          return ICM.scene.after(d.common.length * 90 + 420).then(alive => alive && connect(ctx, A, B, d.common));
+          return ICM.scene.after(d.common.length * 90 + 420).then(alive => alive && connect(ctx, A, B, d.common, { color: d.role.line }));
         } });
         if (o.collect) cues.push({ on: o.collect.cue || 'end', run: () => {
           const C = d.rows[2];
@@ -3276,17 +3284,33 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
   /* ---------- geometry (work units) ---------- */
   const ROWH = 76, ROW_Y = k => 12 + (k - 1) * ROWH;
   const TOTAL = base => (base === 8 ? 4 : 5);
-  const LIST_Y = base => ROW_Y(TOTAL(base) + 1) + 10;          // under the rows and a divider
-  const PANEL_H = base => LIST_Y(base) + 158;                   // room for the list and the +6 hops under it
+  const LIST_Y = base => ROW_Y(TOTAL(base) + 1) + 10;          // under the finished rows and a divider
   const TILE_X = 352;                                           // equal groups start here, beside the equation
   const SIDE = { x: 918, w: 250 };                              // the side column: number line, statements, the 6
   const sideCx = SIDE.x + SIDE.w / 2;
+  const PANEL_TOP = -6;
 
-  function panel(ctx, base) {
-    const sl = slab(ctx.root, 0, -6, 1190, PANEL_H(base));
-    const dv = h('div', { class: 'pdivider', 'aria-hidden': 'true' }); place(dv, 24, LIST_Y(base) - 14, 1142); ctx.root.append(dv);
+  /**
+   * The panel hugs what is on it (review rule 2, screens 90–99 and 107–115): the rows shown so far, the side column's
+   * number line or note when there is one (o.side: the lowest point it reaches), and the list once it forms (o.list).
+   * It grows smoothly from the previous screen of the same run, so each new row arrives in a panel that makes room.
+   */
+  function panel(ctx, base, n, o) {
+    o = o || {};
+    const rowsBottom = ROW_Y(n) + 70 + 18;
+    // with the list: room under it for the "+ 6" hops that 105 draws there (the list of 8 has no hops)
+    const bottom = o.list ? LIST_Y(base) + (base === 6 ? 158 : 112) : Math.max(rowsBottom, o.side || 0);
+    const hh = bottom - PANEL_TOP;
+    const sl = slab(ctx.root, 0, PANEL_TOP, 1190, hh);
+    const prev = ctx.fromId && ICM.pages[ctx.fromId];
+    if (!ctx.instant && prev && prev !== ctx.page && prev.view === 'products' && prev.slabH && Math.abs(prev.slabH - hh) > 2)
+      ICM.anim(sl, [{ height: `calc(var(--u)*${prev.slabH})` }, { height: `calc(var(--u)*${hh})` }], { duration: 480, easing: 'cubic-bezier(.3,0,.2,1)' });
+    ctx.page.slabH = hh;
+    if (o.list) { const dv = h('div', { class: 'pdivider', 'aria-hidden': 'true' }); place(dv, 24, LIST_Y(base) - 14, 1142); ctx.root.append(dv); }
     return sl;
   }
+  // the side column's lowest point for a number line level with row k (with its sum or a two-line note under it)
+  const hopBottom = k => Math.max(96, ROW_Y(k) + 46) + 140;
 
   /* k equal groups of `base` tiles, beside row k */
   function tiles(base, k, o) {
@@ -3305,10 +3329,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
   /* product rows; returns row objects { el, lhs, b, res, k, tiles, hl } */
   function productRows(ctx, base, upto, o) {
     o = o || {};
-    const total = TOTAL(base);
-    panel(ctx, base);
-    // the rows still to come wait as faint dashed bars, so the panel never resizes
-    for (let k = upto + 1; k <= total; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 24, ROW_Y(k) + 3, 872); ctx.root.append(g); }
+    panel(ctx, base, upto, { list: o.list, side: o.side });
     const rows = [];
     for (let k = 1; k <= upto; k++) {
       const newest = k === upto && o.highlight !== false;
@@ -3336,8 +3357,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
     return rows;
   }
 
-  /* the multiples list inside the panel (a dashed tray until 100 / 116 fills it) */
-  function listTray(ctx, base) { const t = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); place(t, 286, LIST_Y(base) + 30, 640); ctx.root.append(t); return t; }
+  /* the multiples list inside the panel, under the finished rows (100 / 116 collect it; the panel grows to hold it) */
   function listRow(ctx, base, values, o) {
     o = o || {};
     const r = numRow({ head: `Positive multiples of ${base}`, values, ellipsis: o.ellipsis !== false, state: () => 'lilac' });
@@ -3389,13 +3409,13 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
       id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
         const d = ctx.data;
-        d.rows = productRows(ctx, o.base, o.upto, { ask: isQ, highlight: o.phase !== 'products' });
+        const hasHop = !!(o.hop && o.upto > 1);
+        d.rows = productRows(ctx, o.base, o.upto, { ask: isQ, highlight: o.phase !== 'products', side: hasHop ? hopBottom(o.upto) : (o.note ? 140 : 0) });
         d.last = d.rows[d.rows.length - 1];
         if (o.phase === 'show') { d.last.res.style.visibility = 'hidden'; if (!ctx.instant) d.last.tiles.groups.forEach(g => (g.style.visibility = 'hidden')); }
         if (o.phase === 'confirm') { if (!ctx.instant) d.last.res.style.visibility = 'hidden'; }
         if (isQ) { d.last.res.style.visibility = ctx.instant ? '' : 'hidden'; d.focus = d.last.res; }
-        if (o.hop && o.upto > 1) d.hopP = hopPanel(ctx, o.base * (o.upto - 1), o.base, o.upto, false);
-        listTray(ctx, o.base);
+        if (hasHop) d.hopP = hopPanel(ctx, o.base * (o.upto - 1), o.base, o.upto, false);
         if (o.note) {
           // the storyboard note replaces the hop's own sum (no repeat): "16 + 8 = 24" over "and 8 × 3 = 24"
           if (d.hopP) d.hopP.sum.classList.add('is-gone');
@@ -3440,10 +3460,9 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
         const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0];
         const att = store.s.lastAttempt[origin] || o.sample;
         Object.assign(ctx.data, { origin, att, reveal: store.wrongCount(origin) >= 2 });
-        ctx.data.rows = productRows(ctx, att.base, att.k, { attempt: att.choice });
+        ctx.data.rows = productRows(ctx, att.base, att.k, { attempt: att.choice, side: att.k > 1 ? hopBottom(att.k) : 0 });
         ctx.data.wrong = ctx.data.rows[ctx.data.rows.length - 1].res;
         if (att.k > 1) ctx.data.hopP = hopPanel(ctx, att.base * (att.k - 1), att.base, att.k, true);
-        listTray(ctx, att.base);
       },
       cues(ctx) {
         const d = ctx.data, a = d.att;
@@ -3486,22 +3505,20 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
       build(ctx) {
         const d = ctx.data, base = 6;
         if (o.phase === 'recall') {
-          panel(ctx, base);
+          panel(ctx, base, 2);
           d.rows = [[1, 6], [2, 3]].map(([a, b], i) => {
             const el = h('div', { class: 'eqtext prow', role: 'group', 'aria-label': `${a} times ${b} equals 6` });
             const res = ICM.cube(6, { size: 'xs', flat: true, state: 'warm' }); res.style.setProperty('--s', 'calc(var(--u)*68)');
             el.append(h('span', { text: `${a} × ${b} =` }), res); place(el, 40, ROW_Y(i + 1), 300); ctx.root.append(el);
             return { el, res };
           });
-          for (let k = 3; k <= 5; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 24, ROW_Y(k) + 3, 872); ctx.root.append(g); }
         } else {
-          d.rows = productRows(ctx, base, 2, { highlight: false, tilesFor: () => 0 });
+          d.rows = productRows(ctx, base, 2, { highlight: false, tilesFor: () => 0, side: 200 });
           d.rows.forEach(r => (r.res.style.visibility = 'hidden'));
           d.six = ICM.cube(6, { size: 'md', state: 'warm' }); centreAt(d.six, sideCx, 120, 140); ctx.root.append(d.six);
           if (!ctx.instant) d.rows.forEach(r => (r.el.style.visibility = 'hidden'));
           else d.rows[1].el.style.opacity = '.35';
         }
-        listTray(ctx, base);
       },
       cues(ctx) {
         const d = ctx.data;
@@ -3527,7 +3544,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
       build(ctx) {
         const d = ctx.data, base = o.base, full = TOTAL(base);
         const count = o.count || full;
-        d.rows = productRows(ctx, base, full, { highlight: false });
+        d.rows = productRows(ctx, base, full, { highlight: false, list: true });
         if (!collecting) d.rows.forEach(r => r.tiles.wrap.classList.add('is-back'));
         const values = M.multiples(base, o.phase === 'extend' ? count + 2 : count);
         d.mrow = listRow(ctx, base, values, { ellipsis: o.phase !== 'collect4' });
@@ -3609,6 +3626,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
   const { h, place, centreAt, slab, eq, local, svgLayer, svgPath, bracketPath } = V;
   const store = ICM.store, motion = ICM.motion, fx = ICM.fx;
   const EQ_Y = 190;
+  const SLAB_FULL = 520, SLAB_DONE = 330; // 132's panel: with the label tray, and hugging the diagram once both labels are placed
 
   /** live diagram: a × b = p with an optional factors bracket and a multiple stem */
   function diagram(ctx, a, b, p, o) {
@@ -3616,6 +3634,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
     const d = {};
     // the panel hugs the diagram (review rule 2); it stretches between screens when notes or the label tray join it
     const sl = slab(ctx.root, 100, -6, 990, o.slabH || 446); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1';
+    d.slab = sl;
     d.row = eq([a, '×', b, '=', p], { size: 'lg', label: `${a} times ${b} equals ${p}` });
     d.row.cubes[0].dataset.state = 'idle'; d.row.cubes[1].dataset.state = 'idle'; d.row.cubes[2].dataset.state = 'lilac';
     centreAt(d.row.el, 595, EQ_Y); ctx.root.append(d.row.el);
@@ -3696,7 +3715,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
       id: o.id, src: o.src, kind: 'question', view: 'roles', group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
         const d = ctx.data;
-        Object.assign(d, diagram(ctx, a, b, p, { showF: true, showM: true, targets: true, slabH: 520 }));
+        Object.assign(d, diagram(ctx, a, b, p, { showF: true, showM: true, targets: true, slabH: SLAB_FULL }));
         const { A, B, P } = d.geo;
         const by = A.y - 26;
         // larger drop zones (review, screen 132): a drag lands on the first attempt
@@ -3718,6 +3737,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
         if (store.s.completedChecks[o.id]) d.place = { f: 'factors', m: 'multiple' };
         d.done = !!store.s.completedChecks[o.id];
         render(ctx);
+        if (d.done) hug(ctx, false);
         wire(ctx);
         d.focus = d.labels.multiple;
       },
@@ -3762,6 +3782,13 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
       const el = d.labels[k]; const fl = fx.flip(el);
       render(ctx); fl.play({ duration: 320 });
       ICM.sfx.click();
+    }
+    /* once both labels sit on the diagram the label tray is empty: it folds away and the panel hugs the diagram (rule 2) */
+    function hug(ctx, animate) {
+      const d = ctx.data;
+      d.tray.style.display = 'none';
+      d.slab.style.height = `calc(var(--u)*${SLAB_DONE})`;
+      if (animate) ICM.anim(d.slab, [{ height: `calc(var(--u)*${SLAB_FULL})` }, { height: `calc(var(--u)*${SLAB_DONE})` }], { duration: 520, delay: 160, easing: 'cubic-bezier(.3,0,.2,1)' });
     }
     function clearSel(ctx) { ctx.data.sel = null; Object.values(ctx.data.labels).forEach(l => l.setAttribute('aria-pressed', 'false')); Object.values(ctx.data.drops).forEach(x => x.classList.remove('is-hot')); }
 
@@ -3841,6 +3868,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
         store.complete(o.id); d.done = true; render(ctx);
         d.labels.factors.classList.add('is-placed-ok'); d.labels.multiple.classList.add('is-placed-ok');
         d.colour(); // the brackets take their colours only now
+        hug(ctx, true);
         motion.correct(d.row.cubes[0]); motion.correct(d.row.cubes[1], 120); motion.pulse(d.row.cubes[2], 240);
         ICM.sfx.bell(); ctx.bird('hop');
         ctx.say(`That's right! ${a} and ${b} are factors of ${p}. ${p} is a multiple of ${a} and ${b}.`);
@@ -3852,7 +3880,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
         d.place = { f: 'factors', m: 'multiple' }; store.complete(o.id); d.done = true; render(ctx);
         fl.forEach(f => f.play({ duration: 520 }));
         d.labels.factors.classList.add('is-placed-ok'); d.labels.multiple.classList.add('is-placed-ok');
-        d.colour();
+        d.colour(); hug(ctx, true);
         ctx.say(`${a} and ${b} are multiplied, so they are factors. ${p} is the product, so it is a multiple.`, [
           { on: 'factors', run: () => { motion.correct(d.row.cubes[0]); motion.correct(d.row.cubes[1], 120); motion.pulse(d.labels.factors); } },
           { on: 'multiple', run: () => { motion.pulse(d.row.cubes[2]); motion.pulse(d.labels.multiple); ctx.bird('hop'); } }]);
@@ -4345,10 +4373,10 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
   const r68q = r68.map(r => ({ head: r.head, values: r.values }));
   add(Ls.selectQuestion({ id: '118', src: 118, group: G9, concept: C9, rows: r68q, line: 'Some numbers are in both lists. Tap them.', kind: 'multiple', fail: '119', success: '120' }));
   add(Ls.selectFail({ id: '119', src: 119, group: G9, concept: C9, origin: '118', rows: r68q, nums: [6, 8], kind: 'multiple', sample: { extra: [30], picked: [24, 30] } }));
-  add(Ls.selectSuccess({ id: '120', src: 120, group: G9, concept: C9, rows: r68q, line: "That's right! 24 and 48 are in both lists.", next: '121',
+  add(Ls.selectSuccess({ id: '120', src: 120, group: G9, concept: C9, kind: 'multiple', rows: r68q, line: "That's right! 24 and 48 are in both lists.", next: '121',
     notes: [['24', '6 × 4 = 24 = 8 × 3'], ['48', '6 × 8 = 48 = 8 × 6']], notesY: 250 }));
-  add(Ls.selectSuccess({ id: '121', src: 121, group: G9, concept: C9, rows: r68q, preGreen: true, collect: { head: 'Common multiples of 6 and 8', cue: 'common', ellipsis: true }, line: 'These are common multiples of 6 and 8.', next: '122' }));
-  add(Ls.selectSuccess({ id: '122', src: 122, group: G9, concept: C9, rows: r68q, preGreen: true, collect: { head: 'Common multiples of 6 and 8', cue: 'start', ellipsis: true },
+  add(Ls.selectSuccess({ id: '121', src: 121, group: G9, concept: C9, kind: 'multiple', rows: r68q, preGreen: true, collect: { head: 'Common multiples of 6 and 8', cue: 'common', ellipsis: true }, line: 'These are common multiples of 6 and 8.', next: '122' }));
+  add(Ls.selectSuccess({ id: '122', src: 122, group: G9, concept: C9, kind: 'multiple', rows: r68q, preGreen: true, collect: { head: 'Common multiples of 6 and 8', cue: 'start', ellipsis: true },
     line: 'We can keep going: 72, 96, … Common multiples never end.', next: '123', notesY: 352,
     notes: [['72', '72 = 6 × 12 = 8 × 9'], ['96', '96 = 6 × 16 = 8 × 12']],
     extraCues: ctx => {
@@ -4357,14 +4385,14 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
         const ell = C.cells.querySelector('.ellipsis'); const fl = ICM.fx.flip(ell);
         // same size as the other common multiples (review, screen 122): 72 and 96 are real common multiples, not extras
         const size = (C.cubes[0].className.match(/ice--(xs|sm|md|lg)/) || [])[1] || 'sm';
-        const c = ICM.cube(v, { size, flat: true, state: 'right' }); C.cells.insertBefore(c, ell); fl.play({ duration: 320 }); motion.enter(c, 0, 360); ICM.sfx.pop();
+        const c = ICM.cube(v, { size, flat: true, state: 'lilac' }); C.cells.insertBefore(c, ell); fl.play({ duration: 320 }); motion.enter(c, 0, 360); ICM.sfx.pop();
       };
       return [{ on: '72', run: addVal(72) }, { on: '96', run: addVal(96) }, { on: 'never', run: () => motion.pulse(C.cells.querySelector('.ellipsis')) }];
     } }));
   const r34 = [{ head: 'Positive multiples of 3', values: M.multiples(3, 8) }, { head: 'Positive multiples of 4', values: M.multiples(4, 8) }];
   add(Ls.selectQuestion({ id: '123', src: 123, group: G9, concept: C9, rows: r34, line: 'Here are multiples of 3 and 4. Tap the common multiples.', kind: 'multiple', fail: '124', success: '125' }));
   add(Ls.selectFail({ id: '124', src: 124, group: G9, concept: C9, origin: '123', rows: r34, nums: [3, 4], kind: 'multiple', sample: { extra: [9], picked: [9, 12] } }));
-  add(Ls.selectSuccess({ id: '125', src: 125, group: G9, concept: C9, rows: r34, collect: { head: 'Common multiples of 3 and 4', cue: 'common', ellipsis: true },
+  add(Ls.selectSuccess({ id: '125', src: 125, group: G9, concept: C9, kind: 'multiple', rows: r34, collect: { head: 'Common multiples of 3 and 4', cue: 'common', ellipsis: true },
     line: "That's right! 12 and 24 are common multiples of 3 and 4.", notes: [['end', 'These are the matches shown here. There are more, like 36.']], notesY: 352, next: '126' }));
   // 126: the multiples recap, the same card pattern (per debrief this middle recap stays)
   add(Ls.recapCards({ id: '126', src: 126, group: 'recapM', concept: C9, line: "Let's recap what we've learned about multiples.", next: '127', milestone: 'm9',
@@ -4766,7 +4794,7 @@ ICM.assets = {"background":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAABBwAAA
 
 </script>
 <script data-src="content/frames.js">
-/* Ice Cave Maths • generated by tools/frames.mjs (2026-12-27): painted content bounds per concept group,
+/* Ice Cave Maths • generated by tools/frames.mjs (2026-12-28): painted content bounds per concept group,
    in work units [x, y, w, h], measured over every state and feedback fixture. The engine scales and centres each group
    once from these, so screens in a group never move relative to each other. Regenerate after changing a view's layout. */
 window.ICM = window.ICM || {};
@@ -4781,7 +4809,7 @@ window.ICM.frames = {
   "mlists": [0, 0, 1190, 558],
   "p24": [146, 0, 898, 470],
   "prod6": [0, 0, 1190, 558],
-  "prod8": [0, 0, 1190, 492],
+  "prod8": [0, 0, 1190, 452],
   "recapF": [3, 0, 1184, 506],
   "recapM": [3, 0, 1184, 506],
   "roles": [86, 0, 1018, 558],

@@ -5,6 +5,7 @@
   const { h, place, centreAt, slab, eq, local, svgLayer, svgPath, bracketPath } = V;
   const store = ICM.store, motion = ICM.motion, fx = ICM.fx;
   const EQ_Y = 190;
+  const SLAB_FULL = 520, SLAB_DONE = 330; // 132's panel: with the label tray, and hugging the diagram once both labels are placed
 
   /** live diagram: a × b = p with an optional factors bracket and a multiple stem */
   function diagram(ctx, a, b, p, o) {
@@ -12,6 +13,7 @@
     const d = {};
     // the panel hugs the diagram (review rule 2); it stretches between screens when notes or the label tray join it
     const sl = slab(ctx.root, 100, -6, 990, o.slabH || 446); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1';
+    d.slab = sl;
     d.row = eq([a, '×', b, '=', p], { size: 'lg', label: `${a} times ${b} equals ${p}` });
     d.row.cubes[0].dataset.state = 'idle'; d.row.cubes[1].dataset.state = 'idle'; d.row.cubes[2].dataset.state = 'lilac';
     centreAt(d.row.el, 595, EQ_Y); ctx.root.append(d.row.el);
@@ -92,7 +94,7 @@
       id: o.id, src: o.src, kind: 'question', view: 'roles', group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
         const d = ctx.data;
-        Object.assign(d, diagram(ctx, a, b, p, { showF: true, showM: true, targets: true, slabH: 520 }));
+        Object.assign(d, diagram(ctx, a, b, p, { showF: true, showM: true, targets: true, slabH: SLAB_FULL }));
         const { A, B, P } = d.geo;
         const by = A.y - 26;
         // larger drop zones (review, screen 132): a drag lands on the first attempt
@@ -114,6 +116,7 @@
         if (store.s.completedChecks[o.id]) d.place = { f: 'factors', m: 'multiple' };
         d.done = !!store.s.completedChecks[o.id];
         render(ctx);
+        if (d.done) hug(ctx, false);
         wire(ctx);
         d.focus = d.labels.multiple;
       },
@@ -158,6 +161,13 @@
       const el = d.labels[k]; const fl = fx.flip(el);
       render(ctx); fl.play({ duration: 320 });
       ICM.sfx.click();
+    }
+    /* once both labels sit on the diagram the label tray is empty: it folds away and the panel hugs the diagram (rule 2) */
+    function hug(ctx, animate) {
+      const d = ctx.data;
+      d.tray.style.display = 'none';
+      d.slab.style.height = `calc(var(--u)*${SLAB_DONE})`;
+      if (animate) ICM.anim(d.slab, [{ height: `calc(var(--u)*${SLAB_FULL})` }, { height: `calc(var(--u)*${SLAB_DONE})` }], { duration: 520, delay: 160, easing: 'cubic-bezier(.3,0,.2,1)' });
     }
     function clearSel(ctx) { ctx.data.sel = null; Object.values(ctx.data.labels).forEach(l => l.setAttribute('aria-pressed', 'false')); Object.values(ctx.data.drops).forEach(x => x.classList.remove('is-hot')); }
 
@@ -237,6 +247,7 @@
         store.complete(o.id); d.done = true; render(ctx);
         d.labels.factors.classList.add('is-placed-ok'); d.labels.multiple.classList.add('is-placed-ok');
         d.colour(); // the brackets take their colours only now
+        hug(ctx, true);
         motion.correct(d.row.cubes[0]); motion.correct(d.row.cubes[1], 120); motion.pulse(d.row.cubes[2], 240);
         ICM.sfx.bell(); ctx.bird('hop');
         ctx.say(`That's right! ${a} and ${b} are factors of ${p}. ${p} is a multiple of ${a} and ${b}.`);
@@ -248,7 +259,7 @@
         d.place = { f: 'factors', m: 'multiple' }; store.complete(o.id); d.done = true; render(ctx);
         fl.forEach(f => f.play({ duration: 520 }));
         d.labels.factors.classList.add('is-placed-ok'); d.labels.multiple.classList.add('is-placed-ok');
-        d.colour();
+        d.colour(); hug(ctx, true);
         ctx.say(`${a} and ${b} are multiplied, so they are factors. ${p} is the product, so it is a multiple.`, [
           { on: 'factors', run: () => { motion.correct(d.row.cubes[0]); motion.correct(d.row.cubes[1], 120); motion.pulse(d.labels.factors); } },
           { on: 'multiple', run: () => { motion.pulse(d.row.cubes[2]); motion.pulse(d.labels.multiple); ctx.bird('hop'); } }]);

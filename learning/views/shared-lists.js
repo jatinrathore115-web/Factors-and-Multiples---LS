@@ -258,16 +258,19 @@
       }
     };
   }
-  /** second wrong try: every shared number lights green in both rows and the matching lines join them */
+  /* colour meanings (review rule 4): a common factor is confirmed in green, a common multiple in purple, with its matching lines */
+  const role = kind => (kind === 'multiple' ? { state: 'lilac', line: '#c9b5ff' } : { state: 'right', line: '#56E6A4' });
+
+  /** second wrong try: every shared number lights up in its role colour in both rows and the matching lines join them */
   function showCommon(ctx, o) {
-    const d = ctx.data, [A, B] = d.rows, common = M.shared(o.rows[0].values, o.rows[1].values);
+    const d = ctx.data, [A, B] = d.rows, common = M.shared(o.rows[0].values, o.rows[1].values), r = role(o.kind);
     const list = common.length > 1 ? common.slice(0, -1).join(', ') + ' and ' + common[common.length - 1] : String(common[0]);
     const line = o.kind === 'factor' ? `The common factors of ${o.nums[0]} and ${o.nums[1]} are ${list}.` : `The common multiples shown here are ${list}.`;
     ctx.say(line, [{ on: String(common[0]), run: () => {
       ICM.anim(d.proof, [{ opacity: 1 }, { opacity: .35 }], { duration: 300, fill: 'forwards' });
-      common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90); motion.correct(cubeOf(B, v), i * 90 + 45); });
+      common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90, r.state); motion.correct(cubeOf(B, v), i * 90 + 45, r.state); });
       ICM.sfx.bell(); ctx.bird('hop');
-      return ICM.scene.after(common.length * 90 + 300).then(alive => alive && connect(ctx, A, B, common));
+      return ICM.scene.after(common.length * 90 + 300).then(alive => alive && connect(ctx, A, B, common, { color: r.line }));
     } }]).then(() => { d.revealed = true; ctx.refresh(); });
   }
 
@@ -276,12 +279,12 @@
     return {
       id: o.id, src: o.src, kind: 'confirm', view: 'lists', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
-        const common = M.shared(o.rows[0].values, o.rows[1].values);
-        ctx.data.common = common;
+        const common = M.shared(o.rows[0].values, o.rows[1].values), rl = role(o.kind);
+        ctx.data.common = common; ctx.data.role = rl;
         const rows = o.rows.concat(o.collect ? [{ head: o.collect.head, values: common, ellipsis: o.collect.ellipsis }] : []);
         // notes (the proof equations, "There are more, like 36") sit inside the panel under the rows (review, screens 122, 125)
         const NOTE_H = 50, nNotes = (o.notes || []).length;
-        ctx.data.rows = rowsBlock(ctx, rows.map((r, i) => Object.assign({}, r, { state: x => i < 2 && common.includes(x) ? (o.preGreen ? 'right' : 'selected') : i === 2 ? 'right' : 'idle' })),
+        ctx.data.rows = rowsBlock(ctx, rows.map((r, i) => Object.assign({}, r, { state: x => i < 2 && common.includes(x) ? (o.preGreen ? rl.state : 'selected') : i === 2 ? rl.state : 'idle' })),
           Object.assign({ extraH: nNotes ? nNotes * NOTE_H + 12 : 0 }, o.layout));
         if (o.collect) ctx.data.rows[2].cubes.forEach(c => c.classList.add('is-pending'));
         if (o.collect && o.collect.ellipsis) ctx.data.rows[2].cells.querySelector('.ellipsis').style.visibility = 'hidden';
@@ -291,9 +294,9 @@
         const d = ctx.data, [A, B] = d.rows;
         const cues = [];
         if (!o.preGreen) cues.push({ on: 'start', run: () => {
-          d.common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90); motion.correct(cubeOf(B, v), i * 90 + 45); });
+          d.common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90, d.role.state); motion.correct(cubeOf(B, v), i * 90 + 45, d.role.state); });
           ICM.sfx.bell(); ctx.bird('hop');
-          return ICM.scene.after(d.common.length * 90 + 420).then(alive => alive && connect(ctx, A, B, d.common));
+          return ICM.scene.after(d.common.length * 90 + 420).then(alive => alive && connect(ctx, A, B, d.common, { color: d.role.line }));
         } });
         if (o.collect) cues.push({ on: o.collect.cue || 'end', run: () => {
           const C = d.rows[2];

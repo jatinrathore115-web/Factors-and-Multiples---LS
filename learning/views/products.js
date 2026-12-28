@@ -14,17 +14,33 @@
   /* ---------- geometry (work units) ---------- */
   const ROWH = 76, ROW_Y = k => 12 + (k - 1) * ROWH;
   const TOTAL = base => (base === 8 ? 4 : 5);
-  const LIST_Y = base => ROW_Y(TOTAL(base) + 1) + 10;          // under the rows and a divider
-  const PANEL_H = base => LIST_Y(base) + 158;                   // room for the list and the +6 hops under it
+  const LIST_Y = base => ROW_Y(TOTAL(base) + 1) + 10;          // under the finished rows and a divider
   const TILE_X = 352;                                           // equal groups start here, beside the equation
   const SIDE = { x: 918, w: 250 };                              // the side column: number line, statements, the 6
   const sideCx = SIDE.x + SIDE.w / 2;
+  const PANEL_TOP = -6;
 
-  function panel(ctx, base) {
-    const sl = slab(ctx.root, 0, -6, 1190, PANEL_H(base));
-    const dv = h('div', { class: 'pdivider', 'aria-hidden': 'true' }); place(dv, 24, LIST_Y(base) - 14, 1142); ctx.root.append(dv);
+  /**
+   * The panel hugs what is on it (review rule 2, screens 90–99 and 107–115): the rows shown so far, the side column's
+   * number line or note when there is one (o.side: the lowest point it reaches), and the list once it forms (o.list).
+   * It grows smoothly from the previous screen of the same run, so each new row arrives in a panel that makes room.
+   */
+  function panel(ctx, base, n, o) {
+    o = o || {};
+    const rowsBottom = ROW_Y(n) + 70 + 18;
+    // with the list: room under it for the "+ 6" hops that 105 draws there (the list of 8 has no hops)
+    const bottom = o.list ? LIST_Y(base) + (base === 6 ? 158 : 112) : Math.max(rowsBottom, o.side || 0);
+    const hh = bottom - PANEL_TOP;
+    const sl = slab(ctx.root, 0, PANEL_TOP, 1190, hh);
+    const prev = ctx.fromId && ICM.pages[ctx.fromId];
+    if (!ctx.instant && prev && prev !== ctx.page && prev.view === 'products' && prev.slabH && Math.abs(prev.slabH - hh) > 2)
+      ICM.anim(sl, [{ height: `calc(var(--u)*${prev.slabH})` }, { height: `calc(var(--u)*${hh})` }], { duration: 480, easing: 'cubic-bezier(.3,0,.2,1)' });
+    ctx.page.slabH = hh;
+    if (o.list) { const dv = h('div', { class: 'pdivider', 'aria-hidden': 'true' }); place(dv, 24, LIST_Y(base) - 14, 1142); ctx.root.append(dv); }
     return sl;
   }
+  // the side column's lowest point for a number line level with row k (with its sum or a two-line note under it)
+  const hopBottom = k => Math.max(96, ROW_Y(k) + 46) + 140;
 
   /* k equal groups of `base` tiles, beside row k */
   function tiles(base, k, o) {
@@ -43,10 +59,7 @@
   /* product rows; returns row objects { el, lhs, b, res, k, tiles, hl } */
   function productRows(ctx, base, upto, o) {
     o = o || {};
-    const total = TOTAL(base);
-    panel(ctx, base);
-    // the rows still to come wait as faint dashed bars, so the panel never resizes
-    for (let k = upto + 1; k <= total; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 24, ROW_Y(k) + 3, 872); ctx.root.append(g); }
+    panel(ctx, base, upto, { list: o.list, side: o.side });
     const rows = [];
     for (let k = 1; k <= upto; k++) {
       const newest = k === upto && o.highlight !== false;
@@ -74,8 +87,7 @@
     return rows;
   }
 
-  /* the multiples list inside the panel (a dashed tray until 100 / 116 fills it) */
-  function listTray(ctx, base) { const t = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); place(t, 286, LIST_Y(base) + 30, 640); ctx.root.append(t); return t; }
+  /* the multiples list inside the panel, under the finished rows (100 / 116 collect it; the panel grows to hold it) */
   function listRow(ctx, base, values, o) {
     o = o || {};
     const r = numRow({ head: `Positive multiples of ${base}`, values, ellipsis: o.ellipsis !== false, state: () => 'lilac' });
@@ -127,13 +139,13 @@
       id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
         const d = ctx.data;
-        d.rows = productRows(ctx, o.base, o.upto, { ask: isQ, highlight: o.phase !== 'products' });
+        const hasHop = !!(o.hop && o.upto > 1);
+        d.rows = productRows(ctx, o.base, o.upto, { ask: isQ, highlight: o.phase !== 'products', side: hasHop ? hopBottom(o.upto) : (o.note ? 140 : 0) });
         d.last = d.rows[d.rows.length - 1];
         if (o.phase === 'show') { d.last.res.style.visibility = 'hidden'; if (!ctx.instant) d.last.tiles.groups.forEach(g => (g.style.visibility = 'hidden')); }
         if (o.phase === 'confirm') { if (!ctx.instant) d.last.res.style.visibility = 'hidden'; }
         if (isQ) { d.last.res.style.visibility = ctx.instant ? '' : 'hidden'; d.focus = d.last.res; }
-        if (o.hop && o.upto > 1) d.hopP = hopPanel(ctx, o.base * (o.upto - 1), o.base, o.upto, false);
-        listTray(ctx, o.base);
+        if (hasHop) d.hopP = hopPanel(ctx, o.base * (o.upto - 1), o.base, o.upto, false);
         if (o.note) {
           // the storyboard note replaces the hop's own sum (no repeat): "16 + 8 = 24" over "and 8 × 3 = 24"
           if (d.hopP) d.hopP.sum.classList.add('is-gone');
@@ -178,10 +190,9 @@
         const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0];
         const att = store.s.lastAttempt[origin] || o.sample;
         Object.assign(ctx.data, { origin, att, reveal: store.wrongCount(origin) >= 2 });
-        ctx.data.rows = productRows(ctx, att.base, att.k, { attempt: att.choice });
+        ctx.data.rows = productRows(ctx, att.base, att.k, { attempt: att.choice, side: att.k > 1 ? hopBottom(att.k) : 0 });
         ctx.data.wrong = ctx.data.rows[ctx.data.rows.length - 1].res;
         if (att.k > 1) ctx.data.hopP = hopPanel(ctx, att.base * (att.k - 1), att.base, att.k, true);
-        listTray(ctx, att.base);
       },
       cues(ctx) {
         const d = ctx.data, a = d.att;
@@ -224,22 +235,20 @@
       build(ctx) {
         const d = ctx.data, base = 6;
         if (o.phase === 'recall') {
-          panel(ctx, base);
+          panel(ctx, base, 2);
           d.rows = [[1, 6], [2, 3]].map(([a, b], i) => {
             const el = h('div', { class: 'eqtext prow', role: 'group', 'aria-label': `${a} times ${b} equals 6` });
             const res = ICM.cube(6, { size: 'xs', flat: true, state: 'warm' }); res.style.setProperty('--s', 'calc(var(--u)*68)');
             el.append(h('span', { text: `${a} × ${b} =` }), res); place(el, 40, ROW_Y(i + 1), 300); ctx.root.append(el);
             return { el, res };
           });
-          for (let k = 3; k <= 5; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 24, ROW_Y(k) + 3, 872); ctx.root.append(g); }
         } else {
-          d.rows = productRows(ctx, base, 2, { highlight: false, tilesFor: () => 0 });
+          d.rows = productRows(ctx, base, 2, { highlight: false, tilesFor: () => 0, side: 200 });
           d.rows.forEach(r => (r.res.style.visibility = 'hidden'));
           d.six = ICM.cube(6, { size: 'md', state: 'warm' }); centreAt(d.six, sideCx, 120, 140); ctx.root.append(d.six);
           if (!ctx.instant) d.rows.forEach(r => (r.el.style.visibility = 'hidden'));
           else d.rows[1].el.style.opacity = '.35';
         }
-        listTray(ctx, base);
       },
       cues(ctx) {
         const d = ctx.data;
@@ -265,7 +274,7 @@
       build(ctx) {
         const d = ctx.data, base = o.base, full = TOTAL(base);
         const count = o.count || full;
-        d.rows = productRows(ctx, base, full, { highlight: false });
+        d.rows = productRows(ctx, base, full, { highlight: false, list: true });
         if (!collecting) d.rows.forEach(r => r.tiles.wrap.classList.add('is-back'));
         const values = M.multiples(base, o.phase === 'extend' ? count + 2 : count);
         d.mrow = listRow(ctx, base, values, { ellipsis: o.phase !== 'collect4' });
