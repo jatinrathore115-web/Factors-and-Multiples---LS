@@ -17,7 +17,8 @@
 
   /* ---------- 001 title ---------- */
   add(S.title({ id: '001', src: 1, path: 'main', concept: 'Title', first: '002',
-    line: '', heading: 'Factors and Multiples', /* no caption bubble and no subtitle on the title (product owner): the heading names the lesson */ cubes: [6, 12, 18] }));
+    line: '', heading: 'Factors and Multiples', /* no caption bubble and no subtitle on the title (product owner): the heading names the lesson */ cubes: [6, 12, 18],
+    art: 'title' /* the supplied thumbnail (ICM.assets.title) is the start screen; the round play button sits on it */ }));
   // no "Fractions practice" link on the title (product owner); fractions practice opens from the end screen (END)
 
   /* ---------- Making 6 and 15 (002–016) ---------- */

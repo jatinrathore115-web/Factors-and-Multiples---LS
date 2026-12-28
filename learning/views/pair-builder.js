@@ -300,7 +300,7 @@
   /* ---------------- 004 swap → 005 ---------------- */
   function swapPage(o) {
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'pair', group: o.group, concept: o.concept, path: 'main', line: o.line, skipOnBack: true,
+      id: o.id, src: o.src, kind: 'explain', view: 'pair', group: o.group, concept: o.concept, path: 'main', line: o.line, skipOnBack: true, frameOf: o.from,
       build(ctx) {
         const p = store.pairDiscoveredAt(o.target, o.from) || { a: 2, b: 3 };
         stageSlab(ctx);
@@ -393,10 +393,15 @@
         ctx.data.ps = ps;
         const n = ps.length, small = n > 2;
         // same grid as the pair panel: padding, then rows one gap apart, then the "2 pairs" count, then padding
-        const rowH = small ? 80 : EQ_MD_H, gap = small ? SP.sm : SP.md, top = PANEL.y + PAD;
+        const rowH = small ? 80 : EQ_MD_H, gap = small ? SP.sm : SP.md;
+        const height = k => { const s = k > 2, rows = k * (s ? 80 : EQ_MD_H) + (k - 1) * (s ? SP.sm : SP.md); return PAD + rows + (o.count ? SP.md + NOTE_H : 0) + PAD; };
+        // however many pairs the learner found, the panel is centred on the place the fullest summary takes,
+        // so this screen sits centred in the stage like every other (one frame serves every count)
+        const y0 = PANEL.y + Math.round((height(Math.max(n, M.pairs(t).length)) - height(n)) / 2);
+        const top = y0 + PAD;
         const rowsEnd = top + n * rowH + (n - 1) * gap;
         const countTop = rowsEnd + SP.md;
-        slab(ctx.root, 250, PANEL.y, 690, (o.count ? countTop + NOTE_H : rowsEnd) + PAD - PANEL.y);
+        slab(ctx.root, 250, y0, 690, height(n));
         ctx.data.rows = ps.map((p, i) => {
           const r = eq([p.a, '×', p.b, '=', t], { size: small ? 'sm' : 'md', state: 'right', opSize: small ? 'sm' : null });
           r.cubes[2].dataset.state = 'warm';

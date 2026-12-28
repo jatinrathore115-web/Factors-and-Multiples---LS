@@ -234,7 +234,7 @@
   function tablePage(o) {
     const isQ = o.phase === 'ask';
     return {
-      id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'table', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone, n: o.n, upto: o.upto, withList: !!o.withList,
+      id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'table', frame: 'concept', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone, n: o.n, upto: o.upto, withList: !!o.withList,
       build(ctx) {
         buildTable(ctx, o.n, spec(o.n, o.upto, o.phase), o);
         const last = ctx.data.rowEls[ctx.data.rowEls.length - 1];
@@ -293,7 +293,7 @@
   /** 041 template: a bad quotient. Never renders n ÷ d = wrong as a fact. */
   function quotientFail(o) {
     return {
-      id: o.id, src: o.src, kind: 'feedback', view: 'table', group: o.group, concept: o.concept, path: 'main',
+      id: o.id, src: o.src, kind: 'feedback', view: 'table', frame: 'concept', group: o.group, concept: o.concept, path: 'main',
       line(ctx) { const a = ctx.data.att; return `Not quite! ${a.d} × ${a.choice} gives ${a.d * a.choice}.`; },
       build(ctx) {
         const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0];
@@ -412,7 +412,7 @@
   function pairsSummary(o) {
     // phase: 'pairs' | 'collect' | 'factors'
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'collect', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
+      id: o.id, src: o.src, kind: 'explain', view: 'collect', frame: 'concept', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
         const d = ctx.data, n = o.n;
         const ps = M.pairs(n), fs = M.factors(n);

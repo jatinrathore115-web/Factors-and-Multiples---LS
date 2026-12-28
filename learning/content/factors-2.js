@@ -56,8 +56,9 @@
     } }));
   add(T.tablePage({ id: '056', src: 56, group: GT, concept: CT, n: 24, upto: 6, phase: 'done', line: 'From here, the pairs only repeat. No new pairs remain.', next: '057',
     extra(ctx) {
-      ICM.v.slab(ctx.root, 884, -8, 306, 474);
-      const box = h('div', { style: 'position:absolute;display:grid;gap:calc(var(--u)*14);justify-items:center' }); ICM.v.place(box, 896, 10, 282);
+      // the side card is top-aligned with the table and hugs its list (label + three chips, 24 units of padding all round)
+      ICM.v.slab(ctx.root, 884, -8, 306, 24 + 248 + 24);
+      const box = h('div', { style: 'position:absolute;display:grid;gap:var(--sp-2);justify-items:center' }); ICM.v.place(box, 896, -8 + 24, 282);
       box.append(h('div', { class: 'ulabel', text: 'Later divisors repeat:' }));
       ctx.data.rep = [[8, 3], [12, 2], [24, 1]].map(([a, b]) => { const c = chip(`${a} × ${b} = ${b} × ${a}`, { small: true, state: 'idle' }); c.classList.add('is-ghost'); box.append(c); return c; });
       // review, screen 56: only the repeat list and the storyboard line; the extra side-box sentence is gone

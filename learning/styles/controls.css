@@ -11,9 +11,32 @@
   transition: transform .09s ease-out, filter .2s, opacity .2s, box-shadow .2s;
 }
 .btn:active:not([aria-disabled="true"]) { transform: translateY(calc(var(--u)*4)); box-shadow: inset 0 0 0 2px #ffffffb0, 0 calc(var(--u)*2) 0 #1d5fa6; }
-.btn--primary { background: linear-gradient(180deg, #fffdf2 0%, #ffeaa3 45%, #ffcd45 100%);
-  box-shadow: inset 0 0 0 2px #fffbe3, inset 0 calc(var(--u)*-6) 0 #d9951c55, 0 calc(var(--u)*6) 0 #b9790e, 0 calc(var(--u)*12) calc(var(--u)*22) #03183b55; }
-.btn--primary:active:not([aria-disabled="true"]) { box-shadow: inset 0 0 0 2px #fffbe3, 0 calc(var(--u)*2) 0 #b9790e; }
+/* the gold action pill (Next, Check, Try again, Finish …) is the supplied button artwork with its lettering taken out
+   (assets/ui/pill.webp, 796 × 320): the rounded ends are drawn whole and only the middle stretches, so every label gets the
+   same glossy pill. The label is live text in the artwork's lettering: Nunito Black, navy, 71% of the pill's height,
+   centred. Pressed it sinks; every click springs it back with a shine (.is-hit, set by the engine). */
+@font-face { font-family: "ICM Pill"; src: url("../assets/fonts/nunito-latin-900-normal.woff2") format("woff2"); font-weight: 900; font-display: block; }
+.btn.btn--primary {
+  --cap: calc(var(--h) * .5); /* the 160 px end caps of the 320 px-high artwork */
+  --shadow: drop-shadow(0 calc(var(--h) * .07) calc(var(--h) * .1) #03183b59); --glow: drop-shadow(0 0 0 transparent);
+  padding: 0 calc(var(--h) * .46); border-radius: var(--cap); background: none; box-shadow: none;
+  border: 0 solid transparent; /* the artwork draws inside the button's own box: its ends sit under the padding */
+  border-image: url("../assets/ui/pill.webp") 0 160 fill / 0 var(--cap) stretch;
+  font: 900 calc(var(--h) * .714) / 1 "ICM Pill", var(--font); letter-spacing: -.02em; color: #032134;
+  filter: var(--shadow) var(--glow);
+  transition: transform .1s ease-out, filter .2s, opacity .2s;
+}
+.btn.btn--primary:not([aria-disabled="true"]):hover { filter: var(--shadow) var(--glow) brightness(1.05) saturate(1.06); }
+.btn.btn--primary:active:not([aria-disabled="true"]) { transform: translateY(calc(var(--h) * .05)) scale(.98); filter: drop-shadow(0 calc(var(--h) * .02) calc(var(--h) * .04) #03183b59) brightness(.94); box-shadow: none; }
+/* the shine runs over the face only (inside the rim, above the gold edge) */
+.btn--primary::after { content: ""; position: absolute; inset: 4% 2.5% 12%; border-radius: var(--cap); pointer-events: none; opacity: 0;
+  background: linear-gradient(105deg, #fff0 30%, #ffffffc0 46%, #fff0 62%) -150% 0 / 60% 100% no-repeat; }
+.btn--primary.is-hit { animation: btn-hit .42s cubic-bezier(.3,1.5,.5,1) var(--hit-at, 0s) both; }
+.btn--primary.is-hit::after { animation: btn-shine .5s ease-out var(--hit-at, 0s) both; }
+@keyframes btn-hit { 0% { transform: translateY(calc(var(--h) * .05)) scale(.97); } 55% { transform: translateY(calc(var(--h) * -.02)) scale(1.04); } 100% { transform: none; } }
+@keyframes btn-shine { 0% { opacity: 1; background-position: -150% 0; } 100% { opacity: 1; background-position: 250% 0; } }
+html.reduced-motion .btn--primary.is-hit, html.reduced-motion .btn--primary.is-hit::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .btn--primary.is-hit, .btn--primary.is-hit::after { animation: none; } }
 .btn--ghost { background: rgb(9 40 73 / .78); color: var(--frost); box-shadow: inset 0 0 0 2px #bff8ffa0, 0 calc(var(--u)*8) calc(var(--u)*18) #03183b44; }
 .btn[aria-disabled="true"] { filter: saturate(.25) brightness(.92); opacity: .5; cursor: default; }
 .btn:focus-visible, .icon-btn:focus-visible, .ice--socket:focus-visible, .chip:focus-visible, .opt:focus-visible, .tapcube:focus-visible,
@@ -286,6 +309,8 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .nrow--above .nrow__count { grid-area: count; }
 .nrow--wide { grid-template-columns: calc(var(--u)*330) 1fr auto; }
 .nrow--wide .nrow__head { font-size: max(16px, calc(var(--u)*26)); white-space: nowrap; }
+/* rows sized to their content (shared-lists hugRows): the count column is exactly as wide as its longest count */
+.nrow--hug .nrow__count { min-width: 0; }
 /* a proof at the end of its own row (074) */
 .nrow__count--eq { color: #d6f6ff; font-size: max(16px, calc(var(--u)*30)); }
 

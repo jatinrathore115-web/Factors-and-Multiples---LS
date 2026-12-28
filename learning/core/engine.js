@@ -138,13 +138,13 @@
     if (!el) return;
     if (el._fit) { el._fit.cancel(); el._fit = null; t.style.width = ''; }
     const before = animate && !el.classList.contains('is-hidden') && el.offsetWidth ? el.getBoundingClientRect() : null;
-    el.style.width = ''; t.style.fontSize = ''; t.style.webkitLineClamp = ''; t.classList.remove('is-wrap');
+    el.style.width = ''; t.style.fontSize = ''; t.style.webkitLineClamp = ''; t.classList.remove('is-wrap'); el.classList.remove('is-two');
     if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width, wrapping
     // widest allowed: centred on the stage, as wide as it can be without reaching the progress panel on the right
     // (the same margin is kept on the left, so the box stays symmetric about the axis)
     const ar = document.getElementById('app').getBoundingClientRect(), unit = ar.width / 1600, cx = ar.left + ar.width / 2;
     let half = cx - ar.left - 24 * unit;
-    if (dom.top && getComputedStyle(dom.top).position === 'absolute' && !dom.top.classList.contains('is-blank')) half = Math.min(half, dom.top.getBoundingClientRect().left - 20 * unit - cx);
+    if (dom.top && getComputedStyle(dom.top).position === 'absolute' && !dom.top.classList.contains('is-blank')) half = Math.min(half, dom.top.getBoundingClientRect().left - 16 * unit - cx);
     const maxW = half * 2;
     el.style.maxWidth = `calc(var(--u) * ${(maxW / unit).toFixed(1)})`;
     const cs = getComputedStyle(el), app = unit, pads = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
@@ -162,6 +162,7 @@
       t.style.width = '';
     }
     t.classList.remove('is-measuring');
+    el.classList.toggle('is-two', t.classList.contains('is-wrap'));
     const w = textW + pads;
     el.style.width = `calc(var(--u) * ${(w / app).toFixed(1)})`;
     if (t.scrollHeight > t.clientHeight + 2) { el.style.width = ''; return; } // never trade width for a clipped line
@@ -251,6 +252,15 @@
   }
 
   /* ---------- buttons ---------- */
+  /** click feedback on a pill: it springs back from its pressed depth with a shine (CSS .is-hit). A button re-rendered
+   *  mid-spring (the screen locks, or the next screen draws the same action) picks it up where it was, so it plays once. */
+  const HIT_MS = 500;
+  function hit(el, since) {
+    if (cfg.reducedMotion) return;
+    el.style.setProperty('--hit-at', `${-Math.round(since || 0)}ms`);
+    el.classList.remove('is-hit'); void el.offsetWidth; el.classList.add('is-hit');
+    el.onanimationend = e => { if (e.pseudoElement === '::after') el.classList.remove('is-hit'); }; // the shine ends last
+  }
   function renderButtons() {
     if (!cur) return;
     const { page, ctx } = cur;
@@ -270,9 +280,13 @@
         if (el.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !ctx.isReady()) return;
         ICM.sfx.unlock(); ICM.sfx.click(); // unlock first: on the title this tap is the first gesture, and the click still sounds
         if (b.round) { el.classList.add('is-pressed'); el.setAttribute('aria-disabled', 'true'); }
+        else { hit(el); dom.right._hit = { id: b.id || b.label, t: performance.now() }; } // the button that replaces it on the next screen finishes the spring
         b.run(ctx);
       });
       if (b.round) dom.play.append(el); else { if (isNext) hasNext = true; dom.right.append(el); }
+      const lastHit = dom.right._hit;
+      const since = lastHit ? performance.now() - lastHit.t : Infinity;
+      if (!b.round && since < HIT_MS && lastHit.id === (b.id || b.label)) hit(el, since);
     }
     // a new action (Check → Next, Try again …) rises into the slot; a re-render of the same buttons does not animate
     const sig = list.filter(b => !b.round).map(b => (b.id || b.label) + (ctx.isReady() && b.enabled !== false ? '+' : '-')).join('|');
@@ -430,32 +444,37 @@
     } else doEnter();
   };
 
-  /* ---------- fit: scale a concept group's measured content into the stage band, centre each screen on the stage axis ----------
-     One zoom and one vertical placement per group (content/frames.js); each screen's own width (ICM.frameX) centres it
-     horizontally under the centred caption. Phones in compact mode and the portrait reflow keep the base layout.
+  /* ---------- fit: scale a concept group's measured content into the stage band, centre each screen in it ----------
+     One zoom per group (content/frames.js), so screens of a concept share one scale. Each screen centres its own
+     content horizontally on the stage axis (ICM.frameX) and vertically in the band between the caption and the
+     controls (ICM.frameY), so no screen sits high with an empty band under it. A concept whose panel fills in place
+     (the division tables, the products run, the board: page.frame === 'concept') keeps one vertical placement for the group,
+     so the panel never moves while it grows. Phones in compact mode and the portrait reflow keep the base layout.
      Work-area units (--u) scale with it; screen-measured motion follows. */
-  const BAND = { x: 205, y: 176, w: 1190, h: 530 }, ZMAX = 1.45;
+  // the band between the caption (bottom at 146) and the number tray (top at about 750): one 30-unit gap on each side
+  const BAND = { x: 205, y: 176, w: 1190, h: 544 }, ZMAX = 1.45;
   function applyFrame(page, glide) {
-    const w = dom.work, z0 = E._zoom || 1, before = glide ? w.getBoundingClientRect().left : 0;
+    const w = dom.work, z0 = E._zoom || 1, before = glide ? w.getBoundingClientRect() : null;
     let css = '', z = 1;
     const f = cfg.frames && page && page.fit !== false && getComputedStyle(dom.narr).position === 'absolute' && !v.compact() && ICM.frames && ICM.frames[page.group];
     if (f) {
       const [fx, fy, fw, fh] = f, B = page.band || BAND; // a page may reserve part of the stage (the title keeps room for its play button)
       z = Math.max(1, Math.min(ZMAX, B.w / fw, B.h / fh));
-      // horizontally each screen centres its own content on the stage axis (under the centred caption); the zoom and the
-      // vertical placement stay per concept, so screens of a concept share one scale and one baseline
-      const px = ICM.frameX && ICM.frameX[page.id], [hx, hw] = px || [fx, fw];
+      // a screen that moves on by itself (the 004 swap) is never measured: it keeps the frame of the screen it redraws
+      const key = page.frameOf || page.id;
+      const px = ICM.frameX && ICM.frameX[key], [hx, hw] = px || [fx, fw];
+      const py = page.frame !== 'concept' && ICM.frameY && ICM.frameY[key], [vy, vh] = py || [fy, fh];
       const L = B.x + (B.w - z * hw) / 2 - z * hx;
-      let T = B.y + (B.h - z * fh) / 2 - z * fy;
-      T = Math.max(T, B.y - z * fy); // never above the band (the narrator)
+      let T = B.y + (B.h - z * vh) / 2 - z * vy;
+      T = Math.max(T, B.y - z * vy); // never above the band (the narrator)
       const su = '100cqw / 1600';
       css = `--u: calc(${su} * ${z.toFixed(4)}); left: calc(${su} * ${L.toFixed(1)}); top: calc(${su} * ${T.toFixed(1)}); width: calc(${su} * ${(1190 * z).toFixed(1)}); height: calc(${su} * ${(558 * z).toFixed(1)});`;
     }
     w.style.cssText = css; E._zoom = z;
-    // inside a concept, a screen whose content is wider or narrower glides to its new centre instead of jumping
+    // inside a concept, a screen whose content is wider, narrower, taller or shorter glides to its new centre instead of jumping
     if (glide && !cfg.reducedMotion && Math.abs(z - z0) < .001) {
-      const dx = before - w.getBoundingClientRect().left;
-      if (Math.abs(dx) > 2) w.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration: cfg.ms(460), easing: 'cubic-bezier(.3,0,.2,1)' });
+      const now = w.getBoundingClientRect(), dx = before.left - now.left, dy = before.top - now.top;
+      if (Math.abs(dx) > 2 || Math.abs(dy) > 2) w.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: cfg.ms(460), easing: 'cubic-bezier(.3,0,.2,1)' });
     }
   }
 
@@ -488,7 +507,8 @@
     setCaption(line || '');
     renderButtons();
     const groupEnter = o.fromId == null || (ICM.pages[o.fromId] && ICM.pages[o.fromId].group !== page.group) || o.back || o.fresh;
-    if (groupEnter && !o.instant) [...dom.work.children].forEach((k, i) => ICM.motion.fadeIn(k, Math.min(i * 30, 150), 320));
+    // (an element marked data-still, such as the start-screen picture, is on screen from the first frame)
+    if (groupEnter && !o.instant) [...dom.work.children].filter(k => !k.hasAttribute('data-still')).forEach((k, i) => ICM.motion.fadeIn(k, Math.min(i * 30, 150), 320));
     const cues = resolveCues(line || '', typeof page.cues === 'function' ? page.cues(ctx) : page.cues);
     const promises = [];
     const sig = ICM.scene.signal;

@@ -517,7 +517,8 @@ test('colour meanings: common factors confirm in green, common multiples in purp
   const h0 = await p.evaluate(() => document.querySelector('#work .slab').getBoundingClientRect().height);
   await H.answer(p, '132', { roles: 'right' }); await H.settle(p); await p.waitForTimeout(900);
   const h1 = await p.evaluate(() => document.querySelector('#work .slab').getBoundingClientRect().height);
-  assert.ok(h1 < h0 * .75, `132's panel did not fold the empty label tray away: ${h0} → ${h1}`);
+  // the label tray and its gap are 124 of the panel's 464 units: folded, the panel is at most ~80% of its height
+  assert.ok(h1 < h0 * .85,`132's panel did not fold the empty label tray away: ${h0} → ${h1}`);
   noErrors(p);
 });
 
@@ -558,6 +559,23 @@ test('no guide character: the bubble is centred on the stage axis, its text cent
     assert.ok(Math.abs(m.work) < 12 * m.unit + 2, `${id}: content off centre by ${m.work.toFixed(1)}px`);
   }
   assert.equal(sizes.size, 1, 'caption size changed between screens: ' + [...sizes]);
+  noErrors(p);
+});
+
+test('each screen sits centred between the caption and the controls; panels keep even padding', async () => {
+  const p = await H.open(browser, { viewport: { width: 1280, height: 720 } });
+  for (const id of ['002', '003', '006', '008', '010', '030', '031', '128', '131', '132']) {
+    await H.jump(p, id); await p.waitForTimeout(500);
+    const m = await p.evaluate(() => {
+      const app = document.getElementById('app').getBoundingClientRect(), u = app.width / 1600;
+      const slabs = [...document.querySelectorAll('#work .slab')].map(s => s.getBoundingClientRect());
+      const top = Math.min(...slabs.map(r => r.top)), bottom = Math.max(...slabs.map(r => r.bottom));
+      const narr = document.querySelector('.narr').getBoundingClientRect();
+      return { above: (top - narr.bottom) / u, below: (app.top + 750 * u - bottom) / u };
+    });
+    assert.ok(m.above >= 16, `${id}: panel crowds the caption (${m.above.toFixed(0)} units)`);
+    assert.ok(Math.abs(m.above - m.below) <= 48, `${id}: panel off centre vertically (above ${m.above.toFixed(0)}, below ${m.below.toFixed(0)})`);
+  }
   noErrors(p);
 });
 

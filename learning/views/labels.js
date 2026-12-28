@@ -4,19 +4,28 @@
   const V = ICM.v;
   const { h, place, centreAt, slab, eq, local, svgLayer, svgPath, bracketPath } = V;
   const store = ICM.store, motion = ICM.motion, fx = ICM.fx;
-  const EQ_Y = 190;
-  const SLAB_FULL = 520, SLAB_DONE = 330; // 132's panel: with the label tray, and hugging the diagram once both labels are placed
+  /* Layout grid (work units, the lesson's 8-unit scale): every roles panel starts at the top of its frame with PAD of
+     padding, the diagram sits as low as its top labels need, and the panel ends PAD under its last block. The engine
+     centres each screen in the band, so the panel's own padding is what must be even. */
+  const PAD = 32, CUBE = 132, LAB_H = 45, NOTE_H = 42;
+  const HEAD = { labels: 110, drops: 176 };              // room above the cube row: role labels (127–131, 133) or drop zones (132)
+  const eqTop = targets => PAD + (targets ? HEAD.drops : HEAD.labels);
+  const labelsEnd = y => y + CUBE + 58 + LAB_H;          // the "Multiple of …" label under the product
+  const TRAY_GAP = 48, TRAY_H = 76;
+  // 132's panel: with the label tray, and hugging the diagram once both labels are placed
+  const SLAB_FULL = eqTop(true) + CUBE + TRAY_GAP + TRAY_H + PAD, SLAB_DONE = eqTop(true) + CUBE + PAD;
 
   /** live diagram: a × b = p with an optional factors bracket and a multiple stem */
   function diagram(ctx, a, b, p, o) {
     o = o || {};
     const d = {};
     // the panel hugs the diagram (review rule 2); it stretches between screens when notes or the label tray join it
-    const sl = slab(ctx.root, 100, -6, 990, o.slabH || 446); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1';
+    const y = d.eqY = eqTop(!!o.targets);
+    const sl = slab(ctx.root, 100, 0, 990, o.slabH || labelsEnd(y) + PAD); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1';
     d.slab = sl;
     d.row = eq([a, '×', b, '=', p], { size: 'lg', label: `${a} times ${b} equals ${p}` });
     d.row.cubes[0].dataset.state = 'idle'; d.row.cubes[1].dataset.state = 'idle'; d.row.cubes[2].dataset.state = 'lilac';
-    centreAt(d.row.el, 595, EQ_Y); ctx.root.append(d.row.el);
+    centreAt(d.row.el, 595, y); ctx.root.append(d.row.el);
     d.svg = svgLayer(ctx.root, 2);
     // geometry from the live layout, in logical units
     const A = local(d.row.cubes[0]), B = local(d.row.cubes[1]), P = local(d.row.cubes[2]);
@@ -53,11 +62,14 @@
           return;
         }
         const [a, b, p] = o.eq;
-        Object.assign(d, diagram(ctx, a, b, p, { showF: ['both', 'transfer', 'multiple'].includes(o.phase), showM: ['both', 'transfer'].includes(o.phase), slabH: o.notes ? 556 : 446 }));
+        // 133's two notes stack under the diagram, one gap below the label and a small gap apart, inside the panel
+        const notesTop = labelsEnd(eqTop(false)) + 24, noteStep = NOTE_H + 8;
+        const slabH = o.notes ? notesTop + o.notes.length * noteStep - 8 + PAD : null;
+        Object.assign(d, diagram(ctx, a, b, p, { showF: ['both', 'transfer', 'multiple'].includes(o.phase), showM: ['both', 'transfer'].includes(o.phase), slabH }));
         if (d.row && d.row.cubes) d.row.cubes[0].dataset.carry = 'n' + a; // 127's 6 flies into the equation
         if (o.phase === 'build') { d.row.cubes.slice(1).forEach(c => (c.style.visibility = 'hidden')); d.row.ops.forEach(x => (x.style.visibility = 'hidden')); }
         if (o.phase === 'multiple') { d.fBr.style.opacity = '.45'; if (d.fLab) d.fLab.style.opacity = '.45'; }
-        if (o.notes) d.notes = o.notes.map((t, i) => { const n = h('div', { class: 'note', text: t }); centreAt(n, 595, 448 + i * 46, 1100); ctx.root.append(n); n.style.visibility = 'hidden'; return n; });
+        if (o.notes) d.notes = o.notes.map((t, i) => { const n = h('div', { class: 'note', text: t }); centreAt(n, 595, notesTop + i * noteStep, 1100); ctx.root.append(n); n.style.visibility = 'hidden'; return n; });
       },
       cues(ctx) {
         const d = ctx.data;
@@ -104,7 +116,7 @@
           el.dataset.role = role; ctx.root.append(el); return el;
         };
         d.drops = { f: mkDrop('f', (A.cx + B.cx) / 2, 340, `Label for ${a} and ${b}`), m: mkDrop('m', P.cx, 260, `Label for ${p}`) };
-        d.tray = h('div', { class: 'tray-labels', role: 'group', 'aria-label': 'Labels' }); centreAt(d.tray, 595, 420, 700); d.tray.style.display = 'flex'; d.tray.style.justifyContent = 'center';
+        d.tray = h('div', { class: 'tray-labels', role: 'group', 'aria-label': 'Labels' }); centreAt(d.tray, 595, d.eqY + CUBE + TRAY_GAP, 700); d.tray.style.display = 'flex'; d.tray.style.justifyContent = 'center';
         ctx.root.append(d.tray);
         d.labels = {};
         ['multiple', 'factors'].forEach(k => {

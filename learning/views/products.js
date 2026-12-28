@@ -136,7 +136,7 @@
   function prodPage(o) {
     const isQ = o.phase === 'ask';
     return {
-      id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
+      id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'products', frame: 'concept', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
         const d = ctx.data;
         const hasHop = !!(o.hop && o.upto > 1);
@@ -184,7 +184,7 @@
   /** 093 / 112 template: hint by adding the base to the previous product (endpoint hidden) */
   function productHint(o) {
     return {
-      id: o.id, src: o.src, kind: 'feedback', view: 'products', group: o.group, concept: o.concept, path: 'main',
+      id: o.id, src: o.src, kind: 'feedback', view: 'products', frame: 'concept', group: o.group, concept: o.concept, path: 'main',
       line(ctx) { const a = ctx.data.att; return a.k === 1 ? `Not quite! Think of one group of ${a.base}.` : `Not quite! Add ${a.base} to ${a.base * (a.k - 1)}.`; },
       build(ctx) {
         const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0];
@@ -231,7 +231,7 @@
      side column into the first product row: "6 × 1 =", "6 × 2 =" wait for their products (shown from 090). */
   function bridge(o) {
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line,
+      id: o.id, src: o.src, kind: 'explain', view: 'products', frame: 'concept', group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
         const d = ctx.data, base = 6;
         if (o.phase === 'recall') {
@@ -270,7 +270,7 @@
     // phase: 'collect' | 'rule' | 'first' | 'itself' | 'lower' | 'extend' | 'endless' | 'collect4'
     const collecting = o.phase === 'collect' || o.phase === 'collect4';
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
+      id: o.id, src: o.src, kind: 'explain', view: 'products', frame: 'concept', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
         const d = ctx.data, base = o.base, full = TOTAL(base);
         const count = o.count || full;

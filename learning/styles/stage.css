@@ -47,6 +47,60 @@ button { font-family: inherit; }
 .title-head { margin: 0; text-align: center; font-weight: 900; font-size: calc(var(--u)*76); line-height: 1.02; letter-spacing: .005em;
   background: linear-gradient(180deg, #ffffff 0%, #f2fdff 42%, #a8eaff 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
   filter: drop-shadow(0 calc(var(--u)*4) 0 #0a2f66) drop-shadow(0 calc(var(--u)*10) calc(var(--u)*16) #04163a55); }
+/* ---------- start screen: the supplied picture, alive ----------
+   The layer is drawn a little larger than the stage (scale ≥ 1.03) so the slow breathing and the pointer parallax never
+   show an edge. Every effect is transform / opacity (and one backdrop filter on hover), so it stays on the compositor. */
+.title-scene { overflow: hidden; --px: 0; --py: 0; }
+.title-scene__layer { position: absolute; inset: 0; will-change: transform;
+  transform: translate(calc(var(--px) * var(--u) * -14), calc(var(--py) * var(--u) * -9)); transition: transform .9s cubic-bezier(.2,.7,.2,1);
+  animation: title-breathe 14s ease-in-out infinite alternate; }
+.title-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; user-select: none; }
+@keyframes title-breathe { from { scale: 1.03; } to { scale: 1.06; } }
+/* a band of light crosses the heading once on arrival, then every few seconds */
+.title-sheen { position: absolute; overflow: hidden; pointer-events: none; mix-blend-mode: soft-light;
+  -webkit-mask: linear-gradient(180deg, #0000, #000 28%, #000 72%, #0000); mask: linear-gradient(180deg, #0000, #000 28%, #000 72%, #0000); } /* feathered: no box edge */
+.title-sheen::before { content: ""; position: absolute; top: -20%; bottom: -20%; width: 22%; left: 0;
+  background: linear-gradient(100deg, #fff0 0%, #ffffffd9 50%, #fff0 100%); transform: translateX(-120%) skewX(-14deg);
+  animation: title-sheen 7s cubic-bezier(.45,0,.25,1) .35s infinite; }
+@keyframes title-sheen { 0% { transform: translateX(-120%) skewX(-14deg); } 26%, 100% { transform: translateX(560%) skewX(-14deg); } }
+/* the painted cubes: a glossy glint in turn; hover lights the cube itself, a tap pulses its glow */
+.title-cube { position: absolute; border-radius: 16%; overflow: hidden; cursor: pointer; pointer-events: auto;
+  transition: backdrop-filter .3s ease, box-shadow .35s ease; box-shadow: 0 0 0 0 transparent; -webkit-tap-highlight-color: transparent; }
+.title-cube::before { content: ""; position: absolute; inset: -30%; pointer-events: none;
+  background: linear-gradient(120deg, #fff0 38%, #ffffffa6 48%, #ffffff33 52%, #fff0 60%); transform: translateX(-80%);
+  animation: title-glint 6.4s ease-in-out infinite; animation-delay: calc(.7s + var(--i) * .45s); }
+@keyframes title-glint { 0% { transform: translateX(-80%); } 18%, 100% { transform: translateX(80%); } }
+.title-cube:hover { -webkit-backdrop-filter: brightness(1.14) saturate(1.12); backdrop-filter: brightness(1.14) saturate(1.12);
+  box-shadow: 0 0 calc(var(--u)*34) calc(var(--u)*4) color-mix(in srgb, var(--glow) 60%, transparent); }
+.title-cube.is-tapped { animation: title-tap .55s cubic-bezier(.2,.7,.3,1) 1; }
+@keyframes title-tap { 0% { box-shadow: 0 0 0 0 var(--glow); } 40% { box-shadow: 0 0 calc(var(--u)*48) calc(var(--u)*10) color-mix(in srgb, var(--glow) 70%, transparent); } 100% { box-shadow: 0 0 0 0 transparent; } }
+.title-burst { position: absolute; width: calc(var(--u)*30); height: calc(var(--u)*30); pointer-events: none; z-index: 2;
+  background: radial-gradient(circle, #fff 0 24%, var(--glow) 44%, #fff0 72%); border-radius: 50%; box-shadow: 0 0 calc(var(--u)*14) var(--glow); }
+/* twinkles on the crystal tips and snow caps: a four-point star that blooms and fades, each on its own beat */
+.title-spark { position: absolute; width: calc(var(--u)*30); height: calc(var(--u)*30); translate: -50% -50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #fff 0 10%, #fff0 42%), conic-gradient(from 45deg, #fff0 0 20%, #ffffffcc 25%, #fff0 30% 45%, #ffffffcc 50%, #fff0 55% 70%, #ffffffcc 75%, #fff0 80% 95%, #ffffffcc 100%);
+  -webkit-mask: radial-gradient(circle, #000 0 30%, #0000 62%); mask: radial-gradient(circle, #000 0 30%, #0000 62%);
+  animation: title-twinkle 3.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.71s); }
+@keyframes title-twinkle { 0%, 62%, 100% { opacity: 0; transform: scale(.3) rotate(0deg); } 74% { opacity: 1; transform: scale(1) rotate(45deg); } 86% { opacity: 0; transform: scale(.6) rotate(90deg); } }
+/* light snow drifting down through the cave */
+.title-snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.title-snow i { position: absolute; top: -2%; width: calc(var(--u) * var(--s)); height: calc(var(--u) * var(--s)); border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 45%, #ffffff00 72%); opacity: .75;
+  animation: title-snow var(--t) linear infinite; animation-delay: var(--d); }
+@keyframes title-snow { from { transform: translate(0, 0); } to { transform: translate(calc(var(--u) * var(--dx)), calc(var(--u) * 930)); } }
+/* reduced motion: the picture stands still (hover light stays, it is not motion) */
+html.reduced-motion .title-scene .title-scene__layer, html.reduced-motion .title-scene .title-sheen::before,
+html.reduced-motion .title-scene .title-cube::before, html.reduced-motion .title-scene .title-cube.is-tapped { animation: none; transition: none; }
+html.reduced-motion .title-scene .title-snow, html.reduced-motion .title-scene .title-spark { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .title-scene .title-scene__layer, .title-scene .title-sheen::before, .title-scene .title-cube::before, .title-scene .title-cube.is-tapped { animation: none; transition: none; }
+  .title-scene .title-snow, .title-scene .title-spark { display: none; }
+}
+/* a latent cube waits over the painted 6 until Start, then flies into the lesson */
+.ice.is-latent { opacity: 0; pointer-events: none; }
+.app.is-title .tray { visibility: hidden; } /* no empty crystal column over the picture */
+/* the picture is the whole start screen: no Back panel over it (there is nothing to go back to) */
+.app:has(.title-scene) .topnav { visibility: hidden; }
 .title-head__amp { background: linear-gradient(180deg, #fff3b8, #ffd24d 55%, #f0a81e); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .layer-pop { position: absolute; inset: 0; pointer-events: none; z-index: 40; }
 .layer-pop > * { pointer-events: auto; }
@@ -55,13 +109,16 @@ button { font-family: inherit; }
 .narr {
   /* sized to its caption (see fitNarr in core/engine.js) and centred on the stage axis, the same axis the content below is
      centred on: a short line gives a compact capsule, a long one wraps into two balanced lines at the same size */
-  position: absolute; left: 50%; top: calc(var(--u)*100); transform: translate(-50%, -50%);
+  position: absolute; left: 50%; top: calc(var(--u)*54); transform: translateX(-50%);
   width: max-content; max-width: calc(var(--u)*1000); min-width: calc(var(--u)*300); min-height: calc(var(--u)*92); box-sizing: border-box; overflow: hidden;
   border-radius: calc(var(--u)*70); background: rgb(9 40 73 / .92);
   box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #bff8ffb0, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, inset 0 calc(var(--u)*-14) calc(var(--u)*30) #76ddff1a;
-  display: flex; align-items: center; justify-content: center; padding: var(--sp-3) var(--sp-6); z-index: 20;
-  transition: opacity .3s;
+  display: flex; align-items: center; justify-content: center; padding: var(--sp-3) var(--sp-5); z-index: 20;
+  transition: opacity .3s, top .26s cubic-bezier(.2,.8,.2,1);
 }
+/* one line sits centred in the header band (54–146); a two-line caption grows upwards to the progress panel's top inset
+   instead of down into the content, so both share one top edge and the content keeps its gap below */
+.narr.is-two { top: var(--corner); }
 /* one line: fitNarr (core/engine.js) lowers the font size only as far as a caption needs to fit beside the slide panel.
    Below a 12 px legibility floor (small phones, the longest captions) it wraps instead: .is-wrap */
 .narr__text {
@@ -101,9 +158,11 @@ html.reduced-motion .narr__text .w { transform: none; transition: opacity .16s e
 .nav__spacer { flex: 1; pointer-events: none; }
 /* the one action slot, always bottom-right (review rule 6): Check → Next, Try again, Add pair, Finish. Back lives with the progress panel */
 .nav__right { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: calc(var(--u)*18); align-items: center; }
-.nav__right .btn { --h: max(48px, calc(var(--u)*84)); min-width: max(120px, calc(var(--u)*240)); font-size: max(18px, calc(var(--u)*34)); }
+/* a compact 70-unit row: the gold pill keeps the artwork's proportions at that height, and any button beside it matches */
+.nav__right .btn { --h: max(48px, calc(var(--u)*70)); min-width: max(120px, calc(var(--u)*200)); font-size: max(17px, calc(var(--u)*30)); }
 .nav__right .btn--ghost { min-width: max(96px, calc(var(--u)*180)); font-size: max(17px, calc(var(--u)*30)); } /* Done sits beside Add pair, quieter */
-.nav__right .btn--primary[aria-disabled="false"] { box-shadow: inset 0 0 0 2px #fffbe3, inset 0 calc(var(--u)*-6) 0 #d9951c55, 0 calc(var(--u)*6) 0 #b9790e, 0 calc(var(--u)*12) calc(var(--u)*22) #03183b55, 0 0 calc(var(--u)*26) #ffda6955; }
+.nav__right .btn--primary { min-width: calc(var(--h) * 3); } /* Check and Next are one size, so the slot never shifts when Check turns into Next */
+.nav__right .btn--primary[aria-disabled="false"] { --glow: drop-shadow(0 0 calc(var(--u)*14) #ffda6966); } /* the live action glows softly */
 
 /* ---------- portrait handling ---------- */
 .rotate { display: none; }
@@ -156,8 +215,8 @@ html.portrait-ok body { overflow: auto; }
 .topnav__progress { display: grid; gap: calc(var(--u)*7); justify-items: start; padding: 0 calc(var(--u)*14) 0 calc(var(--u)*2); }
 .topnav__label { font-weight: 850; font-size: max(13px, calc(var(--u)*20)); line-height: 1; color: var(--warm); letter-spacing: .03em; white-space: nowrap; }
 .topnav__segs { display: flex; gap: calc(var(--u)*6); }
-.topnav__seg { position: relative; width: calc(var(--u)*32); height: max(4px, calc(var(--u)*8)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; transition: width .45s cubic-bezier(.2,.8,.2,1); }
-.topnav__seg.is-now { width: calc(var(--u)*58); background: #bff8ff3d; }
+.topnav__seg { position: relative; width: calc(var(--u)*26); height: max(4px, calc(var(--u)*8)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.topnav__seg.is-now { width: calc(var(--u)*48); background: #bff8ff3d; }
 .topnav__segfill { position: absolute; inset: 0; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .55s cubic-bezier(.2,.8,.2,1); border-radius: inherit; }
 .topnav__seg.is-done .topnav__segfill { background: linear-gradient(90deg, #ffe9a8, #ffd24d); box-shadow: 0 0 calc(var(--u)*8) #ffda6988; }
 .topnav.is-blank .topnav__progress { display: none; } /* title screens: the pill closes round its one button */

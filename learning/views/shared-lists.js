@@ -13,27 +13,66 @@
     // a label too long for the label column goes above its row at a readable size, instead of wrapping into two tiny lines
     // ("Positive multiples of 6" fits a wider label column instead, so matching lines between rows never cross a label)
     const above = r => !stack && r.head && r.head.length > 24;
-    const anyAbove = rows.some(above), wide = !stack && rows.some(r => r.head && r.head.length > 18);
-    const top = o.top != null ? o.top : 24, gap = (stack ? Math.max(o.gap || 104, 172) : (o.gap || 104)) + (anyAbove ? 34 : 0);
-    const hh = rows.length * gap + 14 + (o.extraH || 0);
-    ctx.data.rowsBottom = top + rows.length * gap;
+    const wide = !stack && rows.some(r => r.head && r.head.length > 18);
+    const top = o.top != null ? o.top : 24, gap = stack ? Math.max(o.gap || 104, 172) : (o.gap || 104);
+    // a label set above its row takes its own room (ABOVE) over that row only; the other rows keep the plain rhythm
+    const ABOVE = 34, CELLS_H = 78, PAD_Y = 24, PAD_X = 40, MIN_W = 960;
+    let lift = 0;
+    const cellsY = rows.map((r, i) => { if (above(r)) lift += ABOVE; return top + i * gap + lift; });
+    const cellsEnd = cellsY[cellsY.length - 1] + CELLS_H;
+    const first = above(rows[0]) ? cellsY[0] - ABOVE : cellsY[0];
+    ctx.data.rowsBottom = top + rows.length * gap + lift;
+    // even padding above the first row and below the last (or below the notes and proof lines that follow it)
+    const slabTop = first - PAD_Y;
+    const hh = (o.extraH ? ctx.data.rowsBottom + o.extraH : cellsEnd + PAD_Y) - slabTop;
+    let sl = null;
     if (o.slab !== false) {
-      const sl = slab(ctx.root, -6, top - 18, 1202, hh);
+      sl = slab(ctx.root, -6, slabTop, 1202, hh);
       // the panel resizes smoothly when a screen of the same concept adds a row or a note
       const prev = ctx.fromId && ICM.pages[ctx.fromId];
       if (!ctx.instant && prev && prev !== ctx.page && prev.group === ctx.page.group && prev.slabH && Math.abs(prev.slabH - hh) > 2)
         ICM.anim(sl, [{ height: `calc(var(--u)*${prev.slabH})` }, { height: `calc(var(--u)*${hh})` }], { duration: 480, easing: 'cubic-bezier(.3,0,.2,1)' });
       ctx.page.slabH = hh;
     }
-    return rows.map((r, i) => {
+    const out = rows.map((r, i) => {
       const nr = numRow({ head: r.head, values: r.values, ellipsis: r.ellipsis, count: r.count, tap: o.tap, headText: r.head, state: r.state, size: r.size || (r.values.length <= 9 && rows.length <= 3 ? 'sm' : 'xs') });
       if (stack) nr.el.classList.add('nrow--stack');
       else { if (wide) nr.el.classList.add('nrow--wide'); if (above(r)) nr.el.classList.add('nrow--above'); }
-      place(nr.el, 0, top + i * gap + (anyAbove && !above(r) ? 34 : 0), 1186);
+      place(nr.el, 0, cellsY[i] - (above(r) ? ABOVE : 0), 1186);
       ctx.root.append(nr.el);
       nr.values = r.values; nr.def = r;
       return nr;
     });
+    if (!stack) hugRows(out, sl, PAD_X, MIN_W);
+    return out;
+  }
+  /** size the rows' three columns (label, cubes, count) to their real content, shared by every row so the
+   *  columns still line up, then centre that block on the stage axis and let the panel hug it */
+  function hugRows(rows, sl, padX, minW) {
+    const k = document.getElementById('work').getBoundingClientRect().width / 1190;
+    if (!k) return;
+    const GAP = 16;
+    const textW = el => { const rg = document.createRange(); rg.selectNodeContents(el); const b = rg.getBoundingClientRect(); return b.width / k; };
+    const cellsW = c => { const l = c.getBoundingClientRect().left; return Math.max(0, ...[...c.children].map(x => (x.getBoundingClientRect().right - l) / k)); };
+    let col1 = 0, col2 = 0, col3 = 0, aboveW = 0;
+    rows.forEach(nr => {
+      const hw = textW(nr.head);
+      if (nr.el.classList.contains('nrow--above')) aboveW = Math.max(aboveW, hw); else col1 = Math.max(col1, hw);
+      col2 = Math.max(col2, cellsW(nr.cells));
+      col3 = Math.max(col3, textW(nr.count));
+    });
+    // a label set above its row spans the cubes and count columns
+    col2 = Math.max(col2, aboveW - (col3 ? GAP + col3 : 0));
+    [col1, col2, col3] = [col1, col2, col3].map(Math.ceil);
+    // the empty first column (labels above) or last column (no counts) still has its gap: keep it out of the centring
+    const lead = col1 ? 0 : GAP, gridW = col1 + col2 + col3 + 2 * GAP, inkW = gridW - lead - (col3 ? 0 : GAP);
+    const left = Math.round(595 - inkW / 2 - lead);
+    rows.forEach(nr => {
+      nr.el.classList.add('nrow--hug');
+      nr.el.style.gridTemplateColumns = [col1, col2, col3].map(V.U).join(' ');
+      nr.el.style.left = V.U(left); nr.el.style.width = V.U(gridW);
+    });
+    if (sl) { const w = Math.min(1202, Math.max(minW, Math.round(inkW + padX * 2))); sl.style.left = V.U(595 - w / 2); sl.style.width = V.U(w); }
   }
   const cubeOf = (row, v) => row.cubes[row.values.indexOf(v)];
   const tapOf = (row, v) => { const c = cubeOf(row, v); return c ? c.parentElement : null; };
@@ -71,7 +110,7 @@
     // phase: 'look' | 'collect' | 'named' | 'pairs'
     const cols = [{ t: 6, x: 300 }, { t: 15, x: 890 }];
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'board', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone, phase: o.phase,
+      id: o.id, src: o.src, kind: 'explain', view: 'board', frame: 'concept', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone, phase: o.phase,
       build(ctx) {
         // the panel hugs what is on it (review, screen 17): the pair groups first, then it grows as the factors are collected
         const H0 = 176, H1 = 350, hgt = o.phase === 'look' ? H0 : H1;
@@ -231,7 +270,7 @@
         ctx.data.picked = picked; ctx.data.origin = o.origin;
         ctx.data.reveal = store.wrongCount(o.origin) >= 2; // two-tries rule
         // the panel grows to hold the proof under the rows: nothing sits on the ice (review, screen 80)
-        ctx.data.rows = rowsBlock(ctx, o.rows.map(r => Object.assign({}, r, { state: x => x === v ? 'attempt' : picked.has(x) ? 'selected' : 'idle' })), Object.assign({ stackCompact: true, extraH: 118 }, o.layout));
+        ctx.data.rows = rowsBlock(ctx, o.rows.map(r => Object.assign({}, r, { state: x => x === v ? 'attempt' : picked.has(x) ? 'selected' : 'idle' })), Object.assign({ stackCompact: true, extraH: 84 }, o.layout));
         const pr = h('div', { class: 'proof', style: 'font-size:calc(var(--u)*40)', role: 'img', 'aria-label': ctx.data.ex.proof.join('. ') });
         pr.innerHTML = ctx.data.ex.proof.map((t, i) => `<span class="${i ? 't' : ''}">${t.replace(/ r /, ' r ')}</span>`).join('<span class="ne"> &nbsp;but&nbsp; </span>');
         centreAt(pr, 595, o.proofY || ctx.data.rowsBottom + 4, 1180);
