@@ -43,7 +43,7 @@
     const ib = (name, label, fn) => { const b = h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, title: label, html: ICONS[name] }); b.addEventListener('click', fn); return b; };
     // Back: the navy pill at the left of the top-right panel, beside Next
     dom.backBtn = h('button', { class: 'btn btn--ghost btn--back', type: 'button', 'data-btn': 'back', text: 'Back' });
-    dom.backBtn.addEventListener('click', () => { if (dom.backBtn.getAttribute('aria-disabled') === 'true') return; ICM.sfx.unlock(); ICM.sfx.click(); hit(dom.backBtn); E.back(); });
+    dom.backBtn.addEventListener('click', () => { if (dom.backBtn.getAttribute('aria-disabled') === 'true' || !navTap()) return; ICM.sfx.unlock(); ICM.sfx.click(); hit(dom.backBtn); E.back(); });
     dom.replayBtn = ib('replay', 'Replay', () => E.replay());
     dom.pauseBtn = ib('pause', 'Pause', () => (pausedByUser ? E.resume() : E.pause(true)));
     dom.soundBtn = ib(cfg.muted ? 'mute' : 'sound', 'Sound', () => E.toggleSound());
@@ -52,8 +52,8 @@
     // the screen's own actions (Check, Try again, Add pair, Done …): bottom right, or centred under the tray on the pair screens
     dom.right = h('div', { class: 'nav__right' });
     dom.play = h('div', { class: 'playslot' }); // the title's round play button, centred on the stage
-    // top-right panel: Back · Next. Next is always there (greyed until the screen lets the learner move on)
-    dom.nextSlot = h('div', { class: 'topnav__next' }, waitingNext());
+    // top-right panel: Back · Next, both always live (free navigation, see renderButtons); Next is drawn with each screen's buttons
+    dom.nextSlot = h('div', { class: 'topnav__next' });
     // section progress (review rule 7) is announced, not drawn: one status line for assistive tech
     dom.count = h('div', { class: 'sr-only', role: 'status' });
     dom.bar = h('div', { class: 'topnav__fill' }); // kept for callers that still read it
@@ -251,8 +251,35 @@
     el.onanimationend = e => { if (e.pseudoElement === '::after') el.classList.remove('is-hit'); }; // the shine ends last
   }
   const CHECKS = ['check', 'add']; // the answer-checking actions, shown only when there is an answer to check
-  /** Next while there is no way on yet: greyed in its place */
-  function waitingNext() { return h('button', { class: 'btn btn--primary', type: 'button', 'data-btn': 'next', 'aria-disabled': 'true', text: 'Next' }); }
+
+  /* ---------- free navigation: Back and Next are always live ----------
+     Next takes the screen's own way on when it is ready (a recap's next statement, a shown answer's Next); at any other
+     moment it moves the learner on: a question records its answer and continues as if shown (the two-tries path), a
+     feedback screen continues past the question it answers, any other screen goes to its next. Back walks the history,
+     or the lesson order when there is none (after a jump). A double tap counts once. */
+  const NAV_GAP = 450;
+  let lastNav = 0;
+  function navTap() { const t = performance.now(); if (t - lastNav < NAV_GAP) return false; lastNav = t; return true; }
+  const neighbour = (page, step) => {
+    const ord = ICM.order[page.path] || [], i = ord.indexOf(page.id);
+    for (let k = i + step; i >= 0 && k >= 0 && k < ord.length; k += step) if (ICM.pages[ord[k]].kind !== 'feedback') return ord[k];
+    return null;
+  };
+  function originOf(page, ctx) {
+    const id = (ctx && ctx.data && ctx.data.origin) || store.s.originQuestionId;
+    return page.kind === 'feedback' && id && ICM.pages[id] && ICM.pages[id].solve ? id : null;
+  }
+  function forwardOf(page, ctx) {
+    const origin = originOf(page, ctx);
+    if (origin) return () => E.solve(origin);
+    if (page.solve) return () => E.solve(page.id);
+    const t = typeof page.next === 'function' ? page.next(ctx) : page.next;
+    if (t && ICM.pages[t]) return () => E.next();
+    const n = neighbour(page, 1);
+    return n ? () => E.go(n) : null;
+  }
+  E.forward = function () { if (!cur) return; const f = forwardOf(cur.page, cur.ctx); if (f) f(); };
+
   function renderButtons() {
     if (!cur) return;
     const { page, ctx } = cur;
@@ -260,14 +287,25 @@
     const ae = document.activeElement;
     const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae) || dom.play.contains(ae)) ? ae.dataset.btn : null;
     dom.right.innerHTML = ''; dom.nextSlot.innerHTML = ''; dom.play.innerHTML = '';
+    // Next, top right: always live while there is somewhere to go; data-ready marks the screen's own way on as open
+    const own = list.find(b => b.id === 'next' && !b.round), ownReady = !!own && ctx.isReady() && own.enabled !== false;
+    const fwd = forwardOf(page, ctx);
+    const nx = h('button', { class: 'btn btn--primary', type: 'button', 'data-btn': 'next', 'data-ready': String(ownReady), 'aria-disabled': String(!own && !fwd), text: own ? own.label : 'Next' });
+    nx.addEventListener('click', () => {
+      if (nx.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !navTap()) return;
+      ICM.sfx.unlock(); ICM.sfx.click(); hit(nx); dom.right._hit = { id: 'next', t: performance.now() };
+      if (own && ctx.isReady() && own.enabled !== false) own.run(ctx); else E.forward();
+    });
+    dom.nextSlot.append(nx);
+    { const lh = dom.right._hit, since = lh ? performance.now() - lh.t : Infinity; if (since < HIT_MS && lh.id === 'next') hit(nx, since); }
     for (const b of list) {
+      if (b === own) continue;
       const enabled = ctx.isReady() && b.enabled !== false;
       // Check (and Add pair, its twin on the explore screens) appears only once there is an answer to check
       if (CHECKS.includes(b.id) && !enabled) continue;
-      const isNext = b.id === 'next';
       const el = b.round
         ? h('button', { class: 'btn-play', type: 'button', 'data-btn': b.id || b.label, 'data-primary': 'true', 'aria-label': b.label, title: b.label, 'aria-disabled': String(!enabled), html: ICONS.playRound })
-        : h('button', { class: 'btn ' + (isNext || b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
+        : h('button', { class: 'btn ' + (b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
       if (!b.round) el.textContent = b.label;
       el.addEventListener('click', () => {
         if (el.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !ctx.isReady()) return;
@@ -276,29 +314,27 @@
         else { hit(el); dom.right._hit = { id: b.id || b.label, t: performance.now() }; } // the button that replaces it on the next screen finishes the spring
         b.run(ctx);
       });
-      // Next goes to the top-right panel beside Back; every other action stays in the screen's action slot
-      (b.round ? dom.play : isNext ? dom.nextSlot : dom.right).append(el);
+      // every action but Next stays in the screen's action slot (Next is the top-right panel's, above)
+      (b.round ? dom.play : dom.right).append(el);
       const lastHit = dom.right._hit;
       const since = lastHit ? performance.now() - lastHit.t : Infinity;
       if (!b.round && since < HIT_MS && lastHit.id === (b.id || b.label)) hit(el, since);
     }
-    // no way on yet (a question, a retry): Next waits greyed in its place, so the panel never changes shape
-    if (!dom.nextSlot.childElementCount) dom.nextSlot.append(waitingNext());
     // a new action (Check, Try again …) rises into the slot; a re-render of the same buttons does not animate
     const ids = [...dom.right.children].map(el => el.dataset.btn).join('|');
     if (!cfg.reducedMotion && dom.right._ids !== ids) [...dom.right.children].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: cfg.ms(340), delay: cfg.ms(i * 50), easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }));
-    // sound: Check arriving swishes in; Next opening glints once
+    // sound: Check arriving swishes in; Next glints once when the screen's own way on opens
     const had = (dom.right._ids || '').split('|');
     if (dom.right._ids !== ids && [...dom.right.children].some(el => CHECKS.includes(el.dataset.btn) && !had.includes(el.dataset.btn))) ICM.sfx.swish();
-    const nx = dom.nextSlot.firstChild;
-    if (nx && nx.getAttribute('aria-disabled') === 'false' && dom.right._on != null && !dom.right._on.split('|').includes('next')) ICM.sfx.glint();
+    const live = el => el.classList.contains('btn--primary') && el.getAttribute('aria-disabled') === 'false' && (el.dataset.btn !== 'next' || el.dataset.ready === 'true');
+    if (ownReady && dom.right._on != null && !dom.right._on.split('|').includes('next')) ICM.sfx.glint();
     // a primary that comes alive (Check once an answer is in, Next once the screen is done) pulses once where it stands
-    const on = [...dom.right.children, ...dom.nextSlot.children].filter(el => el.classList.contains('btn--primary') && el.getAttribute('aria-disabled') === 'false').map(el => el.dataset.btn).join('|');
-    const pulse = el => { if (el.getAttribute('aria-disabled') === 'false' && el.classList.contains('btn--primary') && !dom.right._on.split('|').includes(el.dataset.btn)) el.animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: .4 }, { transform: 'none' }], { duration: cfg.ms(420), easing: 'ease-out' }); };
+    const on = [...dom.right.children, ...dom.nextSlot.children].filter(live).map(el => el.dataset.btn).join('|');
+    const pulse = el => { if (live(el) && !dom.right._on.split('|').includes(el.dataset.btn)) el.animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: .4 }, { transform: 'none' }], { duration: cfg.ms(420), easing: 'ease-out' }); };
     if (!cfg.reducedMotion && dom.right._on != null) { if (dom.right._ids === ids) [...dom.right.children].forEach(pulse); [...dom.nextSlot.children].forEach(pulse); }
     dom.right._ids = ids; dom.right._on = on;
     if (focusedId) { const f = document.querySelector(`:is(.nav__right, .topnav__next, .playslot) [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
-    dom.backBtn.setAttribute('aria-disabled', String(!history().length));
+    dom.backBtn.setAttribute('aria-disabled', String(!history().length && !neighbour(page, -1)));
     renderProgress(page);
     if (v.trayPlace) v.trayPlace();
   }
@@ -461,6 +497,8 @@
       const L = B.x + (B.w - z * hw) / 2 - z * hx;
       let T = B.y + (B.h - z * vh) / 2 - z * vy;
       T = Math.max(T, B.y - z * vy); // never above the band (the narrator)
+      // a page that lays itself out with its number tray (the division tables) gives its own top, in stage units
+      if (page.frameTop != null) T = typeof page.frameTop === 'function' ? page.frameTop() : page.frameTop;
       const su = '100cqw / 1600';
       css = `--u: calc(${su} * ${z.toFixed(4)}); left: calc(${su} * ${L.toFixed(1)}); top: calc(${su} * ${T.toFixed(1)}); width: calc(${su} * ${(1190 * z).toFixed(1)}); height: calc(${su} * ${(558 * z).toFixed(1)});`;
     }
@@ -481,7 +519,12 @@
     dom.work.innerHTML = ''; dom.ghost.innerHTML = ''; dom.pop.innerHTML = '';
     dom.work.className = 'work view-' + (page.view || 'none');
     document.getElementById('app').classList.toggle('is-title', page.kind === 'title');
-    document.getElementById('app').classList.toggle('is-stack', page.layout === 'stack'); // tray and actions centred under the panel
+    const app = document.getElementById('app');
+    app.classList.toggle('is-stack', page.layout === 'stack'); // tray and actions centred under the panel
+    // layout 'table': the tray centred right under the panels, at the page's own height (stage units); actions stay bottom-right
+    app.classList.toggle('is-table', page.layout === 'table');
+    const trayTop = page.layout === 'table' && page.trayTop != null ? (typeof page.trayTop === 'function' ? page.trayTop() : page.trayTop) : null;
+    if (trayTop != null) app.style.setProperty('--tray-top', trayTop.toFixed(1)); else app.style.removeProperty('--tray-top');
     applyFrame(page, !o.instant && cur && cur.page.group === page.group && cur.page.id !== page.id);
     E._tok = (E._tok || 0) + 1;
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();
@@ -548,11 +591,11 @@
     const pref = ctx.data.focus;
     if (pref && pref.isConnected) { pref.focus({ preventScroll: true }); return; }
     if (document.activeElement && document.activeElement !== document.body && document.body.contains(document.activeElement) && !dom.work.contains(document.activeElement)) {
-      const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right, .topnav__next')) b.focus({ preventScroll: true });
+      const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[data-ready="true"]'); if (b && document.activeElement.closest('.nav__right, .topnav__next')) b.focus({ preventScroll: true });
       return;
     }
     // the title's round play button is not auto-focused (no focus ring on arrival); Tab reaches it
-    const b = dom.play.childElementCount ? null : dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]');
+    const b = dom.play.childElementCount ? null : dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[data-ready="true"]');
     if (b) b.focus({ preventScroll: true });
   }
 
@@ -577,7 +620,8 @@
   };
 
   E.back = function () {
-    const hist = history(); if (!hist.length) return;
+    const hist = history();
+    if (!hist.length) { const p = cur && neighbour(cur.page, -1); if (p) E.go(p, { back: true, replace: true }); return; } // after a jump: the lesson order
     let id = hist.pop();
     while (ICM.pages[id] && ICM.pages[id].skipOnBack && hist.length) id = hist.pop();
     store.save();

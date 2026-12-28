@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-GB">
 <head>
-<!-- built 2026-12-28T14:50:00.548Z by tools/build.mjs from 28 source files; edit the sources, not this file -->
+<!-- built 2026-12-28T16:06:05.712Z by tools/build.mjs from 28 source files; edit the sources, not this file -->
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Ice Cave Maths • Factors and Multiples</title>
@@ -172,15 +172,16 @@ html.reduced-motion .narr__text .w { transform: none; transition: opacity .16s e
 .nav__right .btn--primary[aria-disabled="false"] { --glow: drop-shadow(0 0 calc(var(--u)*14) #ffda6966); } /* the live action glows softly */
 /* layout 'stack' (the pair screens, after the reference mockup): under the panel, the number tray centred on the stage
    (label pill 583–628, bar 635–764) and under it the actions centred side by side (785–866), at the mockup's sizes.
-   Not on phones (compact) or in portrait, which keep their own arrangements. */
-html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray { left: calc(var(--u)*800); top: calc(var(--u)*583); transform: translateX(-50%); gap: calc(var(--u)*7); }
-html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label { font-size: max(16px, calc(var(--u)*30)); padding: calc(var(--u)*7) calc(var(--u)*34) calc(var(--u)*8); }
-html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label::before,
-html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label::after { width: calc(var(--u)*140); }
-html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label::before { right: calc(100% + var(--u)*18); }
-html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label::after { left: calc(100% + var(--u)*18); }
-html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__row { gap: calc(var(--u)*17); padding: calc(var(--u)*18) calc(var(--u)*24); border-radius: calc(var(--u)*38); }
-html:not(.portrait-ok) .app.is-stack:not(.is-compact) .opt { width: calc(var(--u)*88); height: calc(var(--u)*88); font-size: calc(var(--u)*46); }
+   Not on phones (compact) or in portrait, which keep their own arrangements. Layout 'table' (the division tables) uses the
+   same tray, centred right under its panels at the height the page gives (--tray-top, stage units); its actions stay bottom-right. */
+html:not(.portrait-ok) .app:is(.is-stack, .is-table):not(.is-compact) .numtray { left: calc(var(--u)*800); top: calc(var(--u) * var(--tray-top, 583)); transform: translateX(-50%); gap: calc(var(--u)*7); }
+html:not(.portrait-ok) .app:is(.is-stack, .is-table):not(.is-compact) .numtray__label { font-size: max(16px, calc(var(--u)*30)); padding: calc(var(--u)*7) calc(var(--u)*34) calc(var(--u)*8); }
+html:not(.portrait-ok) .app:is(.is-stack, .is-table):not(.is-compact) .numtray__label::before,
+html:not(.portrait-ok) .app:is(.is-stack, .is-table):not(.is-compact) .numtray__label::after { width: calc(var(--u)*140); }
+html:not(.portrait-ok) .app:is(.is-stack, .is-table):not(.is-compact) .numtray__label::before { right: calc(100% + var(--u)*18); }
+html:not(.portrait-ok) .app:is(.is-stack, .is-table):not(.is-compact) .numtray__label::after { left: calc(100% + var(--u)*18); }
+html:not(.portrait-ok) .app:is(.is-stack, .is-table):not(.is-compact) .numtray__row { gap: calc(var(--u)*17); padding: calc(var(--u)*18) calc(var(--u)*24); border-radius: calc(var(--u)*38); }
+html:not(.portrait-ok) .app:is(.is-stack, .is-table):not(.is-compact) .opt { width: calc(var(--u)*88); height: calc(var(--u)*88); font-size: calc(var(--u)*46); }
 html:not(.portrait-ok) .app.is-stack:not(.is-compact) .nav__right { right: auto; left: 50%; transform: translate(-50%, -50%); gap: calc(var(--u)*31); }
 html:not(.portrait-ok) .app.is-stack:not(.is-compact) .nav__right .btn { --h: calc(var(--u)*81); }
 html:not(.portrait-ok) .app.is-stack:not(.is-compact) .nav__right .btn--primary { min-width: calc(var(--u)*337); font-size: calc(var(--h) * .56); }
@@ -592,7 +593,9 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .side__eq { color: var(--frost); }
 .units--side { position: relative; display: flex; flex-wrap: wrap; justify-content: center; }
 .units--side .ugroup { padding: calc(var(--u)*5); gap: calc(var(--u)*5); border-radius: calc(var(--u)*10); }
-.units--side .unit { width: calc(var(--u)*20); height: calc(var(--u)*20); border-radius: calc(var(--u)*5); }
+.units--side .unit { width: calc(var(--u)*24); height: calc(var(--u)*24); border-radius: calc(var(--u)*6); }
+/* rows of 1: one tidy block six across (the reference card), each cube still in its own row frame */
+.units--side.units--ones { display: grid; grid-template-columns: repeat(6, auto); justify-content: center; }
 .unit.is-rem { background: linear-gradient(145deg, #fff5f0, #ffb59c 60%, #e0704f); box-shadow: inset 1px 1px 2px #fff, 0 2px 0 #b2462a; }
 .ugroup.is-left { border-color: var(--error) !important; border-style: dashed; background: #ff987b1a !important; }
 .drow.is-link { box-shadow: inset 0 0 0 2px #9ff2c9aa; background: #56e6a414; }
@@ -1980,7 +1983,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
     const el = trayEl(); if (!el || el.hidden) return;
     el.style.marginLeft = '';
     const app = document.getElementById('app');
-    if (app.classList.contains('is-stack') && !app.classList.contains('is-compact')) return; // layout 'stack': the tray sits above the actions by design
+    if ((app.classList.contains('is-stack') || app.classList.contains('is-table')) && !app.classList.contains('is-compact')) return; // layouts 'stack' and 'table': the tray has its own place under the panels
     const right = document.querySelector('.nav__right'); if (!right || !right.childElementCount || getComputedStyle(el).position !== 'absolute') return;
     const u = app.getBoundingClientRect().width / 1600;
     const tr = el.getBoundingClientRect(), rr = right.getBoundingClientRect();
@@ -2839,17 +2842,27 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
   /** rows on show for a table page: its own divisors, or the one row the first screen points at (upto 0) */
   const shownRows = upto => Math.max(1, upto || 0);
   const tableH = k => 66 + k * 66 + 12; // heading, k rows on a 66-unit pitch, bottom padding
+  /* Placement (stage units, layout 'table'): the table and the cube panel side by side at one height, the number tray
+     right under them, the three centred as one block between the caption and the foot of the stage. The panels never
+     drop below MIN_H (a short table keeps the proportions of a full card, so the cube grid has room), and grow by a row
+     at a time from there; the block re-centres as it grows (a 33-unit glide per row). */
+  const STACK = { top: 166, bottom: 880, minH: 336, gap: 32, tray: 181 };
+  const panelH = rows => Math.max(STACK.minH, tableH(rows));
+  const panelTop = rows => STACK.top + (STACK.bottom - STACK.top - (panelH(rows) + STACK.gap + STACK.tray)) / 2;
+  const SLAB_Y = -8; // the panels' top edge in work units
+  const placing = rowsOf => ({ layout: 'table', frameTop: () => panelTop(rowsOf()) - SLAB_Y, trayTop: () => panelTop(rowsOf()) + panelH(rowsOf()) + STACK.gap });
   function buildTable(ctx, n, rows, o) {
     o = o || {};
     const d = ctx.data;
     // step by step: the table holds only the divisions checked so far and the one being checked; nothing waits ahead
     // of the learner. Arriving from the table's previous screen, the panel grows by the new row and the row slides in.
     const shown = Math.max(1, rows.length);
-    const sl = slab(ctx.root, 0, -8, o.slabW || 868, tableH(shown));
+    const sl = slab(ctx.root, 0, SLAB_Y, o.slabW || 868, panelH(shown));
+    d.tableSlab = sl; d.panelH = panelH(shown);
     const pp = ctx.fromId && ICM.pages[ctx.fromId];
     const before = pp && pp.view === 'table' && pp.n === n && pp.upto != null ? shownRows(pp.upto) : null;
     const grow = !ctx.instant && before != null && before < shown;
-    if (grow) ICM.anim(sl, [{ height: `calc(var(--u)*${tableH(before)})` }, { height: `calc(var(--u)*${tableH(shown)})` }], { duration: 380, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    if (grow && panelH(before) < panelH(shown)) ICM.anim(sl, [{ height: `calc(var(--u)*${panelH(before)})` }, { height: `calc(var(--u)*${panelH(shown)})` }], { duration: 380, easing: 'cubic-bezier(.2,.8,.25,1)' });
     const t = h('div', { class: 'dtable', role: 'table', 'aria-label': `Checking divisors of ${n}` });
     place(t, 24, 4);
     t.append(h('div', { class: 'dtable__h', role: 'columnheader', text: 'Division' }), h('div', { class: 'dtable__h', role: 'columnheader', text: 'Factor pair' }));
@@ -2917,15 +2930,20 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
     const g = unitGroups(n, block ? n : d, { cols: block ? 6 : d, label: block ? `${n} cubes` : r ? `${n} cubes: ${q} rows of ${d} and ${r} left over` : `${n} cubes in ${q} rows of ${d}` });
     g.wrap.style.position = 'relative'; g.wrap.style.gap = `calc(var(--u)*${d >= 4 ? 8 : 6})`; g.wrap.style.justifyContent = 'center';
     g.wrap.classList.add('units--side');
+    if (d === 1) g.wrap.classList.add('units--ones'); // rows of 1: a tidy block six across, not a ragged wrap
     const head = h('div', { class: 'ulabel side__head', text: block ? `${n} cubes` : `${n} cubes in rows of ${d}` });
     const lab = h('div', { class: 'ulabel side__eq', text: r ? `${n} = ${d} × ${q} + ${r}` : '' });
     const panel = h('div', { class: 'side', style: 'position:absolute' }, head, g.wrap, lab);
     place(panel, SIDE.x + 12, SIDE.y + 18, SIDE.w - 24);
     ctx.root.append(panel);
     const full = g.groups.filter(x => +x.dataset.k === (block ? n : d)), last = block ? null : g.groups.find(x => +x.dataset.k < d);
-    // the slab hugs the model (measured once laid out)
+    // beside a table the two panels share one height: the table's, or the model's if that needs more (both then grow)
     const sl = slab(ctx.root, SIDE.x, SIDE.y, SIDE.w, 200); ctx.root.insertBefore(sl, panel);
-    const fit = () => { const b = local(panel); sl.style.height = `calc(var(--u)*${Math.ceil(b.h + 36)})`; };
+    const fit = () => {
+      const H = Math.max(Math.ceil(local(panel).h + 36), ctx.data.panelH || 0);
+      sl.style.height = `calc(var(--u)*${H})`;
+      if (ctx.data.tableSlab && H > ctx.data.panelH) ctx.data.tableSlab.style.height = `calc(var(--u)*${H})`;
+    };
     fit(); requestAnimationFrame(fit);
     full.forEach(x => x.classList.add('is-on'));
     const showLeft = () => { if (last) { last.classList.add('is-left'); last.querySelectorAll('.unit').forEach(u => u.classList.add('is-rem')); } };
@@ -2955,6 +2973,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
     const isQ = o.phase === 'ask';
     return {
       id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'table', frame: 'concept', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone, n: o.n, upto: o.upto, withList: !!o.withList,
+      ...placing(() => shownRows(o.upto)),
       build(ctx) {
         buildTable(ctx, o.n, spec(o.n, o.upto, o.phase), o);
         const last = ctx.data.rowEls[ctx.data.rowEls.length - 1];
@@ -3014,6 +3033,8 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
   function quotientFail(o) {
     return {
       id: o.id, src: o.src, kind: 'feedback', view: 'table', frame: 'concept', group: o.group, concept: o.concept, path: 'main',
+      // placed like the question it answers (its rows are that question's rows)
+      ...placing(() => { const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0]; return shownRows((store.s.lastAttempt[origin] || o.sample).d); }),
       line(ctx) { const a = ctx.data.att; return `Not quite! ${a.d} × ${a.choice} gives ${a.d * a.choice}.`; },
       build(ctx) {
         const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0];
@@ -5995,6 +6016,8 @@ window.ICM.frameY = {
       const L = B.x + (B.w - z * hw) / 2 - z * hx;
       let T = B.y + (B.h - z * vh) / 2 - z * vy;
       T = Math.max(T, B.y - z * vy); // never above the band (the narrator)
+      // a page that lays itself out with its number tray (the division tables) gives its own top, in stage units
+      if (page.frameTop != null) T = typeof page.frameTop === 'function' ? page.frameTop() : page.frameTop;
       const su = '100cqw / 1600';
       css = `--u: calc(${su} * ${z.toFixed(4)}); left: calc(${su} * ${L.toFixed(1)}); top: calc(${su} * ${T.toFixed(1)}); width: calc(${su} * ${(1190 * z).toFixed(1)}); height: calc(${su} * ${(558 * z).toFixed(1)});`;
     }
@@ -6015,7 +6038,12 @@ window.ICM.frameY = {
     dom.work.innerHTML = ''; dom.ghost.innerHTML = ''; dom.pop.innerHTML = '';
     dom.work.className = 'work view-' + (page.view || 'none');
     document.getElementById('app').classList.toggle('is-title', page.kind === 'title');
-    document.getElementById('app').classList.toggle('is-stack', page.layout === 'stack'); // tray and actions centred under the panel
+    const app = document.getElementById('app');
+    app.classList.toggle('is-stack', page.layout === 'stack'); // tray and actions centred under the panel
+    // layout 'table': the tray centred right under the panels, at the page's own height (stage units); actions stay bottom-right
+    app.classList.toggle('is-table', page.layout === 'table');
+    const trayTop = page.layout === 'table' && page.trayTop != null ? (typeof page.trayTop === 'function' ? page.trayTop() : page.trayTop) : null;
+    if (trayTop != null) app.style.setProperty('--tray-top', trayTop.toFixed(1)); else app.style.removeProperty('--tray-top');
     applyFrame(page, !o.instant && cur && cur.page.group === page.group && cur.page.id !== page.id);
     E._tok = (E._tok || 0) + 1;
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();

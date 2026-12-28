@@ -120,7 +120,7 @@
     const el = trayEl(); if (!el || el.hidden) return;
     el.style.marginLeft = '';
     const app = document.getElementById('app');
-    if (app.classList.contains('is-stack') && !app.classList.contains('is-compact')) return; // layout 'stack': the tray sits above the actions by design
+    if ((app.classList.contains('is-stack') || app.classList.contains('is-table')) && !app.classList.contains('is-compact')) return; // layouts 'stack' and 'table': the tray has its own place under the panels
     const right = document.querySelector('.nav__right'); if (!right || !right.childElementCount || getComputedStyle(el).position !== 'absolute') return;
     const u = app.getBoundingClientRect().width / 1600;
     const tr = el.getBoundingClientRect(), rr = right.getBoundingClientRect();

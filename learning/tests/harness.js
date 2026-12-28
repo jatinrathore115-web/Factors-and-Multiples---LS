@@ -56,12 +56,13 @@ async function press(p, sel) {
   // find and press in one step, so a re-render between finding and pressing cannot leave a stale or missing button
   return p.waitForFunction(sel => { const b = document.querySelector(sel); if (!b) return false; b.click(); return b.dataset.btn; }, sel, { timeout: 15000 }).then(h => h.jsonValue());
 }
-const button = (p, id) => press(p, `:is(.nav__right, .topnav, .playslot) [data-btn="${id}"][aria-disabled="false"]`);
+// Next is always live (free navigation); tests press it once the screen's own way on is open (data-ready), as a learner would
+const button = (p, id) => press(p, `:is(.nav__right, .topnav, .playslot) [data-btn="${id}"][aria-disabled="false"]` + (id === 'next' ? '[data-ready="true"]' : ''));
 // the page's main action: an action button at the bottom right, else Next in the top-right panel
 async function primary(p) {
-  await p.waitForFunction(() => !!document.querySelector('.playslot [data-primary][aria-disabled="false"], .nav__right .btn--primary[aria-disabled="false"], .topnav [data-btn="next"][aria-disabled="false"]'), null, { timeout: 15000 });
+  await p.waitForFunction(() => !!document.querySelector('.playslot [data-primary][aria-disabled="false"], .nav__right .btn--primary[aria-disabled="false"], .topnav [data-btn="next"][data-ready="true"]'), null, { timeout: 15000 });
   // the bar re-renders when a page becomes ready, so find and press the live button in one step (retrying across a re-render)
-  return p.waitForFunction(() => { const b = document.querySelector('.playslot [data-primary][aria-disabled="false"]') || document.querySelector('.nav__right .btn--primary[aria-disabled="false"]') || document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'); if (!b) return false; b.click(); return b.dataset.btn; }, null, { timeout: 15000 }).then(h => h.jsonValue());
+  return p.waitForFunction(() => { const b = document.querySelector('.playslot [data-primary][aria-disabled="false"]') || document.querySelector('.nav__right .btn--primary[aria-disabled="false"]') || document.querySelector('.topnav [data-btn="next"][data-ready="true"]'); if (!b) return false; b.click(); return b.dataset.btn; }, null, { timeout: 15000 }).then(h => h.jsonValue());
 }
 /** choose value v for the i-th answer slot on the work area: tap the slot, then the number in the bottom tray */
 async function pick(p, i, v) {

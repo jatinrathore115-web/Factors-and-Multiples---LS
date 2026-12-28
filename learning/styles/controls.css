@@ -224,7 +224,9 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .side__eq { color: var(--frost); }
 .units--side { position: relative; display: flex; flex-wrap: wrap; justify-content: center; }
 .units--side .ugroup { padding: calc(var(--u)*5); gap: calc(var(--u)*5); border-radius: calc(var(--u)*10); }
-.units--side .unit { width: calc(var(--u)*20); height: calc(var(--u)*20); border-radius: calc(var(--u)*5); }
+.units--side .unit { width: calc(var(--u)*24); height: calc(var(--u)*24); border-radius: calc(var(--u)*6); }
+/* rows of 1: one tidy block six across (the reference card), each cube still in its own row frame */
+.units--side.units--ones { display: grid; grid-template-columns: repeat(6, auto); justify-content: center; }
 .unit.is-rem { background: linear-gradient(145deg, #fff5f0, #ffb59c 60%, #e0704f); box-shadow: inset 1px 1px 2px #fff, 0 2px 0 #b2462a; }
 .ugroup.is-left { border-color: var(--error) !important; border-style: dashed; background: #ff987b1a !important; }
 .drow.is-link { box-shadow: inset 0 0 0 2px #9ff2c9aa; background: #56e6a414; }

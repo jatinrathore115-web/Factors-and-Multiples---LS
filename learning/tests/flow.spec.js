@@ -258,7 +258,7 @@ test('two-tries rule: a second wrong try shows the answer with its model, then N
     assert.equal(await p.evaluate(() => document.querySelector('.narr__text').textContent), await p.evaluate(i => ICM.pages[i].line, id), 'Try again shows the instruction, not the intro');
     if (spec.pick != null || spec.pair) assert.equal(await p.locator('.work .ice--socket[data-value]').count(), 0, 'Try again cleared the slot');
     await H.answer(p, id, spec); await p.waitForFunction(f => ICM.test.current() === f, fail);
-    await p.waitForFunction(() => document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'), null, { timeout: 20000 });
+    await p.waitForFunction(() => document.querySelector('.topnav [data-btn="next"][data-ready="true"]'), null, { timeout: 20000 });
     await H.button(p, 'next');
     await p.waitForFunction(f => ICM.test.current() !== f, fail); return H.settle(p);
   };
@@ -353,6 +353,29 @@ test('drag labels on 132 with a real pointer drag', async () => {
   await H.button(p, 'next');
   await p.waitForFunction(() => ICM.test.current() === '133');
   noErrors(p);
+});
+
+test('Back and Next are always live: Next moves on at any moment, Back walks back even after a jump', async () => {
+  const p = await H.open(browser);
+  // an unanswered question: both live; Next moves on with the answer recorded, as if shown
+  await H.jump(p, '037');
+  assert.equal(await p.locator('.topnav [data-btn="back"][aria-disabled="false"]').count(), 1, 'Back is not live');
+  assert.equal(await p.locator('.topnav [data-btn="next"][aria-disabled="false"]').count(), 1, 'Next is not live on a question');
+  await p.locator('.topnav [data-btn="next"]').click();
+  await p.waitForFunction(() => ICM.test.current() !== '037');
+  assert.ok(['038', '039'].includes(await H.current(p)), 'Next did not move on from the question: ' + await H.current(p));
+  // mid-narration on an explanation: Next still moves on at once
+  await p.evaluate(() => ICM.test.go('042')); await p.waitForFunction(() => ICM.test.current() === '042');
+  await p.waitForTimeout(500); // past the double-tap guard
+  await p.locator('.topnav [data-btn="next"]').click();
+  await p.waitForFunction(() => ICM.test.current() === '043', null, { timeout: 5000 });
+  // a fresh visit that lands on a screen has no history: Back goes to the previous screen in order
+  const q = await H.open(browser);
+  await H.jump(q, '044'); await q.waitForTimeout(500);
+  await q.locator('.topnav [data-btn="back"]').click();
+  await q.waitForFunction(() => ICM.test.current() !== '044', null, { timeout: 5000 });
+  assert.equal(await H.current(q), '043');
+  noErrors(p); noErrors(q);
 });
 
 test('no replay / pause / sound / settings bar; the slide panel sits in the top-right corner; the pause veil still resumes after many page changes', async () => {
@@ -498,12 +521,12 @@ test('screens of one concept keep their panels still (table, products, board)', 
   // each screen is centred on the stage on its own, so the panel may glide sideways; its height, size and row line stay put
   const slabs = async id => { await H.jump(p, id); return p.evaluate(() => [...document.querySelectorAll('#work .slab')].map(s => { const r = s.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(','); })); };
   // (017 hugs its two pair groups and grows from 018: review, screen 17)
-  // (the division tables build step by step: same top edge and width, growing by a row at a time)
+  // (the division tables build step by step: same width, growing by a row at a time; the block re-centres as it grows)
   for (const [a, b, grows] of [['037', '049', true], ['037', '059', true], ['060', '072', true], ['018', '020', false]]) {
     const sa = await slabs(a), sb = await slabs(b);
     if (!grows) { assert.equal(sa[0], sb[0], `main panel moved between ${a} and ${b}`); continue; }
     const [ta, wa, ha] = sa[0].split(',').map(Number), [tb, wb, hb] = sb[0].split(',').map(Number);
-    assert.ok(ta === tb && wa === wb && ha <= hb, `table panel moved or shrank between ${a} and ${b}: ${sa[0]} → ${sb[0]}`);
+    assert.ok(wa === wb && ha <= hb && tb <= ta, `table panel changed width or shrank between ${a} and ${b}: ${sa[0]} → ${sb[0]}`);
   }
   // the multiples panel hugs its rows (review rule 2): it keeps its place and width and only grows along a run
   // (from 090, where the product rows start; 088–089's two recall rows give way to 6 × 1)
@@ -514,13 +537,23 @@ test('screens of one concept keep their panels still (table, products, board)', 
   }
   await H.jump(p, '107');
   assert.equal(await p.locator('.prow-slot, .collect-slot').count(), 0, 'no empty placeholder rows in the multiples panel');
-  // the division table builds step by step: only the rows checked so far and the one being checked, the panel growing
-  // by one row at a time from the same top edge (nothing waits ahead of the learner)
+  // the division table builds step by step: only the rows checked so far and the one being checked (nothing waits ahead of
+  // the learner). A short table keeps a full card's height (so 037 and 040 sit alike); from four rows the panel grows
   const table = async id => { await H.jump(p, id); return p.evaluate(() => ({ rows: document.querySelectorAll('.dtable .drow').length / 2, slab: (s => [Math.round(s.top), Math.round(s.height)])(document.querySelector('#work .slab').getBoundingClientRect()) })); };
   const t37 = await table('037'), t40 = await table('040'), t53 = await table('053');
   assert.deepEqual([t37.rows, t40.rows, t53.rows], [1, 2, 6]);
-  assert.ok(t37.slab[0] === t40.slab[0] && t40.slab[0] === t53.slab[0], 'the table panel moved as it grew');
-  assert.ok(t37.slab[1] < t40.slab[1] && t40.slab[1] < t53.slab[1], 'the table panel did not grow with its rows');
+  assert.deepEqual(t37.slab, t40.slab, 'a short table changed size or place');
+  // the table and its cube panel share one height; the number tray sits right under them, centred on the stage
+  await H.jump(p, '037'); await p.waitForTimeout(700); // the tray has risen into place
+  const lay = await p.evaluate(() => {
+    const a = document.getElementById('app').getBoundingClientRect(), u = a.width / 1600;
+    const sl = [...document.querySelectorAll('#work .slab')].map(s => s.getBoundingClientRect()), t = document.querySelector('.numtray:not([hidden])').getBoundingClientRect();
+    return { heights: sl.map(r => Math.round(r.height / u)), tops: sl.map(r => Math.round((r.top - a.top) / u)), gap: (t.top - Math.max(...sl.map(r => r.bottom))) / u, dx: (t.left + t.width / 2 - (a.left + a.width / 2)) / u };
+  });
+  assert.equal(new Set(lay.heights).size, 1, 'table and cube panels differ in height: ' + lay.heights);
+  assert.equal(new Set(lay.tops).size, 1, 'table and cube panels are not top-aligned: ' + lay.tops);
+  assert.ok(lay.gap >= 16 && lay.gap <= 48 && Math.abs(lay.dx) <= 2, 'the tray is not right under the panels: ' + JSON.stringify(lay));
+  assert.ok(t40.slab[1] < t53.slab[1], 'the table panel did not grow with its rows');
   noErrors(p);
 });
 

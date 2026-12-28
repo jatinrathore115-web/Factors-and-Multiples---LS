@@ -132,9 +132,11 @@
           } }
         ];
       },
-      /** after a second wrong try: record a correct pair as found here; returns the success state */
+      /** after a second wrong try (or a skip with Next): record a correct pair as found here; returns the success state.
+          Skipped without a pair, it records the first pair of the target not found yet. */
       solve(p) {
         const t = o.target;
+        if (!p) { const have = new Set(store.pairsFor(t).map(x => x.key)), ps = M.pairs(t); const [a, b] = ps.find(([x, y]) => !have.has(M.key(x, y))) || ps[0]; p = { a, b }; }
         store.addPair(t, p.a, p.b, o.id);
         store.setSelected(o.id, [p.a, p.b]);
         const count = store.pairsFor(t).length;

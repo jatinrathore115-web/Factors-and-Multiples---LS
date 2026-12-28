@@ -125,17 +125,27 @@
   /** rows on show for a table page: its own divisors, or the one row the first screen points at (upto 0) */
   const shownRows = upto => Math.max(1, upto || 0);
   const tableH = k => 66 + k * 66 + 12; // heading, k rows on a 66-unit pitch, bottom padding
+  /* Placement (stage units, layout 'table'): the table and the cube panel side by side at one height, the number tray
+     right under them, the three centred as one block between the caption and the foot of the stage. The panels never
+     drop below MIN_H (a short table keeps the proportions of a full card, so the cube grid has room), and grow by a row
+     at a time from there; the block re-centres as it grows (a 33-unit glide per row). */
+  const STACK = { top: 166, bottom: 880, minH: 336, gap: 32, tray: 181 };
+  const panelH = rows => Math.max(STACK.minH, tableH(rows));
+  const panelTop = rows => STACK.top + (STACK.bottom - STACK.top - (panelH(rows) + STACK.gap + STACK.tray)) / 2;
+  const SLAB_Y = -8; // the panels' top edge in work units
+  const placing = rowsOf => ({ layout: 'table', frameTop: () => panelTop(rowsOf()) - SLAB_Y, trayTop: () => panelTop(rowsOf()) + panelH(rowsOf()) + STACK.gap });
   function buildTable(ctx, n, rows, o) {
     o = o || {};
     const d = ctx.data;
     // step by step: the table holds only the divisions checked so far and the one being checked; nothing waits ahead
     // of the learner. Arriving from the table's previous screen, the panel grows by the new row and the row slides in.
     const shown = Math.max(1, rows.length);
-    const sl = slab(ctx.root, 0, -8, o.slabW || 868, tableH(shown));
+    const sl = slab(ctx.root, 0, SLAB_Y, o.slabW || 868, panelH(shown));
+    d.tableSlab = sl; d.panelH = panelH(shown);
     const pp = ctx.fromId && ICM.pages[ctx.fromId];
     const before = pp && pp.view === 'table' && pp.n === n && pp.upto != null ? shownRows(pp.upto) : null;
     const grow = !ctx.instant && before != null && before < shown;
-    if (grow) ICM.anim(sl, [{ height: `calc(var(--u)*${tableH(before)})` }, { height: `calc(var(--u)*${tableH(shown)})` }], { duration: 380, easing: 'cubic-bezier(.2,.8,.25,1)' });
+    if (grow && panelH(before) < panelH(shown)) ICM.anim(sl, [{ height: `calc(var(--u)*${panelH(before)})` }, { height: `calc(var(--u)*${panelH(shown)})` }], { duration: 380, easing: 'cubic-bezier(.2,.8,.25,1)' });
     const t = h('div', { class: 'dtable', role: 'table', 'aria-label': `Checking divisors of ${n}` });
     place(t, 24, 4);
     t.append(h('div', { class: 'dtable__h', role: 'columnheader', text: 'Division' }), h('div', { class: 'dtable__h', role: 'columnheader', text: 'Factor pair' }));
@@ -203,15 +213,20 @@
     const g = unitGroups(n, block ? n : d, { cols: block ? 6 : d, label: block ? `${n} cubes` : r ? `${n} cubes: ${q} rows of ${d} and ${r} left over` : `${n} cubes in ${q} rows of ${d}` });
     g.wrap.style.position = 'relative'; g.wrap.style.gap = `calc(var(--u)*${d >= 4 ? 8 : 6})`; g.wrap.style.justifyContent = 'center';
     g.wrap.classList.add('units--side');
+    if (d === 1) g.wrap.classList.add('units--ones'); // rows of 1: a tidy block six across, not a ragged wrap
     const head = h('div', { class: 'ulabel side__head', text: block ? `${n} cubes` : `${n} cubes in rows of ${d}` });
     const lab = h('div', { class: 'ulabel side__eq', text: r ? `${n} = ${d} × ${q} + ${r}` : '' });
     const panel = h('div', { class: 'side', style: 'position:absolute' }, head, g.wrap, lab);
     place(panel, SIDE.x + 12, SIDE.y + 18, SIDE.w - 24);
     ctx.root.append(panel);
     const full = g.groups.filter(x => +x.dataset.k === (block ? n : d)), last = block ? null : g.groups.find(x => +x.dataset.k < d);
-    // the slab hugs the model (measured once laid out)
+    // beside a table the two panels share one height: the table's, or the model's if that needs more (both then grow)
     const sl = slab(ctx.root, SIDE.x, SIDE.y, SIDE.w, 200); ctx.root.insertBefore(sl, panel);
-    const fit = () => { const b = local(panel); sl.style.height = `calc(var(--u)*${Math.ceil(b.h + 36)})`; };
+    const fit = () => {
+      const H = Math.max(Math.ceil(local(panel).h + 36), ctx.data.panelH || 0);
+      sl.style.height = `calc(var(--u)*${H})`;
+      if (ctx.data.tableSlab && H > ctx.data.panelH) ctx.data.tableSlab.style.height = `calc(var(--u)*${H})`;
+    };
     fit(); requestAnimationFrame(fit);
     full.forEach(x => x.classList.add('is-on'));
     const showLeft = () => { if (last) { last.classList.add('is-left'); last.querySelectorAll('.unit').forEach(u => u.classList.add('is-rem')); } };
@@ -241,6 +256,7 @@
     const isQ = o.phase === 'ask';
     return {
       id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'table', frame: 'concept', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone, n: o.n, upto: o.upto, withList: !!o.withList,
+      ...placing(() => shownRows(o.upto)),
       build(ctx) {
         buildTable(ctx, o.n, spec(o.n, o.upto, o.phase), o);
         const last = ctx.data.rowEls[ctx.data.rowEls.length - 1];
@@ -300,6 +316,8 @@
   function quotientFail(o) {
     return {
       id: o.id, src: o.src, kind: 'feedback', view: 'table', frame: 'concept', group: o.group, concept: o.concept, path: 'main',
+      // placed like the question it answers (its rows are that question's rows)
+      ...placing(() => { const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0]; return shownRows((store.s.lastAttempt[origin] || o.sample).d); }),
       line(ctx) { const a = ctx.data.att; return `Not quite! ${a.d} × ${a.choice} gives ${a.d * a.choice}.`; },
       build(ctx) {
         const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0];

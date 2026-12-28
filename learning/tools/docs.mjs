@@ -28,7 +28,7 @@ for (const id of meta.ids) {
   const data = await p.evaluate(() => ({
     line: document.querySelector('.narr__text').textContent.trim(),
     cues: ICM.clock.log.map(x => ({ key: x.cue, t: x.target })),
-    buttons: [...document.querySelectorAll('.nav__right button, .topnav__next button[aria-disabled="false"]')].map(b => b.textContent)
+    buttons: [...document.querySelectorAll('.nav__right button, .topnav__next button[data-ready="true"]')].map(b => b.textContent)
   }));
   rows.push({ ...meta.pages[id], ready: ready === id, ...data });
 }
