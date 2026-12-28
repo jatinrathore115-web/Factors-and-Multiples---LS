@@ -498,9 +498,12 @@ test('screens of one concept keep their panels still (table, products, board)', 
   // each screen is centred on the stage on its own, so the panel may glide sideways; its height, size and row line stay put
   const slabs = async id => { await H.jump(p, id); return p.evaluate(() => [...document.querySelectorAll('#work .slab')].map(s => { const r = s.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(','); })); };
   // (017 hugs its two pair groups and grows from 018: review, screen 17)
-  for (const [a, b] of [['037', '049'], ['037', '059'], ['060', '072'], ['018', '020']]) {
+  // (the division tables build step by step: same top edge and width, growing by a row at a time)
+  for (const [a, b, grows] of [['037', '049', true], ['037', '059', true], ['060', '072', true], ['018', '020', false]]) {
     const sa = await slabs(a), sb = await slabs(b);
-    assert.equal(sa[0], sb[0], `main panel moved between ${a} and ${b}`);
+    if (!grows) { assert.equal(sa[0], sb[0], `main panel moved between ${a} and ${b}`); continue; }
+    const [ta, wa, ha] = sa[0].split(',').map(Number), [tb, wb, hb] = sb[0].split(',').map(Number);
+    assert.ok(ta === tb && wa === wb && ha <= hb, `table panel moved or shrank between ${a} and ${b}: ${sa[0]} → ${sb[0]}`);
   }
   // the multiples panel hugs its rows (review rule 2): it keeps its place and width and only grows along a run
   // (from 090, where the product rows start; 088–089's two recall rows give way to 6 × 1)
