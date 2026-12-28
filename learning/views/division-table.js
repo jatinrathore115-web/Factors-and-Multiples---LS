@@ -21,7 +21,12 @@
     return { wrap, groups };
   }
 
-  /* ---------- 032–035 worked example ---------- */
+  /* ---------- 032–035 worked example ----------
+     One spacing grid for the equation panel: the rows sit on a fixed pitch and the panel hugs them with equal padding on
+     every side, so the equations are centred in both directions and land in the same place as the panel grows (032 → 034). */
+  const EQ = { cube: 104, w: 528, padX: 72, padY: 48, gap: 40, top: 4 };
+  EQ.row = k => EQ.top + EQ.padY + k * (EQ.cube + EQ.gap);          // top of row k (0, 1)
+  EQ.h = rows => EQ.padY * 2 + rows * EQ.cube + (rows - 1) * EQ.gap; // panel height for n rows
   function divIntro(o) {
     // phase: 'model' | 'transform' | 'array' | 'define'
     return {
@@ -31,16 +36,16 @@
         // 034: the equations move left and the cube rows sit in their own panel beside them (review Mockup 3), so nothing is on the ice
         const split = o.phase === 'array', ex = split ? 330 : 595;
         if (o.phase === 'define') slab(ctx.root, 60, 4, 1070, 320);
-        else if (split) { slab(ctx.root, 30, 4, 600, 410); }
-        else slab(ctx.root, 230, 4, 730, o.phase === 'model' ? 200 : 340);
+        else if (split) { slab(ctx.root, 30, EQ.top, 600, 410); }
+        else { const w = EQ.w + EQ.padX * 2; slab(ctx.root, 595 - w / 2, EQ.top, w, EQ.h(o.phase === 'model' ? 1 : 2)); }
         if (o.phase !== 'define') {
           d.mul = eq([2, '×', 12, '=', 24], { size: 'md', state: 'right' }); d.mul.cubes[2].dataset.state = 'warm';
-          centreAt(d.mul.el, ex, 40); ctx.root.append(d.mul.el); d.mul.el.dataset.carry = 'div-mul';
+          centreAt(d.mul.el, ex, EQ.row(0)); ctx.root.append(d.mul.el); d.mul.el.dataset.carry = 'div-mul';
         }
         if (o.phase !== 'model') {
           d.div = eq([24, '÷', 2, '=', 12], { size: 'md' });
           d.div.cubes[0].dataset.state = 'warm'; d.div.cubes[2].dataset.state = 'right';
-          centreAt(d.div.el, ex, o.phase === 'define' ? 40 : 190); ctx.root.append(d.div.el); d.div.el.dataset.carry = 'div-div';
+          centreAt(d.div.el, ex, o.phase === 'define' ? 40 : EQ.row(1)); ctx.root.append(d.div.el); d.div.el.dataset.carry = 'div-div';
           if (o.phase === 'transform') { d.div.cubes.forEach(c => c.classList.add('is-pending')); d.div.ops.forEach(x => (x.style.visibility = 'hidden')); }
         }
         if (split) {
@@ -66,7 +71,8 @@
       },
       cues(ctx) {
         const d = ctx.data;
-        if (o.phase === 'model') return [{ on: 'division', run: () => { motion.glow(d.mul.cubes[2]); motion.pulse(d.mul.el); } }];
+        // the product is highlighted in yellow (review rule 4: yellow = highlight), the row gives one soft pulse
+        if (o.phase === 'model') return [{ on: 'division', run: () => { motion.focus(d.mul.cubes[2]); motion.pulse(d.mul.el); } }];
         if (o.phase === 'transform') return [
           { on: '24', run: () => fx.transfer(d.mul.cubes[2], d.div.cubes[0], { duration: 520 }) },
           { on: 'divided', run: () => { d.div.ops[0].style.visibility = ''; motion.fadeIn(d.div.ops[0]); } },
