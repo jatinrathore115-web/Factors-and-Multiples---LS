@@ -361,14 +361,18 @@ test('Back and Next are always live: Next moves on at any moment, Back walks bac
   await H.jump(p, '037');
   assert.equal(await p.locator('.topnav [data-btn="back"][aria-disabled="false"]').count(), 1, 'Back is not live');
   assert.equal(await p.locator('.topnav [data-btn="next"][aria-disabled="false"]').count(), 1, 'Next is not live on a question');
+  await p.waitForTimeout(500); // past the double-tap guard (a skip just after a screen opens is taken as a second tap)
   await p.locator('.topnav [data-btn="next"]').click();
   await p.waitForFunction(() => ICM.test.current() !== '037');
   assert.ok(['038', '039'].includes(await H.current(p)), 'Next did not move on from the question: ' + await H.current(p));
   // mid-narration on an explanation: Next still moves on at once
   await p.evaluate(() => ICM.test.go('042')); await p.waitForFunction(() => ICM.test.current() === '042');
   await p.waitForTimeout(500); // past the double-tap guard
-  await p.locator('.topnav [data-btn="next"]').click();
+  // a double tap counts once: the second tap lands on 043 just after it opens and does not skip it
+  await p.evaluate(() => { const b = () => document.querySelector('.topnav [data-btn="next"]'); b().click(); setTimeout(() => b().click(), 120); });
   await p.waitForFunction(() => ICM.test.current() === '043', null, { timeout: 5000 });
+  await p.waitForTimeout(600);
+  assert.equal(await H.current(p), '043', 'a double tap on Next skipped a screen');
   // a fresh visit that lands on a screen has no history: Back goes to the previous screen in order
   const q = await H.open(browser);
   await H.jump(q, '044'); await q.waitForTimeout(500);

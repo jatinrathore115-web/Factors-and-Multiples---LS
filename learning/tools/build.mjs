@@ -1,7 +1,8 @@
 // Ice Cave Maths • single-file offline build.
 // Inlines every stylesheet, classic script and image (as data URIs) from index.html into
 // dist/ice-cave-maths.html, which works by double-click: no fetch, no modules, no service worker.
-// Usage: node tools/build.mjs
+// Usage: node tools/build.mjs            (writes dist)
+//        node tools/build.mjs --check    (exit 1 if dist is out of date with the sources; npm test runs this first)
 import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
 import { dirname, join, extname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +65,16 @@ if (!assetsInjected) throw new Error('content/assets.js not found in index.html'
 const leftovers = [...html.matchAll(/\s(?:src|href)="(?!data:|#)([^"]+)"/g)].map(m => m[1]);
 if (leftovers.length) throw new Error('unresolved references: ' + leftovers.join(', '));
 html = html.replace('<head>', `<head>\n<!-- built ${new Date().toISOString()} by tools/build.mjs from ${used.length} source files; edit the sources, not this file -->`);
+
+// --check: the deployed site serves the committed dist file as it is (Vercel runs no build), so a source change that
+// was not rebuilt never reaches the live link. Compare a fresh build with dist (ignoring the build time and line
+// endings) and fail with a clear message when they differ; nothing is written.
+if (process.argv.includes('--check')) {
+  const norm = s => s.replace(/\r\n/g, '\n').replace(/<!-- built [^>]* -->/, '');
+  const same = existsSync(OUT) && norm(readFileSync(OUT, 'utf8')) === norm(html);
+  console.log(same ? 'dist is up to date' : 'dist/ice-cave-maths.html is out of date: run `npm run build` and commit it, or the live site will not change');
+  process.exit(same ? 0 : 1);
+}
 
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(OUT, html);

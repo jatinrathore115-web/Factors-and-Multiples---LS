@@ -256,10 +256,12 @@
      Next takes the screen's own way on when it is ready (a recap's next statement, a shown answer's Next); at any other
      moment it moves the learner on: a question records its answer and continues as if shown (the two-tries path), a
      feedback screen continues past the question it answers, any other screen goes to its next. Back walks the history,
-     or the lesson order when there is none (after a jump). A double tap counts once. */
+     or the lesson order when there is none (after a jump). A double tap counts once: a skip or a step back is refused
+     just after another one, and a skip just after a screen opens, so a second tap never lands on the screen the first one opened.
+     The screen's own way on keeps its old rule (it is live only when ready), so quick taps through a recap still count. */
   const NAV_GAP = 450;
-  let lastNav = 0;
-  function navTap() { const t = performance.now(); if (t - lastNav < NAV_GAP) return false; lastNav = t; return true; }
+  let lastNav = 0, enteredAt = 0;
+  function navTap(skip) { const t = performance.now(); if (t - lastNav < NAV_GAP || (skip && t - enteredAt < NAV_GAP)) return false; lastNav = t; return true; }
   const neighbour = (page, step) => {
     const ord = ICM.order[page.path] || [], i = ord.indexOf(page.id);
     for (let k = i + step; i >= 0 && k >= 0 && k < ord.length; k += step) if (ICM.pages[ord[k]].kind !== 'feedback') return ord[k];
@@ -292,9 +294,11 @@
     const fwd = forwardOf(page, ctx);
     const nx = h('button', { class: 'btn btn--primary', type: 'button', 'data-btn': 'next', 'data-ready': String(ownReady), 'aria-disabled': String(!own && !fwd), text: own ? own.label : 'Next' });
     nx.addEventListener('click', () => {
-      if (nx.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !navTap()) return;
+      if (nx.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx) return;
+      const ready = own && ctx.isReady() && own.enabled !== false;
+      if (ready) lastNav = performance.now(); else if (!navTap(true)) return;
       ICM.sfx.unlock(); ICM.sfx.click(); hit(nx); dom.right._hit = { id: 'next', t: performance.now() };
-      if (own && ctx.isReady() && own.enabled !== false) own.run(ctx); else E.forward();
+      if (ready) own.run(ctx); else E.forward();
     });
     dom.nextSlot.append(nx);
     { const lh = dom.right._hit, since = lh ? performance.now() - lh.t : Infinity; if (since < HIT_MS && lh.id === 'next') hit(nx, since); }
@@ -529,7 +533,7 @@
     E._tok = (E._tok || 0) + 1;
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();
     const ctx = makeCtx(page, o);
-    cur = { page, ctx };
+    cur = { page, ctx }; enteredAt = performance.now();
     E._compact = v.compact();
     document.getElementById('app').classList.toggle('is-compact', E._compact);
     E.trail.push(page.id); if (E.trail.length > 4000) E.trail.splice(0, 1000);

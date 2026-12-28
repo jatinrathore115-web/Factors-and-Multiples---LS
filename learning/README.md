@@ -86,10 +86,18 @@ Requires Node 18+ and, for the browser tests only, the `playwright` package with
 ```
 npm install            # dev-only: playwright
 npm run build          # writes dist/ice-cave-maths.html (re-run after editing sources)
-npm test               # math + flow + visual + sync (about 8 minutes)
+npm test               # math + flow + visual + sync (about 8 minutes), then the dist check below
+npm run check:dist     # fails if dist/ice-cave-maths.html is out of date with the sources
 npm run test:math      # maths and store only; no browser needed
 node tools/docs.mjs    # regenerate coverage table and cue manifest
 ```
+
+**Deploying.** The live link (https://factors-multiples-learning.vercel.app/) is Vercel serving `learning/dist/ice-cave-maths.html`
+from the `main` branch as committed (`vercel.json` rewrites `/` to it; there is no build step on Vercel). A change reaches
+the live site only when both are true: the bundle was rebuilt (`npm run build`) and committed, and that commit is on
+`main` (`git push origin HEAD:main`, a fast-forward from the working branch). Committing on `build-review-fixes` alone,
+or committing sources without the rebuilt bundle, leaves the live site unchanged. Add `?dev=1` to the link for the QA
+jump menu, and `&state=037` to open one screen.
 
 Screenshots from the visual tests go to `tests/.shots/`, or to `$ICM_SHOTS` if set.
 
