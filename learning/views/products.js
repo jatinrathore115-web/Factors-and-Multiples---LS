@@ -1,91 +1,122 @@
-/* Ice Cave Maths • building positive multiples (088–116): product rows, equal groups, +base hops, multiples rows. */
+/* Ice Cave Maths • building positive multiples (088–116): one panel (review Mockup 5).
+   Each product row keeps its own equal groups beside it ("6 × 3 =" next to three groups of 6), earlier rows stay visible
+   above the active one, a side column on the right holds the number line, the statements and the guide's 6, and the
+   list of multiples grows inside the same panel under a divider. Products are purple throughout; yellow only marks the
+   newest one (review rule 4). */
 (function (ICM) {
   'use strict';
   const V = ICM.v;
-  const { h, place, centreAt, slab, eq, socket, local, svgLayer, svgPath, numRow } = V;
+  const { h, place, centreAt, slab, socket, local, svgLayer, svgPath, numRow } = V;
   const M = ICM.math, store = ICM.store, motion = ICM.motion, fx = ICM.fx;
-  // three choices each, the correct product exactly once (16 for 6 × 3 and 9 for 8 × 1 kept as the brief's wrong examples)
-  const CHOICES = { '6:3': [16, 18, 24], '6:4': [22, 24, 28], '6:5': [25, 30, 36], '8:1': [1, 8, 9], '8:2': [14, 16, 18], '8:3': [22, 24, 32], '8:4': [28, 32, 36] };
-  // one screen per concept: product list (left), groups / number line (right), multiples row (bottom)
-  const ROW_Y = k => 10 + (k - 1) * 72, MROW_Y = 470;
+  // the answer's position changes from item to item (review fix-first #5); fixed orders, stable on retry and Back
+  const CHOICES = { '6:3': [16, 24, 18], '6:4': [24, 28, 22], '6:5': [36, 30, 25], '8:1': [8, 9, 1], '8:2': [18, 16, 14], '8:3': [32, 22, 24], '8:4': [32, 36, 28] };
 
-  /* product rows on the left; returns row objects {el, res} */
+  /* ---------- geometry (work units) ---------- */
+  const ROWH = 76, ROW_Y = k => 12 + (k - 1) * ROWH;
+  const TOTAL = base => (base === 8 ? 4 : 5);
+  const LIST_Y = base => ROW_Y(TOTAL(base) + 1) + 10;          // under the rows and a divider
+  const PANEL_H = base => LIST_Y(base) + 158;                   // room for the list and the +6 hops under it
+  const TILE_X = 352;                                           // equal groups start here, beside the equation
+  const SIDE = { x: 918, w: 250 };                              // the side column: number line, statements, the 6
+  const sideCx = SIDE.x + SIDE.w / 2;
+
+  function panel(ctx, base) {
+    const sl = slab(ctx.root, 0, -6, 1190, PANEL_H(base));
+    const dv = h('div', { class: 'pdivider', 'aria-hidden': 'true' }); place(dv, 24, LIST_Y(base) - 14, 1142); ctx.root.append(dv);
+    return sl;
+  }
+
+  /* k equal groups of `base` tiles, beside row k */
+  function tiles(base, k, o) {
+    o = o || {};
+    const cols = base === 8 ? 4 : 3;
+    const wrap = h('div', { class: 'ptiles', role: 'img', 'aria-label': `${k} ${k === 1 ? 'group' : 'groups'} of ${base}` });
+    const groups = [];
+    for (let g = 0; g < k; g++) {
+      const el = h('div', { class: 'pgroup', style: `grid-template-columns:repeat(${cols},auto)` });
+      for (let i = 0; i < base; i++) el.append(h('span', { class: 'ptile' }));
+      wrap.append(el); groups.push(el);
+    }
+    return { wrap, groups };
+  }
+
+  /* product rows; returns row objects { el, lhs, b, res, k, tiles, hl } */
   function productRows(ctx, base, upto, o) {
     o = o || {};
-    // the list keeps its full height from the first row (5 products of 6, 4 of 8); later rows wait as dashed bars
-    const total = Math.max(upto, o.total || (base === 8 ? 4 : 5));
-    slab(ctx.root, 20, -6, 540, Math.max(total * 72 + 26, panelH(base)));
-    for (let k = upto + 1; k <= total; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 52, ROW_Y(k) + 3, 476); ctx.root.append(g); }
+    const total = TOTAL(base);
+    panel(ctx, base);
+    // the rows still to come wait as faint dashed bars, so the panel never resizes
+    for (let k = upto + 1; k <= total; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 24, ROW_Y(k) + 3, 872); ctx.root.append(g); }
     const rows = [];
     for (let k = 1; k <= upto; k++) {
-      const el = h('div', { class: 'eqtext', style: 'display:flex;align-items:center;gap:calc(var(--u)*14);font-size:calc(var(--u)*52)', role: 'group', 'aria-label': `${base} times ${k}` });
+      const newest = k === upto && o.highlight !== false;
+      let hl = null;
+      if (newest) { hl = h('div', { class: 'prow-hl' + (o.ask ? ' is-ask' : ''), 'aria-hidden': 'true' }); place(hl, 18, ROW_Y(k) - 1, 884, 70); ctx.root.append(hl); }
+      const el = h('div', { class: 'eqtext prow', role: 'group', 'aria-label': `${base} times ${k}` });
       const b = h('span', { text: String(base) }), lhs = h('span', {}, b, ` × ${k} =`); el.append(lhs);
       let res;
       if (o.ask && k === upto) {
         const sel = store.getSelected(ctx.id, null); ctx.data.choice = sel;
-        res = socket(ctx, { size: 'sm', value: sel, options: CHOICES[base + ':' + k] || [base * k], cols: 3, title: `${base} × ${k} =`, label: `${base} times ${k} equals`,
+        res = socket(ctx, { size: 'sm', value: sel, options: CHOICES[base + ':' + k] || [base * k], title: `${base} × ${k} =`, label: `${base} times ${k} equals`, trayLabel: 'Pick the product',
           onPick: v => { store.setSelected(ctx.id, v); ctx.data.choice = v; ctx.refresh(); } });
-        res.style.setProperty('--s', 'calc(var(--u)*64)');
+        res.style.setProperty('--s', 'calc(var(--u)*68)');
       } else if (o.attempt != null && k === upto) {
-        res = ICM.cube(o.attempt, { size: 'xs', flat: true, state: 'selected' }); res.style.setProperty('--s', 'calc(var(--u)*64)');
+        res = ICM.cube(o.attempt, { size: 'xs', flat: true, state: 'attempt' }); res.style.setProperty('--s', 'calc(var(--u)*68)');
       } else {
-        res = ICM.cube(base * k, { size: 'xs', flat: true, state: 'lilac' }); res.style.setProperty('--s', 'calc(var(--u)*64)');
+        res = ICM.cube(base * k, { size: 'xs', flat: true, state: 'lilac' }); res.style.setProperty('--s', 'calc(var(--u)*68)');
       }
       el.append(res);
-      place(el, 60, ROW_Y(k), 490); ctx.root.append(el);
-      rows.push({ el, lhs, b, res, k });
+      place(el, 40, ROW_Y(k), 300); ctx.root.append(el);
+      const t = tiles(base, o.tilesFor ? o.tilesFor(k) : k);
+      place(t.wrap, TILE_X, ROW_Y(k) + 3); ctx.root.append(t.wrap);
+      rows.push({ el, lhs, b, res, k, tiles: t, hl });
     }
     return rows;
   }
 
-  /* equal groups of `base` units on the right */
-  // one panel size for groups and hops, so the pages of a concept never resize it; groups fill rows left to right
-  const PANEL = { x: 600, y: -6, w: 590, h: 366 }, UNIT = 40, UGAP = 6, GGAP = 14;
-  // both panels share one height per base (the product list's full height), so their tops and bottoms align
-  const panelH = base => (base === 8 ? 4 : 5) * 72 + 26;
-  function groupsPanel(ctx, base, count) {
-    const PH = panelH(base);
-    slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, PH);
-    const cols = base === 8 ? 4 : 3, rows = base / cols;
-    const gw = cols * UNIT + (cols - 1) * UGAP + 20, gh = rows * UNIT + (rows - 1) * UGAP + 20;
-    const perRow = Math.max(1, Math.floor((PANEL.w - 40 + GGAP) / (gw + GGAP))), lines = Math.ceil((base === 8 ? 4 : 6) / perRow);
-    const ww = perRow * gw + (perRow - 1) * GGAP, wh = lines * gh + (lines - 1) * GGAP;
-    const wrap = h('div', { class: 'units units--big', role: 'img', 'aria-label': `${count} groups of ${base}` });
-    place(wrap, PANEL.x + PANEL.w / 2 - ww / 2, PANEL.y + (PH - wh) / 2, ww + 2);
-    const groups = [];
-    // the groups still to come are faint dashed slots (structure, never an answer); made groups fill them in order
-    const slots = Math.max(count, base === 8 ? 4 : 5);
-    const set = (el, on, i) => { el.classList.toggle('is-on', on); el.classList.toggle('is-slot', !on); el.style.display = i < slots ? '' : 'none'; };
-    for (let g = 0; g < 6; g++) {
-      const el = h('div', { class: 'ugroup', style: `grid-template-columns:repeat(${cols},auto)` });
-      for (let i = 0; i < base; i++) el.append(h('div', { class: 'unit' }));
-      set(el, g < count, g);
-      wrap.append(el); groups.push(el);
-    }
-    ctx.root.append(wrap);
-    return { wrap, groups, show(k) { groups.forEach((g, i) => set(g, i < k, i)); wrap.setAttribute('aria-label', `${k} groups of ${base}`); } };
+  /* the multiples list inside the panel (a dashed tray until 100 / 116 fills it) */
+  function listTray(ctx, base) { const t = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); place(t, 286, LIST_Y(base) + 30, 640); ctx.root.append(t); return t; }
+  function listRow(ctx, base, values, o) {
+    o = o || {};
+    const r = numRow({ head: `Positive multiples of ${base}`, values, ellipsis: o.ellipsis !== false, state: () => 'lilac' });
+    r.el.classList.add('nrow--above');
+    place(r.el, 0, LIST_Y(base) - 4, 1186); ctx.root.append(r.el);
+    return r;
   }
 
-  /* a number-line hop from `from` by +step, endpoint optionally hidden */
-  function hopPanel(ctx, from, step, hideEnd) {
-    const PH = panelH(step), dy = (PH - PANEL.h) / 2;
-    slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, PH);
+  /* a number-line hop in the side column, level with row k: from `from` by +step (endpoint hidden for a hint) */
+  function hopPanel(ctx, from, step, k, hideEnd) {
     const svg = svgLayer(ctx.root, 3);
-    const x0 = 660, x1 = 1110, y = 250 + dy;
-    svgPath(svg, `M${x0 - 20} ${y} L${x1 + 20} ${y}`, '#e8fcff', 4);
-    svgPath(svg, `M${x0} ${y - 14} L${x0} ${y + 14} M${x1} ${y - 14} L${x1} ${y + 14}`, '#e8fcff', 4);
-    const hop = svgPath(svg, `M${x0} ${y - 18} Q${(x0 + x1) / 2} ${y - 190} ${x1} ${y - 18}`, '#FFDA69', 5);
-    const lab0 = h('div', { class: 'note', text: String(from) }); centreAt(lab0, x0, y + 24, 140);
-    const lab1 = h('div', { class: 'note note--warm', text: hideEnd ? '?' : String(from + step) }); centreAt(lab1, x1, y + 24, 140);
-    const plus = h('div', { class: 'note note--warm', text: `+ ${step}` }); centreAt(plus, (x0 + x1) / 2, y - 150, 200);
-    const sum = h('div', { class: 'proof', style: 'font-size:calc(var(--u)*44)', text: `${from} + ${step} = ${hideEnd ? '?' : from + step}` }); centreAt(sum, (x0 + x1) / 2, 40 + dy, 560);
+    const x0 = SIDE.x + 22, x1 = SIDE.x + SIDE.w - 22, y = Math.max(96, ROW_Y(k) + 46);
+    svgPath(svg, `M${x0 - 14} ${y} L${x1 + 14} ${y}`, '#e8fcff', 4);
+    svgPath(svg, `M${x0} ${y - 12} L${x0} ${y + 12} M${x1} ${y - 12} L${x1} ${y + 12}`, '#e8fcff', 4);
+    const hop = svgPath(svg, `M${x0} ${y - 14} Q${(x0 + x1) / 2} ${y - 96} ${x1} ${y - 14}`, '#FFDA69', 5);
+    const lab0 = h('div', { class: 'note hoplab', text: String(from) }); centreAt(lab0, x0, y + 16, 110);
+    const lab1 = h('div', { class: 'note note--warm hoplab', text: hideEnd ? '?' : String(from + step) }); centreAt(lab1, x1, y + 16, 110);
+    const plus = h('div', { class: 'note note--warm hoplab', text: `+ ${step}` }); centreAt(plus, (x0 + x1) / 2, y - 100, 140);
+    const sum = h('div', { class: 'note hopsum', text: `${from} + ${step} = ${hideEnd ? '?' : from + step}` }); centreAt(sum, sideCx, y + 62, SIDE.w);
     ctx.root.append(lab0, lab1, plus, sum);
-    [hop, plus, lab1].forEach(x => (x.style.visibility = 'hidden'));
-    return { hop, plus, lab0, lab1, sum, play() { hop.style.visibility = ''; plus.style.visibility = ''; lab1.style.visibility = ''; fx.draw(hop, { duration: 520 }); motion.fadeIn(plus, 260); motion.fadeIn(lab1, 480); ICM.sfx.slide(); return ICM.scene.after(620); } };
+    [hop, plus, lab1, sum].forEach(x => (x.style.visibility = 'hidden'));
+    return { hop, plus, lab0, lab1, sum, y, play() {
+      hop.style.visibility = ''; plus.style.visibility = ''; lab1.style.visibility = ''; sum.style.visibility = '';
+      fx.draw(hop, { duration: 520 }); motion.fadeIn(plus, 260); motion.enter(lab1, 480, 300); motion.fadeIn(sum, 600); ICM.sfx.slide(); return ICM.scene.after(640); } };
   }
 
-  /* where the multiples will collect, under both panels (a dashed tray until 100 / 116 fills it) */
-  function multTray(ctx) { const t = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); place(t, 300, MROW_Y - 7, 760); ctx.root.append(t); return t; }
+  /* the newest product: purple, with a yellow highlight (never green: green means factor or correct) */
+  function markNewest(res) { res.dataset.state = 'lilac'; motion.glow(res); motion.pulse(res, 60); }
+
+  /** groups of the newest row arrive: copies of the row above slide down, then one more group pops in ("add 6 more") */
+  function growTiles(ctx, rows, k) {
+    const cur = rows[k - 1], above = rows[k - 2];
+    cur.tiles.groups.forEach(g => (g.style.visibility = 'hidden'));
+    const jobs = [];
+    if (above) above.tiles.groups.forEach((g, i) => { const dst = cur.tiles.groups[i]; jobs.push(fx.transfer(g, dst, { duration: 460, delay: i * 70, lift: .15, sound: i === 0 }).then(() => { dst.style.visibility = ''; })); });
+    const last = cur.tiles.groups[k - 1];
+    return Promise.all(jobs).then(() => ICM.scene.after(60)).then(alive => {
+      if (!alive) return;
+      last.style.visibility = ''; motion.enter(last, 0, 380); last.classList.add('is-new'); ICM.sfx.pop();
+    });
+  }
 
   /**
    * prodPage: { id, base, upto, phase:'show'|'ask'|'confirm'|'products', line, hop, note }
@@ -96,26 +127,30 @@
       id: o.id, src: o.src, kind: isQ ? 'question' : 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
         const d = ctx.data;
-        d.rows = productRows(ctx, o.base, o.upto, { ask: isQ });
+        d.rows = productRows(ctx, o.base, o.upto, { ask: isQ, highlight: o.phase !== 'products' });
         d.last = d.rows[d.rows.length - 1];
-        if (o.phase === 'show' || o.phase === 'confirm') d.last.res.style.visibility = 'hidden';
+        if (o.phase === 'show') { d.last.res.style.visibility = 'hidden'; if (!ctx.instant) d.last.tiles.groups.forEach(g => (g.style.visibility = 'hidden')); }
+        if (o.phase === 'confirm') { if (!ctx.instant) d.last.res.style.visibility = 'hidden'; }
         if (isQ) { d.last.res.style.visibility = ctx.instant ? '' : 'hidden'; d.focus = d.last.res; }
-        if (o.phase === 'products') { d.panel = groupsPanel(ctx, o.base, o.upto); }
-        else if (o.hop && o.upto > 1) { d.hopP = hopPanel(ctx, o.base * (o.upto - 1), o.base, false); }
-        else { d.panel = groupsPanel(ctx, o.base, isQ ? o.upto - 1 : o.upto); if (o.phase === 'show' || o.phase === 'confirm') d.panel.show(o.upto - 1); }
-        multTray(ctx);
-        if (o.note) { d.note = h('div', { class: 'note note--warm', text: o.note }); centreAt(d.note, 895, PANEL.y + panelH(o.base) + 18, 600); d.note.style.visibility = 'hidden'; ctx.root.append(d.note); }
+        if (o.hop && o.upto > 1) d.hopP = hopPanel(ctx, o.base * (o.upto - 1), o.base, o.upto, false);
+        listTray(ctx, o.base);
+        if (o.note) {
+          // the storyboard note replaces the hop's own sum (no repeat): "16 + 8 = 24" over "and 8 × 3 = 24"
+          if (d.hopP) d.hopP.sum.classList.add('is-gone');
+          d.note = h('div', { class: 'note note--warm sidenote', text: o.note.replace(' and ', '\nand ') });
+          centreAt(d.note, sideCx, (d.hopP ? d.hopP.y + 58 : 40), SIDE.w); d.note.style.visibility = 'hidden'; ctx.root.append(d.note);
+        }
       },
       cues(ctx) {
         const d = ctx.data, cues = [];
         const product = String(o.base * o.upto);
         if (isQ) cues.push({ on: 'end', run: () => { d.last.res.style.visibility = ''; ctx.retry ? motion.retry(d.last.res) : motion.enter(d.last.res); } });
+        if (o.phase === 'show') cues.push({ on: 'multiplied', run: () => growTiles(ctx, d.rows, o.upto) });
         if (o.phase === 'show' || o.phase === 'confirm') {
           if (d.hopP) cues.push({ on: 'start', run: () => { motion.glow(d.rows[d.rows.length - 2].res); return d.hopP.play(); } });
           cues.push({ on: product, run: () => {
-            // the product and the new equal group arrive on the same cue
-            d.last.res.style.visibility = ''; motion.enter(d.last.res, 0, 320); motion.correct(d.last.res, 100);
-            if (d.panel) { d.panel.show(o.upto); motion.enter(d.panel.groups[o.upto - 1], 0, 380); }
+            d.last.res.style.visibility = ''; motion.enter(d.last.res, 0, 320); markNewest(d.last.res);
+            d.last.tiles.groups.forEach((g, i) => { g.style.visibility = ''; motion.pulse(g, 120 + i * 70); });
             ICM.sfx.chime();
           } });
           if (d.note) cues.push({ on: 'end', run: () => { d.note.style.visibility = ''; motion.enter(d.note, 0, 340); } });
@@ -129,6 +164,7 @@
         if (!ok) { store.s.lastAttempt[o.id] = { base: o.base, k: o.upto, choice: c }; store.s.originQuestionId = o.id; store.save(); ICM.engine.go(o.fail); return; }
         store.complete(o.id); ICM.engine.go(o.success);
       } }] : undefined,
+      solve: isQ ? () => { store.setSelected(o.id, o.base * o.upto); store.complete(o.id); return o.success; } : undefined,
       next: o.next
     };
   }
@@ -141,53 +177,69 @@
       build(ctx) {
         const origin = o.origins.includes(store.s.originQuestionId) ? store.s.originQuestionId : o.origins[0];
         const att = store.s.lastAttempt[origin] || o.sample;
-        Object.assign(ctx.data, { origin, att });
+        Object.assign(ctx.data, { origin, att, reveal: store.wrongCount(origin) >= 2 });
         ctx.data.rows = productRows(ctx, att.base, att.k, { attempt: att.choice });
         ctx.data.wrong = ctx.data.rows[ctx.data.rows.length - 1].res;
-        if (att.k === 1) ctx.data.panel = groupsPanel(ctx, att.base, 1);
-        else ctx.data.hopP = hopPanel(ctx, att.base * (att.k - 1), att.base, true);
-        multTray(ctx);
+        if (att.k > 1) ctx.data.hopP = hopPanel(ctx, att.base * (att.k - 1), att.base, att.k, true);
+        listTray(ctx, att.base);
       },
       cues(ctx) {
         const d = ctx.data, a = d.att;
         const cues = [{ on: 'not', run: () => motion.focus(d.wrong) }];
-        if (a.k > 1) {
-          cues.push({ on: String(a.base * (a.k - 1)), run: () => { motion.glow(d.rows[d.rows.length - 2].res); return d.hopP.play(); } });
-        } else cues.push({ on: 'group', run: () => motion.pulse(d.panel.groups[0]) });
+        const row = d.rows[d.rows.length - 1];
+        if (a.k > 1) cues.push({ on: String(a.base * (a.k - 1)), run: () => { motion.glow(d.rows[d.rows.length - 2].res); return d.hopP.play(); } });
+        else cues.push({ on: 'group', run: () => motion.pulse(row.tiles.groups[0]) });
         cues.push({ on: 'end', run: () => { motion.focus(d.wrong, false); return ICM.scene.after(420).then(al => al && fx.fracture(d.wrong, { seed: 93 })); } });
         return cues;
       },
-      buttons(ctx) { return [{ id: 'retry', label: 'Try again', primary: true, run: () => ICM.engine.go(ctx.data.origin, { replace: true, retry: true }) }]; }
+      ready(ctx) { if (ctx.data.reveal && !ctx.data.revealed) showProduct(ctx); },
+      buttons(ctx) {
+        if (ctx.data.reveal) return [{ id: 'next', label: 'Next', primary: true, enabled: !!ctx.data.revealed, run: () => ICM.engine.solve(ctx.data.origin) }];
+        // Try again clears the slot (review, screen 109): the learner chooses again rather than resubmitting
+        return [{ id: 'retry', label: 'Try again', primary: true, run: () => { store.clearSelected(ctx.data.origin); ICM.engine.go(ctx.data.origin, { replace: true, retry: true }); } }];
+      }
     };
+  }
+  /** second wrong try: the hop lands, the product takes the slot */
+  function showProduct(ctx) {
+    const d = ctx.data, a = d.att, p = a.base * a.k, prev = a.base * (a.k - 1);
+    const line = a.k === 1 ? `One group of ${a.base} is ${p}. So ${a.base} × 1 = ${p}.` : `${prev} + ${a.base} = ${p}. So ${a.base} × ${a.k} = ${p}.`;
+    ctx.say(line, [
+      { on: String(p), run: () => {
+          if (d.hopP) { d.hopP.lab1.textContent = String(p); d.hopP.sum.textContent = `${prev} + ${a.base} = ${p}`; motion.pulse(d.hopP.lab1); motion.enter(d.hopP.sum, 0, 320); }
+          const nc = ICM.cube(p, { size: 'xs', flat: true, state: 'lilac' }); nc.style.setProperty('--s', 'calc(var(--u)*68)');
+          d.wrong.replaceWith(nc); d.wrong = nc; motion.enter(nc, 120, 360); motion.glow(nc);
+          d.rows[d.rows.length - 1].tiles.groups.forEach((g, i) => motion.pulse(g, 200 + i * 70));
+          ICM.sfx.bell(); ctx.bird('hop');
+      } }
+    ]).then(() => { d.revealed = true; ctx.refresh(); });
   }
 
   /* ---------- 088–089: the opening of the multiples screen ----------
-     The list and the groups panel are already in place. 088 recalls the two ways we made 6 in the list itself;
-     089 lifts a 6 into the first product row: "6 × 1 =", "6 × 2 =" wait for their products (shown from 090). */
+     The panel is already in place. 088 recalls the two ways we made 6 in the rows themselves; 089 lifts a 6 from the
+     side column into the first product row: "6 × 1 =", "6 × 2 =" wait for their products (shown from 090). */
   function bridge(o) {
     return {
       id: o.id, src: o.src, kind: 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
         const d = ctx.data, base = 6;
         if (o.phase === 'recall') {
-          slab(ctx.root, 20, -6, 540, panelH(base));
+          panel(ctx, base);
           d.rows = [[1, 6], [2, 3]].map(([a, b], i) => {
-            const el = h('div', { class: 'eqtext', style: 'display:flex;align-items:center;gap:calc(var(--u)*14);font-size:calc(var(--u)*52)', role: 'group', 'aria-label': `${a} times ${b} equals 6` });
-            const res = ICM.cube(6, { size: 'xs', flat: true, state: 'warm' }); res.style.setProperty('--s', 'calc(var(--u)*64)');
-            el.append(h('span', { text: `${a} × ${b} =` }), res); place(el, 60, ROW_Y(i + 1), 490); ctx.root.append(el);
+            const el = h('div', { class: 'eqtext prow', role: 'group', 'aria-label': `${a} times ${b} equals 6` });
+            const res = ICM.cube(6, { size: 'xs', flat: true, state: 'warm' }); res.style.setProperty('--s', 'calc(var(--u)*68)');
+            el.append(h('span', { text: `${a} × ${b} =` }), res); place(el, 40, ROW_Y(i + 1), 300); ctx.root.append(el);
             return { el, res };
           });
-          for (let k = 3; k <= 5; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 52, ROW_Y(k) + 3, 476); ctx.root.append(g); }
-          d.panel = groupsPanel(ctx, base, 0);
+          for (let k = 3; k <= 5; k++) { const g = h('div', { class: 'prow-slot', 'aria-hidden': 'true' }); place(g, 24, ROW_Y(k) + 3, 872); ctx.root.append(g); }
         } else {
-          d.rows = productRows(ctx, base, 2);
+          d.rows = productRows(ctx, base, 2, { highlight: false, tilesFor: () => 0 });
           d.rows.forEach(r => (r.res.style.visibility = 'hidden'));
-          slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, panelH(base));
-          d.six = ICM.cube(6, { size: 'md', state: 'warm' }); centreAt(d.six, PANEL.x + PANEL.w / 2, PANEL.y + panelH(base) / 2 - 60, 140); ctx.root.append(d.six);
+          d.six = ICM.cube(6, { size: 'md', state: 'warm' }); centreAt(d.six, sideCx, 120, 140); ctx.root.append(d.six);
           if (!ctx.instant) d.rows.forEach(r => (r.el.style.visibility = 'hidden'));
           else d.rows[1].el.style.opacity = '.35';
         }
-        multTray(ctx);
+        listTray(ctx, base);
       },
       cues(ctx) {
         const d = ctx.data;
@@ -201,55 +253,58 @@
     };
   }
 
-  /* ---------- 100–106 and 116: the multiples row on the same screen ----------
-     The finished list stays on the left. 100 / 116 collect its products into the row at the bottom; 101–106 explain
-     the row there (rule, first multiple, a multiple of itself, never smaller, + base each time, never ends), each with
-     its statement in the right panel and its motion on the row. */
+  /* ---------- 100–106 and 116: the multiples list, in the same panel ----------
+     The finished rows stay. 100 / 116 collect their products into the list under the divider; 101–106 explain the list
+     (rule, first multiple, a multiple of itself, never smaller, + base each time, never ends): the statement sits in the
+     side column, the motion plays on the list, and the tiles step back so the list is in focus. */
   function multRow(o) {
     // phase: 'collect' | 'rule' | 'first' | 'itself' | 'lower' | 'extend' | 'endless' | 'collect4'
     const collecting = o.phase === 'collect' || o.phase === 'collect4';
     return {
       id: o.id, src: o.src, kind: 'explain', view: 'products', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
-        const d = ctx.data, base = o.base, full = base === 8 ? 4 : 5;
+        const d = ctx.data, base = o.base, full = TOTAL(base);
         const count = o.count || full;
-        d.rows = productRows(ctx, base, full);
-        const PH = panelH(base), pcx = PANEL.x + PANEL.w / 2, pcy = PANEL.y + PH / 2;
-        if (collecting) d.panel = groupsPanel(ctx, base, full);
-        else slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, PH);
+        d.rows = productRows(ctx, base, full, { highlight: false });
+        if (!collecting) d.rows.forEach(r => r.tiles.wrap.classList.add('is-back'));
         const values = M.multiples(base, o.phase === 'extend' ? count + 2 : count);
-        d.mrow = numRow({ head: `Positive multiples of ${base}`, values, ellipsis: o.phase !== 'collect4', state: () => 'lilac' });
-        place(d.mrow.el, 0, MROW_Y, 1186); ctx.root.append(d.mrow.el);
+        d.mrow = listRow(ctx, base, values, { ellipsis: o.phase !== 'collect4' });
         d.values = values;
         const ell = d.mrow.cells.querySelector('.ellipsis');
-        if (collecting) { d.mrow.cubes.forEach(c => c.classList.add('is-pending')); if (ell) ell.style.visibility = 'hidden'; return; }
-        const say = (lines, cls) => { const t = h('div', { class: 'panel-say ' + (cls || '') }); lines.forEach(l => t.append(h('div', { text: l }))); centreAt(t, pcx, pcy - lines.length * 30, PANEL.w - 40); ctx.root.append(t); return t; };
+        if (collecting) {
+          d.mrow.cubes.forEach(c => c.classList.add('is-pending')); if (ell) ell.style.visibility = 'hidden';
+          if (!ctx.instant) { d.mrow.head.style.visibility = 'hidden'; }
+          return;
+        }
+        const say = (lines, cls) => { const t = h('div', { class: 'panel-say panel-say--side ' + (cls || '') }); lines.forEach(l => t.append(h('div', { text: l }))); centreAt(t, sideCx, 28, SIDE.w); ctx.root.append(t); return t; };
         if (o.phase === 'rule') {
-          const t = h('div', { class: 'panel-say' }); d.terms = [1, 2, 3].map(k => h('span', { text: `${base} × ${k}` }));
+          const t = h('div', { class: 'panel-say panel-say--side' }); d.terms = [1, 2, 3].map(k => h('span', { text: `${base} × ${k}` }));
           d.terms.forEach(s => t.append(h('div', {}, s))); t.append(h('div', { class: 'panel-say__more', text: '…' }));
-          centreAt(t, pcx, pcy - 118, PANEL.w - 40); ctx.root.append(t);
+          centreAt(t, sideCx, 28, SIDE.w); ctx.root.append(t);
         }
         if (o.phase === 'first') d.note = say([`${base} × 1 = ${base}`]);
         if (o.phase === 'itself') d.note = say([`${base} × 1 = ${base}`, '8 × 1 = 8', '15 × 1 = 15']);
-        if (o.phase === 'lower') { d.svg = svgLayer(ctx.root, 3); d.note = say([`Smallest: ${base}`]); }
-        if (o.phase === 'extend') { d.mrow.cubes.slice(count).forEach(c => (c.style.display = 'none')); d.svg = svgLayer(ctx.root, 3); d.note = say([`+ ${base} each time`]); }
-        if (o.phase === 'endless') d.note = say([`There is always`, `another + ${base}.`], 'panel-say--soft');
+        if (o.phase === 'lower') { d.svg = svgLayer(ctx.root, 3); d.note = say([`Smallest:`, `${base}`]); }
+        if (o.phase === 'extend') { d.mrow.cubes.slice(count).forEach(c => (c.style.display = 'none')); d.svg = svgLayer(ctx.root, 3); d.note = say([`+ ${base}`, 'each time']); }
+        if (o.phase === 'endless') d.note = say(['There is always', `another + ${base}.`]);
         if (d.note && !ctx.instant) d.note.style.visibility = 'hidden';
       },
       cues(ctx) {
         const d = ctx.data, base = o.base;
         const showNote = () => { if (d.note) { d.note.style.visibility = ''; motion.enter(d.note, 0, 340); } };
         if (collecting) return [{ on: o.cue || 'positive', run: () => {
-          const jobs = d.rows.map((r, i) => fx.transfer(r.res, d.mrow.cubes[i], { duration: 540, delay: 90 * i, sound: i === 0 }));
+          d.mrow.head.style.visibility = ''; motion.fadeIn(d.mrow.head, 0, 300);
+          const jobs = d.rows.map((r, i) => fx.transfer(r.res, d.mrow.cubes[i], { duration: 540, delay: 110 * i, sound: i === 0 }));
           return Promise.all(jobs).then(() => { const el = d.mrow.cells.querySelector('.ellipsis'); if (el) { el.style.visibility = ''; motion.enter(el); } ICM.sfx.chime(); });
         } }];
-        if (o.phase === 'rule') return [1, 2, 3].map(k => ({ on: String(k), run: () => { d.terms[k - 1].classList.add('t'); motion.pulse(d.rows[k - 1].el); motion.pulse(d.mrow.cubes[k - 1]); d.mrow.cubes[k - 1].dataset.state = 'warm'; } }));
+        if (o.phase === 'rule') return [1, 2, 3].map(k => ({ on: String(k), run: () => { d.terms[k - 1].classList.add('t'); motion.pulse(d.rows[k - 1].el); motion.pulse(d.mrow.cubes[k - 1]); motion.glow(d.mrow.cubes[k - 1]); } }));
         if (o.phase === 'first') return [{ on: String(base), run: () => { motion.glow(d.mrow.cubes[0]); motion.pulse(d.mrow.cubes[0]); motion.glow(d.rows[0].res); showNote(); } }];
         if (o.phase === 'itself') return [{ on: 'itself', run: () => { motion.glow(d.mrow.cubes[0]); showNote(); } }];
         if (o.phase === 'lower') return [{ on: 'smaller', run: () => {
           // start at the number itself and trace forward only
           const a = local(d.mrow.cubes[0]), b = local(d.mrow.cells.querySelector('.ellipsis'));
-          const p = svgPath(d.svg, `M${a.cx} ${a.y - 16} L${b.x + b.w} ${a.y - 16} M${b.x + b.w - 14} ${a.y - 28} L${b.x + b.w} ${a.y - 16} L${b.x + b.w - 14} ${a.y - 4}`, '#FFDA69', 5);
+          const y = a.y + a.h + 12;
+          const p = svgPath(d.svg, `M${a.cx} ${y} L${b.x + b.w} ${y} M${b.x + b.w - 14} ${y - 12} L${b.x + b.w} ${y} L${b.x + b.w - 14} ${y + 12}`, '#FFDA69', 5);
           motion.glow(d.mrow.cubes[0]); showNote(); return fx.draw(p, { duration: 900 }).finished;
         } }];
         if (o.phase === 'extend') {
@@ -260,10 +315,12 @@
             const fl = fx.flip(ell);
             to.style.display = ''; to.style.visibility = 'hidden'; fl.play({ duration: 360 });
             const a = local(from), b = local(to);
-            const p = svgPath(d.svg, `M${a.cx} ${a.y - 6} Q${(a.cx + b.cx) / 2} ${a.y - 62} ${b.cx} ${b.y - 6}`, '#FFDA69', 4);
-            const lab = h('div', { class: 'ulabel', text: `+${base}` }); centreAt(lab, (a.cx + b.cx) / 2, a.y - 74, 120); ctx.root.append(lab);
+            // the +6 hops arc under the list, inside the panel
+            const y0 = a.y + a.h + 4;
+            const p = svgPath(d.svg, `M${a.cx} ${y0} Q${(a.cx + b.cx) / 2} ${y0 + 24} ${b.cx} ${y0}`, '#FFDA69', 4);
+            const lab = h('div', { class: 'ulabel hoplab--sm', text: `+${base}` }); centreAt(lab, (a.cx + b.cx) / 2, y0 + 8, 120); ctx.root.append(lab);
             ICM.sfx.slide();
-            return fx.draw(p, { duration: 480 }).finished.then(() => { to.style.visibility = ''; motion.enter(to, 0, 300); ICM.sfx.pop(); });
+            return fx.draw(p, { duration: 480 }).finished.then(() => { to.style.visibility = ''; motion.enter(to, 0, 300); markNewest(to); ICM.sfx.pop(); });
           };
           return [{ on: 'adding', run: () => { showNote(); return hop(n)(); } }, { on: 'more', run: hop(n + 1) }];
         }
@@ -278,5 +335,5 @@
     };
   }
 
-  ICM.views = Object.assign(ICM.views || {}, { products: { prodPage, productHint, bridge, multRow, productRows, groupsPanel, hopPanel, CHOICES } });
+  ICM.views = Object.assign(ICM.views || {}, { products: { prodPage, productHint, bridge, multRow, productRows, hopPanel, tiles, CHOICES } });
 })(window.ICM = window.ICM || {});

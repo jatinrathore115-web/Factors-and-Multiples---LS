@@ -74,6 +74,8 @@
     (s.attempts[id] = s.attempts[id] || []).push({ v, ok, t: Date.now() });
     save();
   }
+  /** wrong tries at a check (the two-tries rule: after the second, the answer is shown) */
+  function wrongCount(id) { return (s.attempts[id] || []).filter(a => !a.ok).length; }
   function setSelected(id, v) { s.selected[id] = v; save(); }
   function getSelected(id, dflt) { return id in s.selected ? s.selected[id] : dflt; }
   function clearSelected(id) { delete s.selected[id]; save(); }
@@ -85,7 +87,7 @@
     SCHEMA, get s() { return s; }, load, save, reset, fresh,
     get storageOk() { return storageOk; },
     pairsFor, hasPair, addPair, pairsBefore, pairDiscoveredAt,
-    recordAttempt, setSelected, getSelected, clearSelected, complete, earn,
+    recordAttempt, wrongCount, setSelected, getSelected, clearSelected, complete, earn,
     replace(next) { s = Object.assign(fresh(), next); save(); }
   };
 })(window.ICM = window.ICM || {});

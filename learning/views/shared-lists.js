@@ -10,12 +10,26 @@
     o = o || {};
     // compact stage (phone landscape): tap rows put their label above the cubes so every cube keeps a 46 px target
     const stack = !!o.stackCompact && ICM.v.compact();
-    const top = o.top != null ? o.top : 24, gap = stack ? Math.max(o.gap || 104, 172) : (o.gap || 104);
-    if (o.slab !== false) slab(ctx.root, -6, top - 18, 1202, rows.length * gap + 14);
+    // a label too long for the label column goes above its row at a readable size, instead of wrapping into two tiny lines
+    // ("Positive multiples of 6" fits a wider label column instead, so matching lines between rows never cross a label)
+    const above = r => !stack && r.head && r.head.length > 24;
+    const anyAbove = rows.some(above), wide = !stack && rows.some(r => r.head && r.head.length > 18);
+    const top = o.top != null ? o.top : 24, gap = (stack ? Math.max(o.gap || 104, 172) : (o.gap || 104)) + (anyAbove ? 34 : 0);
+    const hh = rows.length * gap + 14 + (o.extraH || 0);
+    ctx.data.rowsBottom = top + rows.length * gap;
+    if (o.slab !== false) {
+      const sl = slab(ctx.root, -6, top - 18, 1202, hh);
+      // the panel resizes smoothly when a screen of the same concept adds a row or a note
+      const prev = ctx.fromId && ICM.pages[ctx.fromId];
+      if (!ctx.instant && prev && prev !== ctx.page && prev.group === ctx.page.group && prev.slabH && Math.abs(prev.slabH - hh) > 2)
+        ICM.anim(sl, [{ height: `calc(var(--u)*${prev.slabH})` }, { height: `calc(var(--u)*${hh})` }], { duration: 480, easing: 'cubic-bezier(.3,0,.2,1)' });
+      ctx.page.slabH = hh;
+    }
     return rows.map((r, i) => {
       const nr = numRow({ head: r.head, values: r.values, ellipsis: r.ellipsis, count: r.count, tap: o.tap, headText: r.head, state: r.state, size: r.size || (r.values.length <= 9 && rows.length <= 3 ? 'sm' : 'xs') });
       if (stack) nr.el.classList.add('nrow--stack');
-      place(nr.el, 0, top + i * gap, 1186);
+      else { if (wide) nr.el.classList.add('nrow--wide'); if (above(r)) nr.el.classList.add('nrow--above'); }
+      place(nr.el, 0, top + i * gap + (anyAbove && !above(r) ? 34 : 0), 1186);
       ctx.root.append(nr.el);
       nr.values = r.values; nr.def = r;
       return nr;
@@ -57,9 +71,14 @@
     // phase: 'look' | 'collect' | 'named' | 'pairs'
     const cols = [{ t: 6, x: 300 }, { t: 15, x: 890 }];
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'board', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
+      id: o.id, src: o.src, kind: 'explain', view: 'board', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone, phase: o.phase,
       build(ctx) {
-        slab(ctx.root, 20, 0, 1150, 380);
+        // the panel hugs what is on it (review, screen 17): the pair groups first, then it grows as the factors are collected
+        const H0 = 176, H1 = 350, hgt = o.phase === 'look' ? H0 : H1;
+        const sl = slab(ctx.root, 20, 0, 1150, hgt);
+        const prev = ctx.fromId && ICM.pages[ctx.fromId];
+        if (!ctx.instant && hgt === H1 && prev && prev.view === 'board' && prev.phase === 'look')
+          ICM.anim(sl, [{ height: `calc(var(--u)*${H0})` }, { height: `calc(var(--u)*${H1})` }], { duration: 520, easing: 'cubic-bezier(.3,0,.2,1)' });
         ctx.data.cols = cols.map(c => {
           const pairs = M.pairs(c.t);
           const headTxt = o.phase === 'pairs' ? `Factor pairs of ${c.t}` : String(c.t);
@@ -72,14 +91,15 @@
           const chipRow = h('div', { class: 'eq', style: 'gap:calc(var(--u)*22)' }, ...chips); centreAt(chipRow, c.x, 80, 540);
           ctx.root.append(head, chipRow);
           const fs = M.factors(c.t);
-          const label = h('div', { class: 'note note--warm', text: `Factors of ${c.t}`, style: 'font-size:calc(var(--u)*30)' }); centreAt(label, c.x, 196, 520);
+          // one colour for factor lists everywhere (review rule 4): green
+          const label = h('div', { class: 'note note--factor', text: `Factors of ${c.t}`, style: 'font-size:calc(var(--u)*30)' }); centreAt(label, c.x, 182, 520);
           const list = h('div', { class: 'eq', style: 'gap:calc(var(--u)*12)', role: 'img', 'aria-label': `Factors of ${c.t}: ${fs.join(', ')}` });
-          const cubes = fs.map(v => { const k = ICM.cube(v, { size: 'xs', flat: true, state: 'warm' }); list.append(k); return k; });
-          centreAt(list, c.x, 248, 540);
+          const cubes = fs.map(v => { const k = ICM.cube(v, { size: 'xs', flat: true, state: 'right' }); list.append(k); return k; });
+          centreAt(list, c.x, 234, 540);
           ctx.root.append(label, list);
-          // a dashed tray shows where the numbers land; it stays through the group so nothing pops between screens
-          { const tray = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); centreAt(tray, c.x, 241, fs.length * 78 + 30); tray.classList.remove('is-centred'); ctx.root.insertBefore(tray, list); }
-          if (o.phase === 'look') { label.style.visibility = 'hidden'; list.style.visibility = 'hidden'; }
+          // a dashed tray shows where the numbers land
+          const tray = h('div', { class: 'collect-slot', 'aria-hidden': 'true' }); centreAt(tray, c.x, 227, fs.length * 78 + 30); tray.classList.remove('is-centred'); ctx.root.insertBefore(tray, list);
+          if (o.phase === 'look') { label.style.visibility = 'hidden'; list.style.visibility = 'hidden'; tray.style.display = 'none'; }
           if (o.phase === 'collect') label.style.visibility = 'hidden';
           if (o.phase === 'named') label.style.visibility = 'hidden';
           if (o.phase === 'pairs') { list.style.opacity = '.5'; }
@@ -121,7 +141,7 @@
         col.chips.forEach(k => k.querySelectorAll('.opn').forEach(sp => {
           const v = +sp.dataset.v; const dst = col.cubes[col.fs.indexOf(v)];
           if (!dst || !dst.classList.contains('is-pending')) return;
-          const ghost = ICM.cube(v, { size: 'xs', flat: true, state: 'warm', decorative: true });
+          const ghost = ICM.cube(v, { size: 'xs', flat: true, state: 'right', decorative: true });
           jobs.push(fx.transfer(sp, dst, { duration: 520, delay: 85 * i++, ghost, sound: i === 1 }));
         }));
         return Promise.all(jobs);
@@ -152,6 +172,7 @@
             if (sel.has(val)) sel.delete(val); else sel.add(val);
             store.setSelected(o.id, [...sel]);
             sync(); ICM.sfx.click(); motion.press(b.querySelector('.ice'));
+            ctx.restore(); // "There's another match" was about the last answer: back to the instruction
             ctx.refresh();
           }, { signal: ICM.scene.signal });
         });
@@ -180,7 +201,8 @@
           store.complete(o.id);
           ICM.engine.go(o.success);
         } }];
-      }
+      },
+      solve() { const [A, B] = o.rows.map(r => r.values); store.setSelected(o.id, M.shared(A, B)); store.complete(o.id); return o.success; }
     };
   }
 
@@ -206,10 +228,13 @@
         const own = inA ? o.nums[0] : o.nums[1], other = inA ? o.nums[1] : o.nums[0];
         ctx.data.v = v; ctx.data.ex = explainExtra(v, own, other, o.kind);
         const picked = new Set(la.picked);
-        ctx.data.rows = rowsBlock(ctx, o.rows.map(r => Object.assign({}, r, { state: x => x === v ? 'attempt' : picked.has(x) ? 'selected' : 'idle' })), Object.assign({ stackCompact: true }, o.layout));
-        const pr = h('div', { class: 'proof', style: 'font-size:calc(var(--u)*42)', role: 'img', 'aria-label': ctx.data.ex.proof.join('. ') });
+        ctx.data.picked = picked; ctx.data.origin = o.origin;
+        ctx.data.reveal = store.wrongCount(o.origin) >= 2; // two-tries rule
+        // the panel grows to hold the proof under the rows: nothing sits on the ice (review, screen 80)
+        ctx.data.rows = rowsBlock(ctx, o.rows.map(r => Object.assign({}, r, { state: x => x === v ? 'attempt' : picked.has(x) ? 'selected' : 'idle' })), Object.assign({ stackCompact: true, extraH: 118 }, o.layout));
+        const pr = h('div', { class: 'proof', style: 'font-size:calc(var(--u)*40)', role: 'img', 'aria-label': ctx.data.ex.proof.join('. ') });
         pr.innerHTML = ctx.data.ex.proof.map((t, i) => `<span class="${i ? 't' : ''}">${t.replace(/ r /, ' r ')}</span>`).join('<span class="ne"> &nbsp;but&nbsp; </span>');
-        centreAt(pr, 595, o.proofY || 250, 1180);
+        centreAt(pr, 595, o.proofY || ctx.data.rowsBottom + 4, 1180);
         pr.style.visibility = 'hidden';
         ctx.root.append(pr); ctx.data.proof = pr;
       },
@@ -219,9 +244,12 @@
         return [
           { on: String(d.v), run: () => wrong.forEach(c => motion.focus(c)) },
           { on: 'but', run: () => { d.proof.style.visibility = ''; motion.enter(d.proof, 0, 360); } },
-          { on: 'end', run: () => ICM.scene.after(480).then(alive => alive && Promise.all(wrong.map((c, i) => fx.fracture(c, { seed: 7 + i })))) }];
+          // the wrong number stays where it was, in coral, with a short shake: the learner sees which one it was
+          { on: 'end', run: () => { wrong.forEach((c, i) => { motion.focus(c, false); c.dataset.state = 'attempt'; ICM.anim(c, [{ transform: 'none' }, { transform: 'translateX(-6px) rotate(-3deg)', offset: .2 }, { transform: 'translateX(6px) rotate(3deg)', offset: .45 }, { transform: 'translateX(-3px)', offset: .7 }, { transform: 'none' }], { duration: 520, delay: i * 80 }); }); ICM.sfx.crack && ICM.sfx.crack(); } }];
       },
+      ready(ctx) { if (ctx.data.reveal && !ctx.data.revealed) showCommon(ctx, o); },
       buttons(ctx) {
+        if (ctx.data.reveal) return [{ id: 'next', label: 'Next', primary: true, enabled: !!ctx.data.revealed, run: () => ICM.engine.solve(o.origin) }];
         return [{ id: 'retry', label: 'Try again', primary: true, run: () => {
           // keep all valid selections; drop only the explained wrong value
           const sel = new Set(store.getSelected(o.origin, [])); sel.delete(ctx.data.v); store.setSelected(o.origin, [...sel]);
@@ -229,6 +257,18 @@
         } }];
       }
     };
+  }
+  /** second wrong try: every shared number lights green in both rows and the matching lines join them */
+  function showCommon(ctx, o) {
+    const d = ctx.data, [A, B] = d.rows, common = M.shared(o.rows[0].values, o.rows[1].values);
+    const list = common.length > 1 ? common.slice(0, -1).join(', ') + ' and ' + common[common.length - 1] : String(common[0]);
+    const line = o.kind === 'factor' ? `The common factors of ${o.nums[0]} and ${o.nums[1]} are ${list}.` : `The common multiples shown here are ${list}.`;
+    ctx.say(line, [{ on: String(common[0]), run: () => {
+      ICM.anim(d.proof, [{ opacity: 1 }, { opacity: .35 }], { duration: 300, fill: 'forwards' });
+      common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90); motion.correct(cubeOf(B, v), i * 90 + 45); });
+      ICM.sfx.bell(); ctx.bird('hop');
+      return ICM.scene.after(common.length * 90 + 300).then(alive => alive && connect(ctx, A, B, common));
+    } }]).then(() => { d.revealed = true; ctx.refresh(); });
   }
 
   function selectSuccess(o) {
@@ -239,10 +279,13 @@
         const common = M.shared(o.rows[0].values, o.rows[1].values);
         ctx.data.common = common;
         const rows = o.rows.concat(o.collect ? [{ head: o.collect.head, values: common, ellipsis: o.collect.ellipsis }] : []);
-        ctx.data.rows = rowsBlock(ctx, rows.map((r, i) => Object.assign({}, r, { state: x => i < 2 && common.includes(x) ? (o.preGreen ? 'right' : 'selected') : i === 2 ? 'right' : 'idle' })), o.layout);
+        // notes (the proof equations, "There are more, like 36") sit inside the panel under the rows (review, screens 122, 125)
+        const NOTE_H = 50, nNotes = (o.notes || []).length;
+        ctx.data.rows = rowsBlock(ctx, rows.map((r, i) => Object.assign({}, r, { state: x => i < 2 && common.includes(x) ? (o.preGreen ? 'right' : 'selected') : i === 2 ? 'right' : 'idle' })),
+          Object.assign({ extraH: nNotes ? nNotes * NOTE_H + 12 : 0 }, o.layout));
         if (o.collect) ctx.data.rows[2].cubes.forEach(c => c.classList.add('is-pending'));
         if (o.collect && o.collect.ellipsis) ctx.data.rows[2].cells.querySelector('.ellipsis').style.visibility = 'hidden';
-        if (o.notes) ctx.data.notes = o.notes.map(([, t], i) => { const n = h('div', { class: 'note', text: t }); centreAt(n, 595, (o.notesY || 360) + i * 52, 1180); n.style.visibility = 'hidden'; ctx.root.append(n); return n; });
+        if (o.notes) ctx.data.notes = o.notes.map(([, t], i) => { const n = h('div', { class: 'note' + (o.kindNote ? ' ' + o.kindNote : ''), text: t }); centreAt(n, 595, ctx.data.rowsBottom + 2 + i * NOTE_H, 1180); n.style.visibility = 'hidden'; ctx.root.append(n); return n; });
       },
       cues(ctx) {
         const d = ctx.data, [A, B] = d.rows;
@@ -302,6 +345,77 @@
     };
   }
 
+  /* ---------- visual recap cards (review rule 8, Mockup 6) ----------
+     One card per property, each with a small picture, laid out from the first moment as faint frames. Each Next brings
+     the next card to life (it rises and lights up while its statement is read); earlier cards stay lit, so the whole
+     recap stays readable at a glance. The progress segment advances card by card. */
+  function recapCards(o) {
+    // o: { id, line, steps:[{ text, title, pic(ctx) → Element, show?(card) }], next, nextLabel, milestone }
+    return {
+      id: o.id, src: o.src, kind: 'recap', view: 'recap', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone, nextLabel: o.nextLabel,
+      // the section's progress advances with every card (review rule 7: it no longer stands still during a recap)
+      progressStep: ctx => ((ctx && ctx.data && ctx.data.step != null ? ctx.data.step : -1) + 2) / (o.steps.length + 1),
+      build(ctx) {
+        const n = o.steps.length, cols = 3, W = 372, Hh = 236, G = 20;
+        const rows = Math.ceil(n / cols);
+        const grid = h('div', { class: 'rcards', role: 'list', 'aria-label': 'Recap' });
+        place(grid, 0, 0, 1190, rows * Hh + (rows - 1) * G);
+        ctx.data.cards = o.steps.map((s, i) => {
+          const r = Math.floor(i / cols), inRow = Math.min(cols, n - r * cols), c = i % cols;
+          const x = (1190 - (inRow * W + (inRow - 1) * G)) / 2 + c * (W + G), y = r * (Hh + G);
+          const card = h('div', { class: 'rcard', role: 'listitem', 'aria-label': s.text });
+          place(card, x, y, W, Hh);
+          const pic = h('div', { class: 'rcard__pic', 'aria-hidden': 'true' }); const p = s.pic(ctx); if (p) pic.append(p);
+          card.append(h('div', { class: 'rcard__title', text: s.title }), pic);
+          grid.append(card); return card;
+        });
+        ctx.root.append(grid);
+        ctx.data.step = -1;
+        // Back or a jump rebuilds the cards already seen
+        const seen = ctx.instant ? +store.getSelected(o.id, -1) : -1;
+        if (seen >= 0) { ctx.data.step = Math.min(seen, n - 1); ctx.data.cards.forEach((c, i) => c.classList.toggle('is-on', i <= ctx.data.step)); }
+      },
+      cues(ctx) { return [{ on: 'recap', run: () => ctx.data.cards.forEach((c, i) => ICM.anim(c, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 360, delay: i * 70, fill: 'backwards' })) }]; },
+      buttons(ctx) {
+        const d = ctx.data;
+        const last = d.step >= o.steps.length - 1;
+        return [{ id: 'next', label: last ? (o.nextLabel || 'Next') : 'Next', primary: true, run: () => {
+          if (last) { ICM.engine.next(); return; }
+          d.step++; store.setSelected(o.id, d.step);
+          const card = d.cards[d.step], s = o.steps[d.step];
+          d.cards.forEach((c, i) => { c.classList.toggle('is-on', i <= d.step); c.classList.toggle('is-now', i === d.step); });
+          ctx.data.focus = null;
+          ctx.say(s.text, [{ on: 'start', run: () => {
+            ICM.anim(card, [{ transform: 'translateY(18px) scale(.94)', opacity: .4 }, { transform: 'translateY(-3px) scale(1.02)', opacity: 1, offset: .7 }, { transform: 'none', opacity: 1 }], { duration: 480, easing: 'cubic-bezier(.2,.8,.25,1)' });
+            ICM.sfx.chime();
+            const pic = card.querySelector('.rcard__pic');
+            [...pic.querySelectorAll('.rc-in')].forEach((el, i) => motion.enter(el, 200 + i * 70, 320));
+            return s.show && s.show(card);
+          } }]);
+        } }];
+      },
+      next: o.next
+    };
+  }
+  /* small pictures for the recap cards */
+  const rc = {
+    eq(text, cls) { return h('div', { class: 'rc-eq rc-in ' + (cls || ''), text }); },
+    chips(vals, state, more) {
+      const w = h('div', { class: 'rc-chips' });
+      vals.forEach(v => w.append(h('span', { class: 'rc-chip rc-in', 'data-state': state || 'right', text: String(v) })));
+      if (more) w.append(h('span', { class: 'rc-more rc-in', text: '…' }));
+      return w;
+    },
+    array(rows, cols, text) {
+      const w = h('div', { class: 'rc-row' });
+      const g = h('div', { class: 'rc-array rc-in', style: `grid-template-columns:repeat(${cols}, auto)` });
+      for (let i = 0; i < rows * cols; i++) g.append(h('span', { class: 'rc-unit' }));
+      w.append(g); if (text) w.append(rc.eq(text));
+      return w;
+    },
+    stack(...els) { const w = h('div', { class: 'rc-stack' }); els.forEach(e => w.append(e)); return w; }
+  };
+
   /** highlight helper for recaps: glow given values in row 0 for a moment */
   function glowValues(ctx, vals, state) {
     const r = ctx.data.rows[0];
@@ -312,5 +426,5 @@
     });
   }
 
-  ICM.views = Object.assign(ICM.views || {}, { lists: { rowsBlock, cubeOf, tapOf, connect, listsPage, boardPage, selectQuestion, selectFail, selectSuccess, recap, glowValues, explainExtra } });
+  ICM.views = Object.assign(ICM.views || {}, { lists: { rowsBlock, cubeOf, tapOf, connect, listsPage, boardPage, selectQuestion, selectFail, selectSuccess, recap, recapCards, rc, glowValues, explainExtra } });
 })(window.ICM = window.ICM || {});

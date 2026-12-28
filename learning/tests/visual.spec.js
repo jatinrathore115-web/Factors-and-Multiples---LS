@@ -12,7 +12,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
 const VIEWPORTS = [[1920, 1080], [1366, 768], [1280, 720], [1024, 768], [844, 390], [667, 375]];
 const KEY_STATES = ['002', '004', '008', '018', '021', '036', '040', '053', '056', '070', '072', '079', '087', '092', '105', '122', '131', '132', '133', 'F01', 'F03', 'F05', 'F09', 'F10'];
-const INTERACTIVE = '.nav button, .playslot button, .topnav button:not([data-btn="next-off"]), .work button, .work [role="slider"], .work [role="button"], .picker .opt';
+const INTERACTIVE = '.nav button, .playslot button, .topnav button, .work button, .work [role="slider"], .work [role="button"], .numtray:not([hidden]) .opt';
 
 let browser;
 test.before(async () => { browser = await H.launch(); });
@@ -87,16 +87,17 @@ for (const [w, hgt] of VIEWPORTS) {
       a.concat(s.map(x => 'small target ' + x)).forEach(x => problems.push(`${id}: ${x}`));
       await p.screenshot({ path: path.join(SHOTS, `${w}x${hgt}-${id}.png`) });
     }
-    // an open picker stays inside the viewport (24 grid is the largest)
+    // the bottom number tray (24's nine numbers are the widest) stays inside the stage, clear of the content and the action buttons
     await H.jump(p, '021');
     for (const i of [0, 1]) {
       await p.locator('.work button.ice--socket').nth(i).click();
-      const r = await p.locator('.picker').boundingBox();
-      if (r.x < 0 || r.y < 0 || r.x + r.width > w + 1 || r.y + r.height > hgt + 1) problems.push(`021 picker ${i} clipped ${JSON.stringify(r)}`);
-      const s = await p.evaluate(smallTargets, '.picker .opt');
+      const r = await p.locator('.numtray').boundingBox();
+      if (r.x < 0 || r.y < 0 || r.x + r.width > w + 1 || r.y + r.height > hgt + 1) problems.push(`021 tray ${i} clipped ${JSON.stringify(r)}`);
+      const clash = await p.evaluate(() => { const t = document.querySelector('.numtray').getBoundingClientRect(); return [...document.querySelectorAll('.nav__right .btn, .work .ice--socket, .narr')].some(e => { const b = e.getBoundingClientRect(); return b.left < t.right && b.right > t.left && b.top < t.bottom && b.bottom > t.top; }); });
+      if (clash) problems.push(`021 tray ${i} overlaps a button, a slot or the bubble`);
+      const s = await p.evaluate(smallTargets, '.numtray .opt');
       s.forEach(x => problems.push('021 small option ' + x));
-      await p.screenshot({ path: path.join(SHOTS, `${w}x${hgt}-021-picker${i}.png`) });
-      await p.keyboard.press('Escape');
+      await p.screenshot({ path: path.join(SHOTS, `${w}x${hgt}-021-tray${i}.png`) });
     }
     assert.deepEqual(problems, []);
     assert.deepEqual(p.errors, []);
@@ -112,7 +113,7 @@ test('portrait: rotate prompt, Continue anyway reflows and stays usable', async 
   assert.equal(await p.locator('#rotate').isVisible(), false);
   await p.screenshot({ path: path.join(SHOTS, 'portrait-002.png'), fullPage: true });
   await p.locator('.work button.ice--socket').first().tap();
-  await p.locator('.picker .opt').filter({ hasText: /^2$/ }).first().tap();
+  await p.locator('.numtray .opt').filter({ hasText: /^2$/ }).first().tap();
   assert.equal(await p.locator('.work button.ice--socket').first().getAttribute('data-value'), '2');
   const s = await p.evaluate(smallTargets, '.nav button, .topnav button, .work button');
   assert.deepEqual(s, []);

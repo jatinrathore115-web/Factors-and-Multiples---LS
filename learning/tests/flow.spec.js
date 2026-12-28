@@ -24,9 +24,10 @@ test('every state and feedback fixture is reachable and becomes ready', async ()
     if (!ok || r !== want) bad.push(id);
   }
   assert.deepEqual(bad, []);
-  // all 135 source pages are present
+  // source pages 1–133 are present; the end recaps 134 and 135 were removed (review fix-first #2)
   const srcs = await p.evaluate(() => ICM.order.main.map(i => ICM.pages[i].src).filter(s => s >= 1 && s <= 135));
-  for (let s = 1; s <= 135; s++) assert.ok(srcs.includes(s), 'missing source page ' + s);
+  for (let s = 1; s <= 133; s++) assert.ok(srcs.includes(s), 'missing source page ' + s);
+  assert.ok(!srcs.includes(134) && !srcs.includes(135), 'an end recap is still in the lesson');
   noErrors(p);
 });
 
@@ -127,7 +128,7 @@ test('question guards: before narration ends, empty selection, changed choice, d
   await p.waitForFunction(() => ICM.test.current() === '002');
   // before the question is spoken the pickers are disabled and a tap opens nothing
   await p.locator('.work button.ice--socket').first().click({ force: true }).catch(() => 0);
-  assert.equal(await p.locator('.picker').count(), 0, 'picker opened before the question ended');
+  assert.equal(await p.locator('.numtray:not([hidden])').count(), 0, 'the number tray showed before the question ended');
   assert.equal(await p.locator('.nav__right [data-btn="check"][aria-disabled="false"]').count(), 0);
   await H.settle(p);
   // empty selection: Check disabled and inert
@@ -149,7 +150,7 @@ test('question guards: before narration ends, empty selection, changed choice, d
   // double tap on Next advances one page only
   await H.settle(p);
   const before = (await H.state(p)).route.history.length;
-  await p.locator('.topnav [data-btn="next"]').dblclick();
+  await p.locator('.nav__right [data-btn="next"]').dblclick();
   await p.waitForTimeout(400);
   const after = await H.state(p);
   assert.equal(after.route.history.length, before + 1, 'double tap skipped a page');
@@ -202,6 +203,8 @@ test('20 retries leave no orphaned animations, debris or console errors', async 
   const p = await H.open(browser);
   await H.jump(p, '002');
   for (let i = 0; i < 20; i++) {
+    // keep each round a first wrong try (a second one shows the answer instead of Try again)
+    await p.evaluate(() => { ICM.test.state().attempts = {}; ICM.store.save(); });
     await H.answer(p, '002', { pair: [2, 2] });
     await p.waitForFunction(() => ICM.test.current() === '008'); await H.settle(p);
     await H.button(p, 'retry');
@@ -211,40 +214,114 @@ test('20 retries leave no orphaned animations, debris or console errors', async 
   const r = await p.evaluate(() => ({
     anims: document.getAnimations().filter(a => a.playState === 'running').length,
     canvases: document.querySelectorAll('canvas').length,
-    pickers: document.querySelectorAll('.picker').length,
+    trays: document.querySelectorAll('.numtray').length,
     ghosts: document.querySelector('.layer-ghost').children.length
   }));
-  assert.ok(r.anims <= 2, 'running animations: ' + r.anims);
+  assert.ok(r.anims <= 4, 'running animations: ' + r.anims); // the active slot's gentle breathing glow runs on purpose
   assert.ok(r.canvases <= 1, 'debris canvases: ' + r.canvases);
-  assert.equal(r.pickers, 0);
+  assert.equal(r.trays, 1);
   assert.equal(r.ghosts, 0);
-  const s = await H.state(p);
-  assert.equal(s.attempts['002'].length, 20);
   await H.answer(p, '002', { pair: [3, 2] });
   await p.waitForFunction(() => ICM.test.current() === '003');
   noErrors(p);
 });
 
-test('keyboard-only: picker opens, arrows move, Enter chooses, Escape closes and returns focus', async () => {
+test('keyboard-only: Enter on a slot moves into the tray, arrows move, Enter chooses and the next slot becomes active, then Check', async () => {
   const p = await H.open(browser);
   await H.jump(p, '002');
-  const sock = p.locator('.work button.ice--socket').first();
+  const sock = p.locator('.work button.ice--socket').first(), sock2 = p.locator('.work button.ice--socket').nth(1);
+  assert.equal(await sock.evaluate(e => e.classList.contains('is-active')), true, 'the first empty slot is active once the question is spoken');
   await sock.focus();
   await p.keyboard.press('Enter');
-  await p.locator('.picker').waitFor();
-  await p.keyboard.press('Escape');
-  assert.equal(await p.locator('.picker').count(), 0);
-  assert.equal(await p.evaluate(() => document.activeElement.classList.contains('ice--socket')), true, 'focus returned to the cube');
-  await p.keyboard.press('Enter'); await p.locator('.picker').waitFor();
+  assert.equal(await p.evaluate(() => !!document.activeElement.closest('.numtray')), true, 'focus moved into the tray');
   await p.keyboard.press('Home'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
   assert.equal(await sock.getAttribute('data-value'), '2');
-  const sock2 = p.locator('.work button.ice--socket').nth(1);
-  await sock2.focus(); await p.keyboard.press('Enter'); await p.locator('.picker').waitFor();
-  await p.keyboard.press('Home'); await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
+  assert.equal(await sock2.evaluate(e => e.classList.contains('is-active')), true, 'the second slot became active');
+  await p.keyboard.press('ArrowRight'); await p.keyboard.press('Enter');
   assert.equal(await sock2.getAttribute('data-value'), '3');
-  const check = p.locator('.nav__right [data-btn="check"]');
-  await check.focus(); await p.keyboard.press('Enter');
+  assert.equal(await p.evaluate(() => document.activeElement.dataset.btn), 'check', 'focus moved on to Check');
+  await p.keyboard.press('Enter');
   await p.waitForFunction(() => ICM.test.current() === '003');
+  noErrors(p);
+});
+
+/* ---------- build review (Dec 2026) ---------- */
+test('two-tries rule: a second wrong try shows the answer with its model, then Next moves on', async () => {
+  const p = await H.open(browser);
+  const twice = async (id, spec, fail) => {
+    await H.jump(p, id);
+    await H.answer(p, id, spec); await p.waitForFunction(f => ICM.test.current() === f, fail); await H.settle(p);
+    assert.equal(await p.locator('.nav__right [data-btn="retry"]').count(), 1, `${fail}: first wrong try offers Try again`);
+    await H.button(p, 'retry'); await p.waitForFunction(i => ICM.test.current() === i, id); await H.settle(p);
+    assert.equal(await p.evaluate(() => document.querySelector('.narr__text').textContent), await p.evaluate(i => ICM.pages[i].line, id), 'Try again shows the instruction, not the intro');
+    if (spec.pick != null || spec.pair) assert.equal(await p.locator('.work .ice--socket[data-value]').count(), 0, 'Try again cleared the slot');
+    await H.answer(p, id, spec); await p.waitForFunction(f => ICM.test.current() === f, fail);
+    await p.waitForFunction(() => document.querySelector('.nav__right [data-btn="next"][aria-disabled="false"]'), null, { timeout: 20000 });
+    await H.button(p, 'next');
+    await p.waitForFunction(f => ICM.test.current() !== f, fail); return H.settle(p);
+  };
+  assert.equal(await twice('002', { pair: [2, 2] }, '008'), '004', '002 → reveal → 004');
+  assert.equal((await H.state(p)).discovered[6].length, 1, 'the shown pair was recorded');
+  assert.equal(await twice('040', { pick: 10 }, '041'), '043');
+  assert.equal(await twice('064', { pick: 8 }, '067w'), '065', '36 ÷ 4 stays on the 36 table');
+  assert.equal(await twice('109', { pick: 14 }, '112'), '111');
+  assert.equal(await twice('079', { sel: [1, 2, 8] }, '080'), '082');
+  // 132: a hint first, the answer second
+  await H.jump(p, '132');
+  await H.answer(p, '132', { roles: 'swap' }); await H.settle(p);
+  assert.match(await p.evaluate(() => document.querySelector('.narr__text').textContent), /Which numbers did we multiply/);
+  await H.answer(p, '132', { roles: 'swap' }); await H.settle(p);
+  assert.equal(await p.locator('.drop[data-role="f"] .label-tag[data-k="factors"]').count(), 1, 'the answer was placed');
+  await H.button(p, 'next'); await p.waitForFunction(() => ICM.test.current() === '133');
+  noErrors(p);
+});
+
+test('36 is the learner\'s turn: rows 1–4 and 6 are asked, row 5 is shown; the section ends on 133', async () => {
+  const p = await H.open(browser);
+  const kinds = await p.evaluate(() => ['061', '062', '063', '064', '065', '066', '067'].map(i => ICM.pages[i].kind));
+  assert.deepEqual(kinds, ['question', 'question', 'question', 'question', 'explain', 'explain', 'question']);
+  await H.jump(p, '061'); await H.answer(p, '061', { pick: 36 });
+  await p.waitForFunction(() => ICM.test.current() === '061c'); await H.settle(p);
+  assert.equal(await p.locator('.dtable .pair').first().textContent(), '1 × 36');
+  assert.equal(await p.evaluate(() => [ICM.pages['133'].next, ICM.pages['133'].nextLabel, ICM.pages['133'].milestone].join()), 'END,Finish,m10');
+  assert.equal(await p.evaluate(() => !!ICM.pages['134'] || !!ICM.pages['135']), false);
+  noErrors(p);
+});
+
+test('single-answer trays: three choices, the answer not always in the middle; pair trays offer the factors', async () => {
+  const p = await H.open(browser);
+  const ids = await p.evaluate(() => ICM.order.main.filter(i => ICM.pages[i].kind === 'question'));
+  const pos = [], bad = [];
+  for (const id of ids) {
+    await H.jump(p, id);
+    const sets = await H.offered(p);
+    if (H.PAIR_TARGET[id]) { const t = H.PAIR_TARGET[id]; for (const f of H.M.factors(t)) if (t <= 15 && !sets[0].includes(f)) bad.push(`${id}: factor ${f} missing`); continue; }
+    if (sets.length !== 1) continue;
+    if (sets[0].length !== 3) bad.push(`${id}: ${sets[0]}`);
+    if (H.RIGHT[id] && !sets[0].includes(H.RIGHT[id].pick)) bad.push(`${id}: answer not offered`);
+    if (H.RIGHT[id]) pos.push(sets[0].indexOf(H.RIGHT[id].pick));
+  }
+  assert.deepEqual(bad, []);
+  const middle = pos.filter(x => x === 1).length;
+  assert.ok(pos.length >= 12 && middle <= pos.length / 2, `answer in the middle ${middle} of ${pos.length} times`);
+  assert.ok([0, 1, 2].every(k => pos.includes(k)), 'every position is used');
+  // 6 × 1 can be built at 002 (debrief: the first box may hold any factor)
+  await H.jump(p, '002'); const s = await H.offered(p); assert.ok(s[0].includes(6) && s[1].includes(1));
+  noErrors(p);
+});
+
+test('section progress never moves backwards on a wrong answer and advances through a recap', async () => {
+  const p = await H.open(browser);
+  const fill = () => p.evaluate(() => [document.querySelector('.topnav__label').textContent, [...document.querySelectorAll('.topnav__segfill')].map(f => +(/scaleX\(([\d.]+)\)/.exec(f.style.transform) || [0, 0])[1]).reduce((a, b) => a + b, 0)]);
+  await H.jump(p, '109'); const [l1, a] = await fill();
+  await H.answer(p, '109', { pick: 14 }); await p.waitForFunction(() => ICM.test.current() === '112'); await H.settle(p);
+  const [l2, b] = await fill();
+  assert.equal(l1, 'Multiples'); assert.equal(l2, 'Multiples');
+  assert.ok(Math.abs(a - b) < 1e-6, `progress moved on a wrong answer: ${a} → ${b}`);
+  await H.jump(p, '087'); const [, r0] = await fill();
+  await H.primary(p); await H.settle(p); const [, r1] = await fill();
+  assert.ok(r1 > r0, 'the recap did not advance the progress');
+  assert.equal(await p.locator('.topnav [data-btn="next"]').count(), 0, 'Next is only at the bottom right');
   noErrors(p);
 });
 
@@ -342,14 +419,13 @@ test('offline single-file build: no network, no file requests, every state works
   await ctx.close();
 });
 
-test('no picker offers more than three choices; each still allows a correct answer', async () => {
+test('every check still offers a correct answer, and the brief\'s wrong examples remain possible', async () => {
   const p = await H.open(browser);
   const ids = await p.evaluate(() => [...ICM.order.main, ...ICM.order.fractions].filter(i => ICM.pages[i].kind === 'question'));
   const bad = [];
   for (const id of ids) {
     await H.jump(p, id);
     const sets = await H.offered(p);
-    for (const s of sets) if (s.length > 3) bad.push(`${id}: ${s}`);
     const radios = await p.locator('.work [role="radio"], .work .strip[role="button"]').count();
     if (radios > 3) bad.push(`${id}: ${radios} choice buttons`);
     if (H.PAIR_TARGET[id] && sets.length === 2) {
@@ -358,7 +434,6 @@ test('no picker offers more than three choices; each still allows a correct answ
     } else if (sets.length === 1 && H.RIGHT[id] && !sets[0].includes(H.RIGHT[id].pick)) bad.push(`${id}: correct answer not offered`);
   }
   assert.deepEqual(bad, []);
-  // the brief's wrong examples remain possible
   await H.jump(p, '002'); let s = await H.offered(p); assert.ok(s[0].includes(2) && s[1].includes(2), '2 × 2 at 002');
   await H.jump(p, '011'); s = await H.offered(p); assert.ok(s[0].includes(3) && s[1].includes(4), '3 × 4 at 011');
   await H.jump(p, '021'); s = await H.offered(p); assert.ok(s[0].includes(3) && s[1].includes(6), '3 × 6 at 021');
@@ -389,17 +464,18 @@ test('the Start tap never stalls; the number cube carries from the title into 00
   noErrors(p);
 });
 
-test('recaps add one statement at a time; nothing is half-visible before it is said', async () => {
+test('recaps are cards, one per property with a picture; each comes to life as it is said', async () => {
   const p = await H.open(browser);
-  await H.jump(p, '087');
-  const shown = () => p.evaluate(() => [...document.querySelectorAll('.recap__item')].filter(i => i.getClientRects().length && getComputedStyle(i).visibility !== 'hidden').length);
-  const counts = await p.evaluate(() => [document.querySelectorAll('.recap__pip').length, document.querySelectorAll('.recap__item').length]);
-  assert.ok(counts[0] > 1 && counts[0] === counts[1], 'one crystal per statement');
-  assert.equal(await shown(), 0);
-  for (let k = 1; k <= 2; k++) {
-    await H.primary(p); await H.settle(p);
-    assert.equal(await shown(), k);
-    assert.equal(await p.locator('.recap__pip.is-on').count(), k);
+  for (const [id, n] of [['087', 6], ['126', 5]]) {
+    await H.jump(p, id);
+    assert.equal(await p.locator('.rcard').count(), n, `${id}: one card per property`);
+    assert.equal(await p.locator('.rcard .rcard__pic > *').count(), n, `${id}: every card has a picture`);
+    assert.equal(await p.locator('.rcard.is-on').count(), 0, 'nothing is shown before it is said');
+    for (let k = 1; k <= 2; k++) {
+      await H.primary(p); await H.settle(p);
+      assert.equal(await p.locator('.rcard.is-on').count(), k);
+      assert.equal(await p.locator('.rcard.is-now').count(), 1);
+    }
   }
   noErrors(p);
 });
@@ -408,7 +484,8 @@ test('screens of one concept keep their panels still (table, products, board)', 
   const p = await H.open(browser);
   // each screen is centred on the stage on its own, so the panel may glide sideways; its height, size and row line stay put
   const slabs = async id => { await H.jump(p, id); return p.evaluate(() => [...document.querySelectorAll('#work .slab')].map(s => { const r = s.getBoundingClientRect(); return [r.top, r.width, r.height].map(Math.round).join(','); })); };
-  for (const [a, b] of [['037', '049'], ['037', '059'], ['060', '072'], ['088', '106'], ['090', '098'], ['107', '116'], ['017', '020']]) {
+  // (017 hugs its two pair groups and grows from 018: review, screen 17)
+  for (const [a, b] of [['037', '049'], ['037', '059'], ['060', '072'], ['088', '106'], ['090', '098'], ['107', '116'], ['018', '020']]) {
     const sa = await slabs(a), sb = await slabs(b);
     assert.equal(sa[0], sb[0], `main panel moved between ${a} and ${b}`);
   }
@@ -430,20 +507,25 @@ test('one concept, one screen: the pairs become the factor list on the table scr
   noErrors(p);
 });
 
-test('the narrator box and the screen content share the stage centre line', async () => {
+test('the bubble speaks from the guide at one fixed size, two lines at most; the content is centred', async () => {
   const p = await H.open(browser, { viewport: { width: 1366, height: 768 } });
-  for (const id of ['002', '037', '046', '059', '090', '104', '118', '128']) {
+  const sizes = new Set();
+  for (const id of ['002', '021', '037', '046', '059', '090', '104', '118', '128', '131']) {
     await H.jump(p, id); await p.waitForTimeout(650);
     const m = await p.evaluate(() => {
-      const app = document.getElementById('app').getBoundingClientRect(), cx = app.left + app.width / 2;
-      const n = document.querySelector('.narr').getBoundingClientRect();
+      const app = document.getElementById('app').getBoundingClientRect(), cx = app.left + app.width / 2, u = app.width / 1600;
+      const n = document.querySelector('.narr').getBoundingClientRect(), t = document.querySelector('.narr__text');
+      const lh = parseFloat(getComputedStyle(t).lineHeight), lines = Math.round(t.getBoundingClientRect().height / lh);
       const els = [...document.querySelectorAll('#work > *')].map(e => e.getBoundingClientRect()).filter(r => r.width > 2 && r.height > 2);
       const L = Math.min(...els.map(r => r.left)), R = Math.max(...els.map(r => r.right));
-      return { narr: n.left + n.width / 2 - cx, work: (L + R) / 2 - cx, unit: app.width / 1600 };
+      return { left: (n.left - app.left) / u, size: getComputedStyle(t).fontSize, lines, work: (L + R) / 2 - cx, unit: u };
     });
-    assert.ok(Math.abs(m.narr) < 2, `${id}: narrator off centre by ${m.narr.toFixed(1)}px`);
+    sizes.add(m.size);
+    assert.ok(Math.abs(m.left - 248) < 2, `${id}: bubble not beside the guide (${m.left.toFixed(1)})`);
+    assert.ok(m.lines <= 2, `${id}: ${m.lines} caption lines`);
     assert.ok(Math.abs(m.work) < 12 * m.unit + 2, `${id}: content off centre by ${m.work.toFixed(1)}px`);
   }
+  assert.equal(sizes.size, 1, 'caption size changed between screens: ' + [...sizes]);
   noErrors(p);
 });
 

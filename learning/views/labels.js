@@ -10,7 +10,8 @@
   function diagram(ctx, a, b, p, o) {
     o = o || {};
     const d = {};
-    const sl = slab(ctx.root, 100, -6, 990, 556); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1';
+    // the panel hugs the diagram (review rule 2); it stretches between screens when notes or the label tray join it
+    const sl = slab(ctx.root, 100, -6, 990, o.slabH || 446); sl.dataset.carry = 'roles-slab'; sl.dataset.carryBox = '1';
     d.row = eq([a, '×', b, '=', p], { size: 'lg', label: `${a} times ${b} equals ${p}` });
     d.row.cubes[0].dataset.state = 'idle'; d.row.cubes[1].dataset.state = 'idle'; d.row.cubes[2].dataset.state = 'lilac';
     centreAt(d.row.el, 595, EQ_Y); ctx.root.append(d.row.el);
@@ -19,8 +20,11 @@
     const A = local(d.row.cubes[0]), B = local(d.row.cubes[1]), P = local(d.row.cubes[2]);
     d.geo = { A, B, P };
     const by = A.y - 26;
-    d.fBr = svgPath(d.svg, bracketPath(A.cx, B.cx, by, 18, o.targets ? by - 46 : by - 34), '#56E6A4', 5);
-    d.mStem = o.targets ? svgPath(d.svg, `M${P.cx} ${P.y - 8} L${P.cx} ${by - 46}`, '#c9b5ff', 5) : svgPath(d.svg, `M${P.cx} ${P.y + P.h + 8} L${P.cx} ${P.y + P.h + 52}`, '#c9b5ff', 5);
+    // on the drag check the brackets stay neutral white until Check (review, screen 132): it tests the idea, not colour matching
+    d.fBr = svgPath(d.svg, bracketPath(A.cx, B.cx, by, 18, o.targets ? by - 46 : by - 34), o.targets ? '#e8fcff' : '#56E6A4', 5);
+    d.mStem = o.targets ? svgPath(d.svg, `M${P.cx} ${P.y - 8} L${P.cx} ${by - 46}`, '#e8fcff', 5) : svgPath(d.svg, `M${P.cx} ${P.y + P.h + 8} L${P.cx} ${P.y + P.h + 52}`, '#c9b5ff', 5);
+    if (o.targets) d.row.cubes[2].dataset.state = 'idle'; // the product is not purple yet either: colour would give the answer away
+    d.colour = () => { d.fBr.setAttribute('stroke', '#56E6A4'); d.mStem.setAttribute('stroke', '#c9b5ff'); d.row.cubes[2].dataset.state = 'lilac'; fx.draw(d.fBr, { duration: 420 }); fx.draw(d.mStem, { duration: 360, delay: 120 }); };
     if (!o.targets) {
       d.fLab = h('div', { class: 'rolelabel rolelabel--f', text: `Factors of ${p}` }); place(d.fLab, (A.cx + B.cx) / 2, by - 84); d.fLab.style.transform = 'translateX(-50%)';
       d.mLab = h('div', { class: 'rolelabel rolelabel--m', text: `Multiple of ${a} and ${b}` }); place(d.mLab, P.cx, P.y + P.h + 58); d.mLab.style.transform = 'translateX(-50%)';
@@ -38,7 +42,7 @@
   function rolePage(o) {
     // phase: 'carry' | 'build' | 'factors' | 'multiple' | 'both' | 'transfer'
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'roles', group: o.group, concept: o.concept, path: 'main', line: o.line,
+      id: o.id, src: o.src, kind: 'explain', view: 'roles', group: o.group, concept: o.concept, path: 'main', line: o.line, milestone: o.milestone,
       build(ctx) {
         const d = ctx.data;
         if (o.phase === 'carry') {
@@ -47,7 +51,7 @@
           return;
         }
         const [a, b, p] = o.eq;
-        Object.assign(d, diagram(ctx, a, b, p, { showF: ['both', 'transfer', 'multiple'].includes(o.phase), showM: ['both', 'transfer'].includes(o.phase) }));
+        Object.assign(d, diagram(ctx, a, b, p, { showF: ['both', 'transfer', 'multiple'].includes(o.phase), showM: ['both', 'transfer'].includes(o.phase), slabH: o.notes ? 556 : 446 }));
         if (d.row && d.row.cubes) d.row.cubes[0].dataset.carry = 'n' + a; // 127's 6 flies into the equation
         if (o.phase === 'build') { d.row.cubes.slice(1).forEach(c => (c.style.visibility = 'hidden')); d.row.ops.forEach(x => (x.style.visibility = 'hidden')); }
         if (o.phase === 'multiple') { d.fBr.style.opacity = '.45'; if (d.fLab) d.fLab.style.opacity = '.45'; }
@@ -88,15 +92,16 @@
       id: o.id, src: o.src, kind: 'question', view: 'roles', group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
         const d = ctx.data;
-        Object.assign(d, diagram(ctx, a, b, p, { showF: true, showM: true, targets: true }));
+        Object.assign(d, diagram(ctx, a, b, p, { showF: true, showM: true, targets: true, slabH: 520 }));
         const { A, B, P } = d.geo;
         const by = A.y - 26;
+        // larger drop zones (review, screen 132): a drag lands on the first attempt
         const mkDrop = (role, cx, w, label) => {
           const el = h('button', { class: 'drop', type: 'button', 'aria-label': label + ', empty' });
-          place(el, cx, by - 46 - 84, w, 84); el.style.transform = 'translateX(-50%)';
+          place(el, cx, by - 46 - 104, w, 100); el.style.transform = 'translateX(-50%)';
           el.dataset.role = role; ctx.root.append(el); return el;
         };
-        d.drops = { f: mkDrop('f', (A.cx + B.cx) / 2, 300, `Label for ${a} and ${b}`), m: mkDrop('m', P.cx, 220, `Label for ${p}`) };
+        d.drops = { f: mkDrop('f', (A.cx + B.cx) / 2, 340, `Label for ${a} and ${b}`), m: mkDrop('m', P.cx, 260, `Label for ${p}`) };
         d.tray = h('div', { class: 'tray-labels', role: 'group', 'aria-label': 'Labels' }); centreAt(d.tray, 595, 420, 700); d.tray.style.display = 'flex'; d.tray.style.justifyContent = 'center';
         ctx.root.append(d.tray);
         d.labels = {};
@@ -141,6 +146,7 @@
     function put(ctx, k, role) {
       const d = ctx.data;
       if (d.done) return;
+      ctx.restore(); // the "Not quite" line was about the last answer: back to the instruction as soon as a label moves
       const from = d.place.f === k ? 'f' : d.place.m === k ? 'm' : null;
       if (role) {
         const occupant = d.place[role];
@@ -212,8 +218,15 @@
       }
     }
     function hit(d, x, y) {
-      for (const el of Object.values(d.drops)) { const r = el.getBoundingClientRect(); if (x >= r.left - 12 && x <= r.right + 12 && y >= r.top - 12 && y <= r.bottom + 12) return el; }
-      return null;
+      // generous margin; the nearest zone wins when the margins meet
+      let best = null, bd = Infinity;
+      for (const el of Object.values(d.drops)) {
+        const r = el.getBoundingClientRect(), m = 28;
+        if (x >= r.left - m && x <= r.right + m && y >= r.top - m && y <= r.bottom + m) {
+          const dd = Math.hypot(x - (r.left + r.width / 2), y - (r.top + r.height / 2)); if (dd < bd) { bd = dd; best = el; }
+        }
+      }
+      return best;
     }
 
     function check(ctx) {
@@ -223,9 +236,22 @@
       if (okF && okM) {
         store.complete(o.id); d.done = true; render(ctx);
         d.labels.factors.classList.add('is-placed-ok'); d.labels.multiple.classList.add('is-placed-ok');
+        d.colour(); // the brackets take their colours only now
         motion.correct(d.row.cubes[0]); motion.correct(d.row.cubes[1], 120); motion.pulse(d.row.cubes[2], 240);
         ICM.sfx.bell(); ctx.bird('hop');
         ctx.say(`That's right! ${a} and ${b} are factors of ${p}. ${p} is a multiple of ${a} and ${b}.`);
+        return;
+      }
+      // two-tries rule (review, screen 132): a hint first, the answer second
+      if (store.wrongCount(o.id) >= 2) {
+        const fl = Object.values(d.labels).map(el => fx.flip(el));
+        d.place = { f: 'factors', m: 'multiple' }; store.complete(o.id); d.done = true; render(ctx);
+        fl.forEach(f => f.play({ duration: 520 }));
+        d.labels.factors.classList.add('is-placed-ok'); d.labels.multiple.classList.add('is-placed-ok');
+        d.colour();
+        ctx.say(`${a} and ${b} are multiplied, so they are factors. ${p} is the product, so it is a multiple.`, [
+          { on: 'factors', run: () => { motion.correct(d.row.cubes[0]); motion.correct(d.row.cubes[1], 120); motion.pulse(d.labels.factors); } },
+          { on: 'multiple', run: () => { motion.pulse(d.row.cubes[2]); motion.pulse(d.labels.multiple); ctx.bird('hop'); } }]);
         return;
       }
       // the incorrect label's ice casing cracks and the label returns to its tray; the true equation stays
@@ -233,8 +259,8 @@
       if (!okF && d.place.f) wrongKeys.push(d.place.f);
       if (!okM && d.place.m && !wrongKeys.includes(d.place.m)) wrongKeys.push(d.place.m);
       const line = d.place.f === 'multiple'
-        ? `Not quite! ${a} and ${b} are the numbers we multiply, so they are factors.`
-        : `Not quite! ${p} is the product, so it is a multiple.`;
+        ? 'Not quite! Which numbers did we multiply? Those are the factors.'
+        : 'Not quite! Which number is the product? That one is the multiple.';
       wrongKeys.forEach((k, i) => {
         const el = d.labels[k];
         const r = el.getBoundingClientRect(), L = document.querySelector('.layer-ghost').getBoundingClientRect();

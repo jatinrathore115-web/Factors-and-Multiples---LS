@@ -63,10 +63,10 @@ async function primary(p) {
   // the bar re-renders when a page becomes ready, so find and press the live button in one step (retrying across a re-render)
   return p.waitForFunction(() => { const b = document.querySelector('.playslot [data-primary][aria-disabled="false"]') || document.querySelector('.nav__right .btn--primary[aria-disabled="false"]') || document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'); if (!b) return false; b.click(); return b.dataset.btn; }, null, { timeout: 15000 }).then(h => h.jsonValue());
 }
-/** choose value v in the i-th cube picker on the work area */
+/** choose value v for the i-th answer slot on the work area: tap the slot, then the number in the bottom tray */
 async function pick(p, i, v) {
   await p.locator('.work button.ice--socket').nth(i).click();
-  await p.locator('.picker .opt').filter({ hasText: new RegExp('^' + v + '$') }).first().click();
+  await p.locator('.numtray:not([hidden]) .opt').filter({ hasText: new RegExp('^' + v + '$') }).first().click();
 }
 
 /* ---------- independent answer oracle (from the brief's ledger, not from the implementation) ---------- */
@@ -74,6 +74,7 @@ const M = require('../core/math.js');
 const PAIR_TARGET = { '002': 6, '007': 6, '011': 15, '013': 15, '021': 24, '023': 24, '025': 24, '027': 24 };
 const RIGHT = {
   '037': { pick: 24 }, '040': { pick: 12 }, '044': { pick: 8 }, '047': { pick: 6 }, '053': { pick: 4 }, '067': { pick: 6 },
+  '061': { pick: 36 }, '062': { pick: 18 }, '063': { pick: 12 }, '064': { pick: 9 },
   '079': { sel: M.shared(M.factors(24), M.factors(36)) }, '084': { sel: M.shared(M.factors(12), M.factors(15)) },
   '092': { pick: 18 }, '095': { pick: 24 }, '097': { pick: 30 },
   '107': { pick: 8 }, '109': { pick: 16 }, '111': { pick: 24 }, '114': { pick: 32 },

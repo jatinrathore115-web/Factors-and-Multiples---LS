@@ -51,20 +51,25 @@
     dom.soundBtn = ib(cfg.muted ? 'mute' : 'sound', 'Sound', () => E.toggleSound());
     dom.soundBtn.setAttribute('aria-pressed', String(!cfg.muted));
     dom.setBtn = ib('settings', 'Settings', () => openSettings());
+    // one action button, always bottom-right (review rule 6): Check → Next, Try again, Add pair, Finish
     dom.right = h('div', { class: 'nav__right' });
     dom.play = h('div', { class: 'playslot' }); // the title's round play button, centred on the stage
-    dom.nextSlot = h('div', { class: 'topnav__next' });
-    dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' })); // stable width before the first page
-    dom.count = h('div', { class: 'topnav__count', role: 'status' });
-    dom.bar = h('div', { class: 'topnav__fill' });
-    dom.top = h('nav', { class: 'topnav', 'aria-label': 'Slides' }, dom.backBtn,
-      h('div', { class: 'topnav__progress' }, dom.count, h('div', { class: 'topnav__bar', 'aria-hidden': 'true' }, dom.bar)), dom.nextSlot);
+    dom.nextSlot = h('div', { class: 'topnav__next' }); // detached: Next lives with the other actions at the bottom right
+    // section progress (review rule 7): one segment per section; feedback states never move it, recaps advance it step by step
+    dom.secLabel = h('div', { class: 'topnav__label', 'aria-hidden': 'true' });
+    dom.segs = h('div', { class: 'topnav__segs', 'aria-hidden': 'true' });
+    dom.count = h('div', { class: 'sr-only', role: 'status' });
+    dom.bar = h('div', { class: 'topnav__fill' }); // kept for callers that still read it
+    dom.top = h('nav', { class: 'topnav', 'aria-label': 'Lesson progress' }, dom.backBtn,
+      h('div', { class: 'topnav__progress' }, dom.secLabel, dom.segs, dom.count));
     dom.nav = h('nav', { class: 'nav', 'aria-label': 'Lesson controls' },
       h('div', { class: 'nav__spacer' }), dom.right); // no replay / pause / sound / settings bar on screen (the buttons stay detached so their engine calls stay harmless)
+    // bottom number tray (review rule 5): replaces the pop-up picker; filled by ICM.v.socket for the active slot
+    dom.numtray = h('div', { class: 'numtray', role: 'group', 'aria-label': 'Number choices', hidden: true });
     dom.veil = h('div', { class: 'paused-veil', hidden: true },
       h('button', { class: 'btn btn--primary', type: 'button', text: 'Resume', persistent: true, onclick: () => E.resume() }));
     dom.dialog = buildSettings();
-    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.play, dom.veil, dom.dialog, dom.live);
+    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.numtray, dom.play, dom.veil, dom.dialog, dom.live);
     renderTray();
 
     const rot = document.getElementById('rotate');
@@ -126,11 +131,9 @@
     // one complete caption for assistive tech, never word by word
     setTimeout(() => { dom.live.textContent = line; }, 30);
   }
-  /** one-line caption: the box hugs the line; the font shrinks only as far as the line needs to fit beside the slide panel.
-      Below LEGIBLE_PX the caption wraps instead (small phones, the longest lines). Eases between sizes. */
+  /** caption at ONE fixed size (review rule 9): the box hugs a single line, or wraps into two balanced lines when the
+      line is longer than the widest box. The font never shrinks. Eases between sizes. */
   const GUIDE_RIGHT = 92 + 140; // .guide left + width in stage units (styles/stage.css)
-  const LEGIBLE_PX = 12; // px: the caption is extra-bold, still readable on a phone at 12 px
-  const WRAP_MIN_PX = 10; // px: only for a three-line caption that still overflows at 12 px (the longest line on a phone)
   function fitNarr(animate) {
     const el = dom.narr, t = dom.text;
     if (!el) return;
@@ -138,12 +141,12 @@
     const before = animate && !el.classList.contains('is-hidden') && el.offsetWidth ? el.getBoundingClientRect() : null;
     el.style.width = ''; t.style.fontSize = ''; t.style.webkitLineClamp = ''; t.classList.remove('is-wrap');
     if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width, wrapping
-    // widest allowed: centred on the stage, clear of the guide on the left and the slide panel on the right
-    const ar = document.getElementById('app').getBoundingClientRect(), unit = ar.width / 1600, cx = ar.left + ar.width / 2;
-    let half = ar.width / 2 - 24 * unit;
-    if (dom.top && getComputedStyle(dom.top).position === 'absolute') half = Math.min(half, dom.top.getBoundingClientRect().left - 22 * unit - cx);
-    half = Math.min(half, (800 - GUIDE_RIGHT - 12) * unit); // the guide's corner place (not its live box: it may still be flying back from the title)
-    el.style.maxWidth = `calc(var(--u) * ${(2 * half / unit).toFixed(1)})`;
+    // widest allowed: from its anchor beside the guide to the progress panel on the right
+    const ar = document.getElementById('app').getBoundingClientRect(), unit = ar.width / 1600;
+    const left = ar.left + Math.max(GUIDE_RIGHT + 12, parseFloat(getComputedStyle(el).left) / unit || 0) * unit;
+    let maxW = ar.right - 24 * unit - left;
+    if (dom.top && getComputedStyle(dom.top).position === 'absolute' && !dom.top.classList.contains('is-blank')) maxW = Math.min(maxW, dom.top.getBoundingClientRect().left - 20 * unit - left);
+    el.style.maxWidth = `calc(var(--u) * ${(maxW / unit).toFixed(1)})`;
     const cs = getComputedStyle(el), app = unit, pads = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
     const avail = parseFloat(getComputedStyle(el).maxWidth) - pads;
     const extent = () => { const rg = document.createRange(); rg.selectNodeContents(t); const rects = [...rg.getClientRects()].filter(r => r.width > 0);
@@ -152,16 +155,11 @@
     let textW = extent();
     if (!textW) { t.classList.remove('is-measuring'); return; }
     if (textW > avail) {
-      const basePx = parseFloat(getComputedStyle(t).fontSize), px = Math.floor(basePx * avail / textW * 4) / 4;
-      if (px >= LEGIBLE_PX) { let f = px; t.style.fontSize = f + 'px'; while (extent() > avail && f - .5 >= LEGIBLE_PX) { f -= .5; t.style.fontSize = f + 'px'; } } // font hinting can round a line a pixel wider
-      else { // too long for one legible line on this screen: up to three balanced lines, smaller until none is clipped
-        t.classList.add('is-wrap'); let f = Math.max(LEGIBLE_PX, Math.min(basePx, Math.floor(basePx * avail * 1.8 / textW))); t.style.fontSize = f + 'px';
-        const clipped = () => t.scrollHeight > t.clientHeight + 2;
-        while (clipped() && f - .5 >= LEGIBLE_PX) { f -= .5; t.style.fontSize = f + 'px'; }
-        if (clipped()) t.style.webkitLineClamp = '4'; // a fourth line before going under 12 px
-        while (clipped() && f - .5 >= WRAP_MIN_PX) { f -= .5; t.style.fontSize = f + 'px'; }
-      }
+      // two balanced lines at the same size; the box takes the wider of the two
+      t.classList.add('is-wrap');
+      t.style.width = Math.ceil(avail) + 'px';
       textW = Math.min(extent(), avail);
+      t.style.width = '';
     }
     t.classList.remove('is-measuring');
     const w = textW + pads;
@@ -216,8 +214,18 @@
       next: () => E.next(),
       refresh: () => renderButtons(),
       bird: (kind) => bird(kind),
+      /** feedback is about one answer: once the learner changes it, the bubble returns to the instruction (no replay) */
+      restore() {
+        if (!ctx._said || leaving) return;
+        ctx._said = false;
+        if (narration) narration.stop();
+        ICM.sfx.duck(false);
+        setCaption(ctx.line || ''); revealWords(1e9);
+        ready = true; renderButtons();
+      },
       /** say a new line in the capsule (inline feedback without navigation); cues as for pages */
       say(line, cues) {
+        ctx._said = line !== ctx.line;
         if (narration) narration.stop();
         setCaption(line);
         const resolved = resolveCues(line, cues);
@@ -256,7 +264,7 @@
       const isNext = b.id === 'next';
       const el = b.round
         ? h('button', { class: 'btn-play', type: 'button', 'data-btn': b.id || b.label, 'data-primary': 'true', 'aria-label': b.label, title: b.label, 'aria-disabled': String(!enabled), html: ICONS.playRound })
-        : h('button', { class: 'btn ' + (isNext ? 'btn--primary btn--next' : b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
+        : h('button', { class: 'btn ' + (isNext || b.primary ? 'btn--primary' : 'btn--ghost'), type: 'button', 'data-btn': b.id || b.label, 'aria-disabled': String(!enabled) });
       if (!b.round) el.textContent = b.label;
       el.addEventListener('click', () => {
         if (el.getAttribute('aria-disabled') === 'true' || !cur || cur.ctx !== ctx || !ctx.isReady()) return;
@@ -264,25 +272,73 @@
         if (b.round) { el.classList.add('is-pressed'); el.setAttribute('aria-disabled', 'true'); }
         b.run(ctx);
       });
-      if (b.round) dom.play.append(el); else if (isNext) { hasNext = true; dom.nextSlot.append(el); } else dom.right.append(el);
+      if (b.round) dom.play.append(el); else { if (isNext) hasNext = true; dom.right.append(el); }
     }
-    if (!hasNext) dom.nextSlot.append(h('button', { class: 'btn btn--primary btn--next', type: 'button', 'aria-disabled': 'true', tabindex: '-1', 'data-btn': 'next-off', text: 'Next' }));
     // a round play button with a text button under it (the practice title) moves up so the two never touch
     dom.play.classList.toggle('has-companion', dom.play.childElementCount > 0 && dom.right.childElementCount > 0);
-    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .topnav__next [data-btn="${CSS.escape(focusedId)}"], .playslot [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
+    // a new action (Check → Next, Try again …) rises into the slot; a re-render of the same buttons does not animate
+    const sig = list.filter(b => !b.round).map(b => (b.id || b.label) + (ctx.isReady() && b.enabled !== false ? '+' : '-')).join('|');
+    const ids = list.filter(b => !b.round).map(b => b.id || b.label).join('|');
+    if (!cfg.reducedMotion && dom.right._ids !== ids) [...dom.right.children].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: cfg.ms(340), delay: cfg.ms(i * 50), easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }));
+    else if (!cfg.reducedMotion && dom.right._sig && dom.right._sig !== sig) [...dom.right.children].forEach(el => { if (el.getAttribute('aria-disabled') === 'false' && el.classList.contains('btn--primary')) el.animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: .4 }, { transform: 'none' }], { duration: cfg.ms(420), easing: 'ease-out' }); });
+    dom.right._ids = ids; dom.right._sig = sig;
+    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .playslot [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
     dom.backBtn.setAttribute('aria-disabled', String(!history().length));
     renderProgress(page);
+    if (v.trayPlace) v.trayPlace();
   }
-  /** slide counter: PDF slide number of the current state out of 135 (fractions: practice step out of 10) */
+  /* ---------- section progress (review rule 7) ----------
+     One segment per section of the lesson. The position is the learner's place among the section's teaching screens:
+     feedback states count as the question they answer (nothing jumps on a wrong answer), and a recap advances its
+     segment with each statement. */
+  const SECTIONS = {
+    main: [{ label: 'Factors', from: 2, to: 31 }, { label: 'Pairs', from: 32, to: 72 }, { label: 'Properties', from: 73, to: 87 },
+      { label: 'Multiples', from: 88, to: 126 }, { label: 'Connect', from: 127, to: 133 }],
+    fractions: [{ label: 'Practice', from: 1001, to: 1010 }]
+  };
+  let lastProgress = null;
+  function progressOf(page, ctx) {
+    const secs = SECTIONS[page.path] || SECTIONS.main;
+    if (page.kind === 'title') return null;
+    if (page.kind === 'finish') return { secs, i: secs.length - 1, frac: 1 };
+    let p = page;
+    if (page.kind === 'feedback') {
+      const ctxOrigin = ctx && ctx.data && ctx.data.origin;
+      const o = ICM.pages[ctxOrigin || store.s.originQuestionId];
+      if (o && o.path === page.path) p = o;
+    }
+    const i = secs.findIndex(s => p.src >= s.from && p.src <= s.to);
+    if (i < 0) return { secs, i: secs.length - 1, frac: 1 };
+    const sec = secs[i];
+    const ids = (ICM.order[page.path] || []).filter(id => { const q = ICM.pages[id]; return q.src >= sec.from && q.src <= sec.to && q.kind !== 'feedback'; });
+    const k = Math.max(0, ids.indexOf(p.id));
+    const step = p === page && page.progressStep ? Math.max(0, Math.min(1, page.progressStep(ctx) || 0)) : 1;
+    return { secs, i, frac: Math.max(0, Math.min(1, (k + step) / Math.max(1, ids.length))) };
+  }
   function renderProgress(page) {
-    let n, total, show = true;
-    if (page.path === 'fractions') { total = 10; n = Math.max(0, Math.min(10, page.src - 1000)); if (page.kind === 'title') show = false; if (page.kind === 'finish') n = 10; }
-    else { total = 135; n = page.kind === 'finish' ? 135 : Math.min(135, page.src); }
-    dom.count.textContent = show ? `${n} / ${total}` : '';
-    dom.count.setAttribute('aria-label', show ? `Slide ${n} of ${total}` : '');
-    dom.top.classList.toggle('is-blank', !show);
-    dom.bar.style.transform = `scaleX(${show ? n / total : 0})`;
+    const pr = progressOf(page, cur && cur.ctx);
+    dom.top.classList.toggle('is-blank', !pr);
+    if (!pr) { dom.count.textContent = ''; return; }
+    const { secs, i, frac } = pr;
+    if (dom.segs.childElementCount !== secs.length) {
+      dom.segs.innerHTML = '';
+      secs.forEach(s => dom.segs.append(h('div', { class: 'topnav__seg', title: s.label }, h('div', { class: 'topnav__segfill' }))));
+    }
+    [...dom.segs.children].forEach((seg, j) => {
+      const f = j < i ? 1 : j === i ? frac : 0;
+      seg.firstChild.style.transform = `scaleX(${f.toFixed(4)})`;
+      seg.classList.toggle('is-now', j === i); seg.classList.toggle('is-done', f >= 1);
+    });
+    if (dom.secLabel.textContent !== secs[i].label) {
+      dom.secLabel.textContent = secs[i].label;
+      if (lastProgress && lastProgress.label !== secs[i].label && !cfg.reducedMotion) ICM.anim(dom.secLabel, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360 });
+    }
+    const words = `Section ${i + 1} of ${secs.length}: ${secs[i].label}, ${Math.round(frac * 100)}% done`;
+    dom.count.textContent = words; dom.top.setAttribute('aria-label', words);
+    lastProgress = { label: secs[i].label };
   }
+  E.progress = () => { if (cur) renderProgress(cur.page); };
+  E.progressOf = id => progressOf(ICM.pages[id], null);
   function defaultButtons(page, ctx) {
     if (page.kind === 'question') return [];
     return [{ id: 'next', label: page.nextLabel || 'Next', primary: true, run: () => E.next() }];
@@ -326,7 +382,7 @@
         const dst = !ICM.scene.instant && dom.work.querySelector(`[data-carry="${CSS.escape(s.key)}"]`);
         const r = dst && dst.getBoundingClientRect();
         // inside a concept the new screen is drawn in place: drop clones that have nowhere to go or would not move
-        if (!across && (!dst || (Math.abs(r.left - s.r.left) < 4 && Math.abs(r.top - s.r.top) < 4 && Math.abs(r.width / s.r.width - 1) < .03))) { s.c.remove(); continue; }
+        if (!across && (!dst || (Math.abs(r.left - s.r.left) < 4 && Math.abs(r.top - s.r.top) < 4 && Math.abs(r.width / s.r.width - 1) < .03 && Math.abs(r.height / s.r.height - 1) < .03))) { s.c.remove(); continue; }
         if (!dst) { const a = s.c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cfg.ms(160), fill: 'forwards' }); a.finished.then(() => s.c.remove(), () => s.c.remove()); continue; }
         dst.style.visibility = 'hidden';
         if (dst.dataset.state) s.c.dataset.state = dst.dataset.state; // the colour changes in flight; the digit stays upright and readable
@@ -412,12 +468,14 @@
     ICM.scene.instant = !!o.instant;
     dom.work.innerHTML = ''; dom.ghost.innerHTML = ''; dom.pop.innerHTML = '';
     dom.work.className = 'work view-' + (page.view || 'none');
+    document.getElementById('app').classList.toggle('is-title', page.kind === 'title');
     applyFrame(page, !o.instant && cur && cur.page.group === page.group && cur.page.id !== page.id);
     E._tok = (E._tok || 0) + 1;
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();
     const ctx = makeCtx(page, o);
     cur = { page, ctx };
     E._compact = v.compact();
+    document.getElementById('app').classList.toggle('is-compact', E._compact);
     E.trail.push(page.id); if (E.trail.length > 4000) E.trail.splice(0, 1000);
     renderTray();
     if (page.kind !== 'title') bird('home');
@@ -445,14 +503,20 @@
         focusFirst(ctx);
       });
     };
-    if (o.instant || o.back || !line || page.silent) {
+    // Try again returns straight to the task (review, screen 8): the bubble shows the instruction, nothing is replayed
+    const retryTask = o.retry && page.kind === 'question';
+    if (o.instant || o.back || !line || page.silent || retryTask) {
       // Back/jump: rebuild the settled visual state, suppress past sounds, no narration
       ICM.scene.instant = true;
       const mute = cfg.muted; cfg.muted = true;
       revealWords(1e9);
       cues.forEach(c => { try { promises.push(settle(c.run && c.run())); } catch (e) { console.error(e); } });
       cfg.muted = mute;
-      Promise.all(promises).then(() => { ICM.scene.instant = false; });
+      Promise.all(promises).then(() => {
+        ICM.scene.instant = false;
+        // a fresh face on the answer slots, so the learner sees where to start again
+        if (retryTask && !o.instant) dom.work.querySelectorAll('.ice--socket').forEach((s, i) => ICM.motion.retry(s, i * 90));
+      });
       updateTag(); dom.tag.textContent = '';
       finish();
       return;
@@ -486,6 +550,17 @@
     const go = () => { if (target) E.go(target); };
     if (page.milestone && store.earn(page.milestone)) awardCrystal(page.milestone).then(go);
     else go();
+  };
+
+  /** two-tries rule: after the answer has been shown, record it at the question and move on. The question's own
+      "That's right!" confirmation is skipped (the reveal already showed and said the answer); a confirmation that
+      awards a milestone, or that is itself a summary, is kept. */
+  E.solve = function (originId, payload) {
+    const q = ICM.pages[originId]; if (!q || !q.solve) return;
+    const sid = q.solve(payload);
+    const sp = ICM.pages[sid];
+    const dest = sp && sp.kind !== 'question' && sp.kind !== 'summary' && !sp.milestone && typeof sp.next === 'string' && ICM.pages[sp.next] ? sp.next : sid;
+    E.go(dest);
   };
 
   E.back = function () {
@@ -532,7 +607,7 @@
     // snap to the current teaching state; recompute any paths
     const running = ICM.scene.anims.size > 0;
     const flip = v.compact() !== E._compact; // layout mode changed: rebuild from data
-    v.closePicker(false);
+    v.trayPlace();
     if (running || flip || rezoom) E.go(cur.page.id, { replace: true, instant: true, retry: cur.ctx.retry, fromId: cur.page.id });
   }
 

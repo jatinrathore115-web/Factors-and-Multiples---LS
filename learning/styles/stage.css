@@ -24,12 +24,17 @@ button { font-family: inherit; }
   display: grid; grid-template-areas: "all"; grid-template-rows: 100%; grid-template-columns: 100%;
 }
 .app > * { --u: calc(100cqw / 1600); grid-area: all; }
+/* no text selection on the stage: a drag never selects the numbers (review, screen 132) */
+.app { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
 /* ---------- scene (background stays mounted) ---------- */
 .scene { position: absolute; inset: 0; }
 .scene__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; user-select: none; pointer-events: none; }
+/* the ice is dimmed by a dark layer (review rule 1, about 35 %) so every panel, bubble and number reads clearly; the title keeps more light */
 .scene__shade { position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(60% 46% at 50% 50%, #ffffff00 0%, #ffffff00 55%, #06204a22 100%); }
+  background: radial-gradient(70% 60% at 50% 46%, #041a4400 0%, #041a4414 60%, #020f2e55 100%), #041a44 ;
+  opacity: .42; transition: opacity .6s ease; }
+.app.is-title .scene__shade { opacity: .12; }
 .work { position: absolute; left: calc(var(--u)*205); top: calc(var(--u)*194); width: calc(var(--u)*1190); height: calc(var(--u)*558); }
 .layer-fx { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
 .layer-ghost { position: absolute; inset: 0; pointer-events: none; z-index: 31; }
@@ -45,21 +50,23 @@ button { font-family: inherit; }
 /* ---------- narrator capsule ---------- */
 .narr {
   /* sized to its caption (see fitNarr in core/engine.js), centred on the stage axis like the content below it, level with the guide */
-  position: absolute; left: 50%; top: calc(var(--u)*108); transform: translate(-50%, -50%);
-  width: max-content; max-width: calc(var(--u)*900); /* leaves the top-right slide panel clear */ min-width: calc(var(--u)*300); min-height: calc(var(--u)*92); box-sizing: border-box; overflow: hidden;
+  /* the guide's speech bubble (review mockups 1–6): anchored just right of the guide, so a long line has the whole
+     width up to the progress panel and wraps into two lines at the same size instead of shrinking */
+  position: absolute; left: calc(var(--u)*248); top: calc(var(--u)*100); transform: translateY(-50%);
+  width: max-content; max-width: calc(var(--u)*1000); min-width: calc(var(--u)*300); min-height: calc(var(--u)*92); box-sizing: border-box; overflow: hidden;
   border-radius: calc(var(--u)*70); background: rgb(9 40 73 / .92);
   box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #bff8ffb0, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, inset 0 calc(var(--u)*-14) calc(var(--u)*30) #76ddff1a;
-  display: flex; align-items: center; justify-content: center; padding: calc(var(--u)*20) calc(var(--u)*53); z-index: 20;
+  display: flex; align-items: center; justify-content: center; padding: calc(var(--u)*18) calc(var(--u)*42); z-index: 20;
   transition: opacity .3s;
 }
 /* one line: fitNarr (core/engine.js) lowers the font size only as far as a caption needs to fit beside the slide panel.
    Below a 12 px legibility floor (small phones, the longest captions) it wraps instead: .is-wrap */
 .narr__text {
   margin: 0; font-weight: 800; color: var(--frost); line-height: 1.26;
-  font-size: calc(var(--u)*40); letter-spacing: .005em;
+  font-size: calc(var(--u)*34); letter-spacing: .005em; /* one fixed size on every screen (review rule 9) */
   display: block; white-space: nowrap; overflow: hidden;
 }
-.narr__text.is-wrap { white-space: normal; text-align: center; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-wrap: balance; line-height: 1.2; }
+.narr__text.is-wrap { white-space: normal; text-align: center; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-wrap: balance; line-height: 1.22; }
 /* word by word: each word pops gently into place as it is spoken (fades in while growing from 86 %); unspoken words keep their space,
    so the line never shifts. A shrunken word never pokes outside the capsule. Opacity + transform only: composited, cheap on slow devices */
 .narr__text .w { display: inline-block; opacity: 0; transform: scale(.86); transform-origin: 50% 70%;
@@ -88,10 +95,11 @@ html.reduced-motion .narr__text .w { transform: none; transition: opacity .16s e
 .nav { position: absolute; left: calc(var(--u)*60); right: calc(var(--u)*60); top: calc(var(--u)*776); height: calc(var(--u)*94); display: flex; align-items: center; gap: calc(var(--u)*14); z-index: 22; pointer-events: none; }
 .nav > * { pointer-events: auto; }
 .nav__spacer { flex: 1; pointer-events: none; }
-/* the main action slot: centred (x 800), shared by Check, Add pair, Try again, Start again; Next and Back live in the top-right panel */
-.nav__right { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: flex; gap: calc(var(--u)*20); align-items: center; }
-.nav__right .btn { --h: max(48px, calc(var(--u)*88)); min-width: max(128px, calc(var(--u)*270)); font-size: max(18px, calc(var(--u)*35)); }
-.nav__right .btn--ghost { min-width: max(104px, calc(var(--u)*200)); font-size: max(17px, calc(var(--u)*31)); } /* Done sits beside Add pair, quieter */
+/* the one action slot, always bottom-right (review rule 6): Check → Next, Try again, Add pair, Finish. Back lives with the progress panel */
+.nav__right { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: calc(var(--u)*18); align-items: center; }
+.nav__right .btn { --h: max(48px, calc(var(--u)*84)); min-width: max(120px, calc(var(--u)*240)); font-size: max(18px, calc(var(--u)*34)); }
+.nav__right .btn--ghost { min-width: max(96px, calc(var(--u)*180)); font-size: max(17px, calc(var(--u)*30)); } /* Done sits beside Add pair, quieter */
+.nav__right .btn--primary[aria-disabled="false"] { box-shadow: inset 0 0 0 2px #fffbe3, inset 0 calc(var(--u)*-6) 0 #d9951c55, 0 calc(var(--u)*6) 0 #b9790e, 0 calc(var(--u)*12) calc(var(--u)*22) #03183b55, 0 0 calc(var(--u)*26) #ffda6955; }
 
 /* ---------- portrait handling ---------- */
 .rotate { display: none; }
@@ -141,11 +149,17 @@ html.portrait-ok body { overflow: auto; }
   box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff80, 0 calc(var(--u)*8) calc(var(--u)*22) #04163a55; }
 .topnav .icon-btn { width: max(44px, calc(var(--u)*54)); height: max(44px, calc(var(--u)*54)); }
 .topnav .icon-btn svg { width: 46%; height: 46%; }
-.topnav__progress { display: grid; gap: calc(var(--u)*6); justify-items: center; min-width: max(72px, calc(var(--u)*120)); padding: 0 calc(var(--u)*4); }
-.topnav__count { font-weight: 800; font-size: max(13px, calc(var(--u)*21)); line-height: 1; color: var(--frost); font-variant-numeric: tabular-nums; letter-spacing: .02em; white-space: nowrap; }
-.topnav__bar { width: 100%; height: max(3px, calc(var(--u)*5)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; }
-.topnav__fill { height: 100%; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
+/* section progress (review rule 7): the current section's name above one segment per section */
+.topnav__progress { display: grid; gap: calc(var(--u)*7); justify-items: start; padding: 0 calc(var(--u)*14) 0 calc(var(--u)*2); }
+.topnav__label { font-weight: 850; font-size: max(13px, calc(var(--u)*20)); line-height: 1; color: var(--warm); letter-spacing: .03em; white-space: nowrap; }
+.topnav__segs { display: flex; gap: calc(var(--u)*6); }
+.topnav__seg { position: relative; width: calc(var(--u)*32); height: max(4px, calc(var(--u)*8)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; transition: width .45s cubic-bezier(.2,.8,.2,1); }
+.topnav__seg.is-now { width: calc(var(--u)*58); background: #bff8ff3d; }
+.topnav__segfill { position: absolute; inset: 0; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .55s cubic-bezier(.2,.8,.2,1); border-radius: inherit; }
+.topnav__seg.is-done .topnav__segfill { background: linear-gradient(90deg, #ffe9a8, #ffd24d); box-shadow: 0 0 calc(var(--u)*8) #ffda6988; }
 .topnav.is-blank .topnav__progress { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .topnav__seg, .topnav__segfill { transition: none; } }
+html.reduced-motion .topnav__seg, html.reduced-motion .topnav__segfill { transition: none; }
 .btn.btn--next { --h: max(44px, calc(var(--u)*54)); min-width: max(72px, calc(var(--u)*126)); padding: 0 calc(var(--u)*22); font-size: max(15px, calc(var(--u)*23)); }
 .btn.btn--next[aria-disabled="true"] { opacity: .38; box-shadow: none; }
 @media (prefers-reduced-motion: reduce) { .topnav__fill { transition: none; } }
@@ -182,6 +196,7 @@ html.reduced-motion .btn-play, html.reduced-motion .btn-play::after { animation:
 @media (orientation: portrait) { html.portrait-ok .playslot { position: relative; grid-area: play; left: auto; top: auto; transform: none; justify-self: center; margin: 18px 0 6px; } }
 
 @media (orientation: portrait) {
-  html.portrait-ok .app { grid-template-areas: "narr" "scene" "top" "play" "nav"; grid-template-rows: auto auto auto auto auto; }
+  html.portrait-ok .app { grid-template-areas: "narr" "scene" "top" "play" "tray" "nav"; grid-template-rows: auto auto auto auto auto auto; }
+  html.portrait-ok .numtray { position: relative; grid-area: tray; left: auto; top: auto; transform: none; justify-self: center; margin: 10px 0 0; }
   html.portrait-ok .topnav { position: relative; grid-area: top; right: auto; top: auto; justify-self: center; margin-top: 10px; }
 }

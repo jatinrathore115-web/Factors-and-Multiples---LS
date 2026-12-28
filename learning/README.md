@@ -1,6 +1,6 @@
 # Ice Cave Maths: Factors and Multiples
 
-An interactive learning section built from *Factors and Multiples – LS.pdf* (135 pages). The learner builds factor pairs with ice cubes, checks them by division, collects common factors and multiples, and labels the two roles in 5 × 3 = 15. A separate **Fractions practice** path (F01–F10) sits alongside it; it opens from the end screen of the main lesson.
+An interactive learning section built from *Factors and Multiples – LS.pdf* (pages 1–133; the end recaps 134–135 were removed after the 23 Dec debrief). The learner builds factor pairs with ice cubes, checks them by division, collects common factors and multiples, and labels the two roles in 5 × 3 = 15. A separate **Fractions practice** path (F01–F10) sits alongside it; it opens from the end screen of the main lesson.
 
 Everything runs locally in the browser. There is no server, no network access during play, and no build step needed to play.
 
@@ -23,13 +23,22 @@ Learners never see these flags or the jump menu.
 
 Progress saves in the browser (`localStorage`, key `icecave.factors-multiples.progress`). To begin again from the title, use **Start again** (shown there once a lesson is in progress).
 
+## Build review (Dec 2026)
+
+Implemented from *Factors and Multiples – Learning Section Build Review.md*. Where it conflicts with earlier rows in the decisions table below, the review wins (it is later and follows the 23 Dec debrief). Checklist and decisions: `../progress.md`.
+
+- **Shell.** The ice is dimmed by a dark layer and every line of text sits in a panel or the bubble. The bubble is the guide's speech bubble, beside the guide, at one fixed size (two balanced lines at most; the font never shrinks). One action button, always bottom-right (Check → Next, Try again, Add pair, Finish). The top-right panel holds Back and a **section progress bar** (Factors · Pairs · Properties · Multiples · Connect): feedback states count as the question they answer, so it never jumps on a wrong answer, and recaps advance it card by card.
+- **Bottom number tray** replaces the pop-up picker. The active slot is outlined in gold; a tapped number flies up into it; a factor pair moves on to its second box by itself. Pair trays offer the target's factors plus near misses (6: 1–6, 15: 1–5 and 15, 24: 1–6, 8, 12, 24), so 6 × 1 can be built. Single-answer trays keep three choices, with the answer's position varied item to item. On phones the tray wraps to rows of five, bottom-left.
+- **Two-tries rule** on every check: first wrong try → the storyboard feedback and Try again (straight back to the task, instruction in the bubble, slot cleared); second wrong try → the answer is shown with its model, then Next (the question's "That's right!" confirmation is skipped). 132 gives a hint first ("Which numbers did we multiply?"). Feedback in the bubble returns to the instruction as soon as the answer changes.
+- **Screens.** 006 both orders inside the panel; Pairs found shelf inside the panel with a landing slot; 017 panel hugs then grows; factor lists green, products and multiples purple, yellow only to highlight, coral for wrong. Division tables use plain numbers, a cube model beside the table regroups for each divisor (remainders in coral), and the factor list has its own panel. 056 keeps only the repeat list. **36 is interactive**: rows 1–4 and 6 are asked (061–064, 067, each with a short confirmation 061c–064c), row 5 is shown; its wrong answers use 067w on the 36 table. 074 proofs sit at the end of each row; long row labels sit above their row; 080 keeps the wrong number in coral. **Recaps 087 and 126 are cards**, one per property with a small picture. **Multiples (088–116)** follow Mockup 5: each product row keeps its own groups beside it, the newest row is highlighted, the +6 / +8 number line and the statements sit in the panel's side column, and the list of multiples grows under a divider. 132 brackets stay white until Check; drop zones are larger; the stage has no text selection. **134 and 135 are removed**: 133 ends the lesson (Finish, last crystal).
+
 ## How a page works
 
 - Each page follows the same sequence: enter → narration (captions reveal word by word) → demonstrate or wait for input → explicit **Check** → explanation → **Try again** or success → **Next**.
 - The narration is the master clock. Each visual change is anchored to a word of the caption (see `docs/cue-manifest.md`).
-- Captions sit on one line. The font shrinks only as far as a line needs to fit beside the slide panel; below 12 px (small phones, the longest lines) a caption wraps instead. Each word rises and fades in as it is spoken: with recorded audio on its measured timestamp, with the speech preview on the voice's own word-boundary event (the clock waits for the voice to start), and otherwise on the estimated clock.
+- Captions are set at one fixed size and wrap into two balanced lines when a line is long (build review, rule 9). Each word rises and fades in as it is spoken: with recorded audio on its measured timestamp, with the speech preview on the voice's own word-boundary event (the clock waits for the voice to start), and otherwise on the estimated clock.
 - Controls stay visibly disabled until the question has been spoken. Once live, a tap is recorded immediately.
-- Back and Next sit in a small panel pinned to the top-right corner (equal inset from the top and right edges) with the slide number and a progress bar. Back follows the learner's history. There is no replay, pause, sound or settings bar: narration pauses on its own when the tab is hidden, and a Resume button brings it back.
+- Back sits in a small panel pinned to the top-right corner with the section progress bar; Next and every other action sit bottom-right. Back follows the learner's history. There is no replay, pause, sound or settings bar: narration pauses on its own when the tab is hidden, and a Resume button brings it back.
 - A crystal is awarded once for each of the 10 milestones.
 - A wrong answer shows the real result of the learner's own numbers (for example "2 × 2 = 4 ≠ 6"), and only that attempt shatters. The target, earlier pairs and valid choices are kept.
 - There are no timers, lives or penalties.

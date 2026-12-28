@@ -58,6 +58,7 @@
         store.save();
         const ms = ICM.milestones || [];
         const earned = o.path === 'main' ? ms.filter(m => store.s.earned[m.id]) : [];
+        slab(ctx.root, 140, 80, 910, 290); // the crystals and the closing words sit on a panel, never on the ice (review rule 1)
         const wrap = h('div', { class: 'eq', role: 'img', 'aria-label': o.path === 'main' ? `${earned.length} crystals earned` : 'Fractions practice complete' });
         centreAt(wrap, 595, 120);
         const gems = (o.path === 'main' ? ms : [{ id: 'f' }]).map(m => {

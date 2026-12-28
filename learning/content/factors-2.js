@@ -28,7 +28,7 @@
   add(T.tablePage({ id: '038', src: 38, group: GT, concept: CT, n: 24, upto: 1, phase: 'q', line: '24 divided by 1 equals 24.', next: '039' }));
   add(T.tablePage({ id: '039', src: 39, group: GT, concept: CT, n: 24, upto: 1, phase: 'pair', line: 'So 1 × 24 is a factor pair.', next: '040' }));
   add(T.tablePage({ id: '040', src: 40, group: GT, concept: CT, n: 24, upto: 2, phase: 'ask', line: '24 divided by 2 equals what?', fail: QF, success: '042' }));
-  add(T.quotientFail({ id: '041', src: 41, group: GT, concept: CT, origins: ['037', '040', '044', '047', '053', '067'], sample: { d: 2, choice: 10, n: 24 } }));
+  add(T.quotientFail({ id: '041', src: 41, group: GT, concept: CT, origins: ['037', '040', '044', '047', '053'], sample: { d: 2, choice: 10, n: 24 } }));
   add(T.tablePage({ id: '042', src: 42, group: GT, concept: CT, n: 24, upto: 2, phase: 'q', line: '24 divided by 2 equals 12.', next: '043' }));
   add(T.tablePage({ id: '043', src: 43, group: GT, concept: CT, n: 24, upto: 2, phase: 'pair', line: 'So 2 × 12 is a factor pair.', next: '044' }));
   add(T.tablePage({ id: '044', src: 44, group: GT, concept: CT, n: 24, upto: 3, phase: 'ask', line: '24 divided by 3 equals what?', fail: QF, success: '045' }));
@@ -60,12 +60,11 @@
       const box = h('div', { style: 'position:absolute;display:grid;gap:calc(var(--u)*14);justify-items:center' }); ICM.v.place(box, 896, 10, 282);
       box.append(h('div', { class: 'ulabel', text: 'Later divisors repeat:' }));
       ctx.data.rep = [[8, 3], [12, 2], [24, 1]].map(([a, b]) => { const c = chip(`${a} × ${b} = ${b} × ${a}`, { small: true, state: 'idle' }); c.classList.add('is-ghost'); box.append(c); return c; });
-      const why = h('div', { class: 'ulabel', style: 'font-size:calc(var(--u)*24);color:#ffda69', text: 'Both numbers above 4 and 6? 5 × 5 = 25 is already more than 24.' });
-      box.append(why); ctx.data.why = why; why.style.visibility = 'hidden';
+      // review, screen 56: only the repeat list and the storyboard line; the extra side-box sentence is gone
       ctx.root.append(box);
     },
     cues: ctx => [{ on: 'repeat', run: () => ctx.data.rep.forEach((c, i) => { c.classList.remove('is-ghost'); motion.enter(c, i * 160); }) },
-      { on: 'no', run: () => { ctx.data.why.style.visibility = ''; motion.fadeIn(ctx.data.why, 0, 360); } }] }));
+      { on: 'no', run: () => ctx.data.rep.forEach((c, i) => motion.pulse(c, i * 90)) }] }));
   // 057–059 finish on the table's own screen: the pairs light up, their numbers fly into the factor row, a card counts them
   add(T.tableCollect({ id: '057', src: 57, group: GT, concept: CT, n: 24, phase: 'pairs', row: 'tray', line: 'Here are all four factor pairs of 24.', cue: 'four', next: '058' }));
   add(T.tableCollect({ id: '058', src: 58, group: GT, concept: CT, n: 24, phase: 'collect', row: 'pending', line: 'Collect each number from the pairs.', cue: 'collect', next: '059' }));
@@ -76,25 +75,35 @@
   add(T.tablePage({ id: '060', src: 60, group: G5, concept: C5, n: 36, upto: 0, phase: 'done', line: 'Now let’s use the same method to find the factors of 36.', next: '061',
     extra(ctx) {
       const old = h('div', { class: 'note note--soft', style: 'position:absolute', text: '24 ÷ 1 … 24 ÷ 6' }); ICM.v.place(old, 60, 80, 700); ctx.root.append(old); ctx.data.old = old;
-      const t = h('div', { class: 'note note--warm', text: '36', style: 'font-size:calc(var(--u)*70)' }); ICM.v.place(t, 960, 120, 160); t.style.textAlign = 'center'; ctx.root.append(t); ctx.data.t = t; t.style.visibility = 'hidden';
     },
+    // the 36 cubes arrive in the side panel (inside a panel, never on the ice)
     cues: ctx => [{ on: 'start', run: () => ICM.anim(ctx.data.old, [{ opacity: 1 }, { opacity: 0 }], { duration: 420, fill: 'forwards' }) },
-      { on: '36', run: () => { ctx.data.t.style.visibility = ''; motion.enter(ctx.data.t); } }] }));
-  add(T.tablePage({ id: '061', src: 61, group: G5, concept: C5, n: 36, upto: 1, phase: 'qpair', line: '36 ÷ 1 = 36.', next: '062' }));
-  add(T.tablePage({ id: '062', src: 62, group: G5, concept: C5, n: 36, upto: 2, phase: 'qpair', line: '36 ÷ 2 = 18.', next: '063' }));
-  add(T.tablePage({ id: '063', src: 63, group: G5, concept: C5, n: 36, upto: 3, phase: 'qpair', line: '36 ÷ 3 = 12.', next: '064' }));
-  add(T.tablePage({ id: '064', src: 64, group: G5, concept: C5, n: 36, upto: 4, phase: 'qpair', line: '36 ÷ 4 = 9.', next: '065' }));
+      { on: '36', run: () => { const m = ctx.data.model; if (m) { m.g.groups.forEach(x => x.querySelectorAll('.unit').forEach((u, i) => motion.enter(u, i * 14, 260))); motion.pulse(m.panel, 500); } } }] }));
+  // 36 is the learner's own turn (review fix-first #1, 23 Dec debrief): rows 1–4 and 6 are asked with the tray as for 24,
+  // each followed by one short confirmation; row 5 is shown (7 r 1, leftover cube, not a factor). Its wrong answers stay
+  // on the 36 table (067w), so the screen never jumps back to 24.
+  const QF36 = '067w';
+  const ask36 = (d, src, line, next) => {
+    add(T.tablePage({ id: '06' + d, src, group: G5, concept: C5, n: 36, upto: d, phase: 'ask', line, fail: QF36, success: '06' + d + 'c' }));
+    add(T.tablePage({ id: '06' + d + 'c', src: src + .5, group: G5, concept: C5, n: 36, upto: d, phase: 'conf', line: `Yes! 36 ÷ ${d} = ${36 / d}, so ${d} × ${36 / d} is a factor pair.`, next }));
+  };
+  ask36(1, 61, 'Your turn. 36 divided by 1 equals what?', '062');
+  ask36(2, 62, '36 divided by 2 equals what?', '063');
+  ask36(3, 63, '36 divided by 3 equals what?', '064');
+  ask36(4, 64, '36 divided by 4 equals what?', '065');
   add(T.tablePage({ id: '065', src: 65, group: G5, concept: C5, n: 36, upto: 5, phase: 'rem', line: '5 leaves a remainder of 1.', next: '066' }));
   add(T.tablePage({ id: '066', src: 66, group: G5, concept: C5, n: 36, upto: 5, phase: 'nf', line: '5 is not a factor of 36.', next: '067' }));
-  add(T.tablePage({ id: '067', src: 67, group: G5, concept: C5, n: 36, upto: 6, phase: 'ask', line: 'Now check 6.', fail: QF, success: '068' }));
+  add(T.tablePage({ id: '067', src: 67, group: G5, concept: C5, n: 36, upto: 6, phase: 'ask', line: 'Now check 6.', fail: QF36, success: '068' }));
+  add(T.quotientFail({ id: QF36, src: 67.7, group: G5, concept: C5, origins: ['061', '062', '063', '064', '067'], sample: { d: 4, choice: 8, n: 36 } }));
   add(T.tablePage({ id: '068', src: 68, group: G5, concept: C5, n: 36, upto: 6, phase: 'qpair', line: '36 divided by 6 equals 6.', next: '069' }));
   add(T.tablePage({ id: '069', src: 69, group: G5, concept: C5, n: 36, upto: 6, phase: 'done', line: 'Sometimes both numbers in a pair are the same.', next: '070',
     cues: ctx => { const r = ctx.data.rowEls[5]; return [{ on: 'both', run: () => { [r.pairEl.opA, r.partner].forEach((s, i) => { s.style.color = '#FFDA69'; motion.pulse(s, i * 120); }); } }, { on: 'same', run: () => { r.right.classList.add('is-link'); ICM.sfx.chime(); } }]; } }));
-  add(T.tablePage({ id: '070', src: 70, group: G5, concept: C5, n: 36, upto: 6, phase: 'done', line: 'Write 6 only once in the factor list.', next: '071',
+  add(T.tablePage({ id: '070', src: 70, group: G5, concept: C5, n: 36, upto: 6, phase: 'done', line: 'Write 6 only once in the factor list.', next: '071', withList: true,
     extra(ctx) {
       const fs = M.factors(36);
-      const row = ICM.v.numRow({ head: 'Factors of 36', values: fs, state: v => (v === 6 ? 'warm' : 'idle') });
-      ICM.v.place(row.el, 0, 478, 1186); ctx.root.append(row.el); ctx.data.list = row; ctx.data.fs = fs;
+      T.listSlab(ctx); // the list sits inside a panel under the table (review, screen 70)
+      const row = ICM.v.numRow({ head: 'Factors of 36', values: fs, state: v => (v === 6 ? 'warm' : 'right') });
+      ICM.v.place(row.el, 0, 481, 1186); ctx.root.append(row.el); ctx.data.list = row; ctx.data.fs = fs;
       row.cubes.forEach(c => c.classList.add('is-pending'));
     },
     cues: ctx => [{ on: 'write', run: () => {
@@ -111,28 +120,31 @@
 
   /* ---------- Factor properties and common factors (073–087) ---------- */
   const G6 = 'flists', C6 = 'Factor properties and common factors';
-  const three = [{ head: 'Factors of 6', values: M.factors(6) }, { head: 'Factors of 15', values: M.factors(15) }, { head: 'Factors of 24', values: M.factors(24) }];
-  const lay3 = { top: 24, gap: 112 };
-  const noteBelow = (ctx, text, y) => { const n = h('div', { class: 'note note--soft', text }); centreAt(n, 595, y || 370, 1160); n.style.visibility = 'hidden'; ctx.root.append(n); return n; };
-  const showNote = n => { n.style.visibility = ''; motion.fadeIn(n, 0, 320); };
+  // factor lists are green everywhere (review rule 4); notes sit inside the panel, never on the ice (rule 1)
+  const green = () => 'right';
+  const three = [{ head: 'Factors of 6', values: M.factors(6), state: green }, { head: 'Factors of 15', values: M.factors(15), state: green }, { head: 'Factors of 24', values: M.factors(24), state: green }];
+  const lay3 = { top: 24, gap: 112 }, lay3n = { top: 24, gap: 112, extraH: 72 };
+  const noteBelow = (ctx, text, y) => { const n = h('div', { class: 'note note--soft', text }); centreAt(n, 595, y || 362, 1160); n.style.visibility = 'hidden'; ctx.root.append(n); return n; };
+  const showNote = n => { n.style.visibility = ''; motion.enter(n, 0, 360); };
   add(Ls.listsPage({ id: '073', src: 73, group: G6, concept: C6, rows: three, layout: lay3, line: 'Look at these three lists of factors.', next: '074',
     cues: ctx => [{ on: 'three', run: () => ctx.data.rows.forEach((r, i) => motion.pulse(r.cells, i * 140)) }] }));
-  add(Ls.listsPage({ id: '074', src: 74, group: G6, concept: C6, rows: three, layout: lay3, line: '1 is a factor of every positive whole number.', next: '075',
-    extraBuild: ctx => { ctx.data.note = noteBelow(ctx, '1 × 6 = 6      1 × 15 = 15      1 × 24 = 24'); },
+  // 074: each proof sits at the end of its own row, inside the panel (review, screen 74)
+  add(Ls.listsPage({ id: '074', src: 74, group: G6, concept: C6, rows: three.map(r => Object.assign({}, r, { count: `1 × ${r.values[r.values.length - 1]} = ${r.values[r.values.length - 1]}` })), layout: lay3, line: '1 is a factor of every positive whole number.', next: '075',
+    extraBuild: ctx => ctx.data.rows.forEach(r => { r.count.classList.add('nrow__count--eq'); r.count.style.visibility = 'hidden'; }),
     cues: ctx => [{ on: '1', run: () => ctx.data.rows.forEach((r, i) => { r.cubes[0].dataset.state = 'warm'; motion.pulse(r.cubes[0], i * 120); }) },
-      { on: 'every', run: () => showNote(ctx.data.note) }] }));
+      { on: 'every', run: () => ctx.data.rows.forEach((r, i) => { r.count.style.visibility = ''; motion.enter(r.count, i * 160, 340); }) }] }));
   add(Ls.listsPage({ id: '075', src: 75, group: G6, concept: C6, rows: three, layout: lay3, line: 'Every positive whole number is a factor of itself.', next: '076',
     cues: ctx => [{ on: 'itself', run: () => ctx.data.rows.forEach((r, i) => { const c = r.cubes[r.cubes.length - 1]; c.dataset.state = 'warm'; motion.pulse(c, i * 120); r.head.style.color = '#FFDA69'; }) }] }));
-  add(Ls.listsPage({ id: '076', src: 76, group: G6, concept: C6, rows: three, layout: lay3, line: 'No factor is greater than the number itself.', next: '077',
+  add(Ls.listsPage({ id: '076', src: 76, group: G6, concept: C6, rows: three, layout: lay3n, line: 'No factor is greater than the number itself.', next: '077',
     extraBuild: ctx => { ctx.data.note = noteBelow(ctx, 'The partner is at least 1, so a factor is never more than the number.'); },
     cues: ctx => [{ on: 'greater', run: () => ctx.data.rows.forEach((r, i) => r.cubes.forEach((c, j) => motion.glow(c) || ICM.scene.after(i * 200 + j * 70, () => { motion.glow(c, false); if (j === r.cubes.length - 1) { c.dataset.state = 'warm'; motion.pulse(c); } }))) },
       { on: 'itself', run: () => showNote(ctx.data.note) }] }));
-  add(Ls.listsPage({ id: '077', src: 77, group: G6, concept: C6, rows: three.map(r => Object.assign({}, r, { count: `${r.values.length} factors` })), layout: lay3,
+  add(Ls.listsPage({ id: '077', src: 77, group: G6, concept: C6, rows: three.map(r => Object.assign({}, r, { count: `${r.values.length} factors` })), layout: lay3n,
     line: 'A positive whole number has a limited number of factors.', next: '078',
     extraBuild: ctx => { ctx.data.rows.forEach(r => (r.count.style.visibility = 'hidden')); ctx.data.note = noteBelow(ctx, 'Every factor lies between 1 and the number itself.'); },
     cues: ctx => [{ on: 'limited', run: () => ctx.data.rows.forEach((r, i) => { r.count.style.visibility = ''; motion.enter(r.count, i * 160); }) }, { on: 'factors', run: () => showNote(ctx.data.note) }] }));
   const r2436 = [{ head: 'Factors of 24', values: M.factors(24) }, { head: 'Factors of 36', values: M.factors(36) }];
-  add(Ls.listsPage({ id: '078', src: 78, group: G6, concept: C6, rows: r2436, line: 'Here are the factors of 24 and the factors of 36.', next: '079',
+  add(Ls.listsPage({ id: '078', src: 78, group: G6, concept: C6, rows: r2436.map(r => Object.assign({}, r, { state: green })), line: 'Here are the factors of 24 and the factors of 36.', next: '079',
     cues: ctx => [{ on: '24', run: () => motion.pulse(ctx.data.rows[0].cells) }, { on: '36', run: () => motion.pulse(ctx.data.rows[1].cells) }] }));
   add(Ls.selectQuestion({ id: '079', src: 79, group: G6, concept: C6, rows: r2436, line: 'Some numbers are in both lists. Tap them.', kind: 'factor', fail: '080', success: '081' }));
   add(Ls.selectFail({ id: '080', src: 80, group: G6, concept: C6, origin: '079', rows: r2436, nums: [24, 36], kind: 'factor', sample: { extra: [8], picked: [1, 2, 8] } }));
@@ -144,15 +156,16 @@
   add(Ls.selectQuestion({ id: '084', src: 84, group: G6, concept: C6, rows: r1215, line: 'Here are the factors of 12 and 15. Tap the common factors.', kind: 'factor', fail: '085', success: '086' }));
   add(Ls.selectFail({ id: '085', src: 85, group: G6, concept: C6, origin: '084', rows: r1215, nums: [12, 15], kind: 'factor', sample: { extra: [5], picked: [1, 5] } }));
   add(Ls.selectSuccess({ id: '086', src: 86, group: G6, concept: C6, rows: r1215, collect: { head: 'Common factors of 12 and 15', cue: 'common' }, line: "That's right! 1 and 3 are the common factors of 12 and 15.", next: '087' }));
-  const f24 = M.factors(24);
-  add(Ls.recap({ id: '087', src: 87, group: 'recapF', concept: C6, line: "Let's recap what we've learned about factors.", row: { head: 'Factors of 24', values: f24 }, next: '088', milestone: 'm6',
+  // 087: the middle recap stays (per debrief) as visual cards, one per property, each with a small picture (review Mockup 6)
+  const f24 = M.factors(24), rc = Ls.rc;
+  add(Ls.recapCards({ id: '087', src: 87, group: 'recapF', concept: C6, line: "Let's recap what we've learned about factors.", next: '088', milestone: 'm6',
     steps: [
-      { text: 'Every factor divides the number exactly.', show: ctx => Ls.glowValues(ctx, f24, 'right') },
-      { text: '1 is a factor of every positive whole number.', show: ctx => Ls.glowValues(ctx, [1]) },
-      { text: 'Every positive whole number is a factor of itself.', show: ctx => Ls.glowValues(ctx, [24]) },
-      { text: 'No factor is greater than the number itself.', show: ctx => Ls.glowValues(ctx, [24], 'lilac') },
-      { text: 'A positive whole number has a limited number of factors.', show: ctx => { Ls.glowValues(ctx, f24, 'idle'); ctx.data.rows[0].count.textContent = '8 factors'; motion.enter(ctx.data.rows[0].count); } },
-      { text: 'Common factors are factors that two numbers share.', show: ctx => Ls.glowValues(ctx, [1, 2, 3, 4, 6, 12], 'right') }] }));
+      { text: 'Every factor divides the number exactly.', title: 'Every factor divides exactly', pic: () => rc.array(4, 6, '24 ÷ 6 = 4') },
+      { text: '1 is a factor of every positive whole number.', title: '1 is a factor of all', pic: () => rc.eq('1 × 24 = 24') },
+      { text: 'Every positive whole number is a factor of itself.', title: 'A number is its own factor', pic: () => rc.eq('24 × 1 = 24') },
+      { text: 'No factor is greater than the number itself.', title: 'No factor is bigger', pic: () => rc.stack(rc.chips(f24, 'right'), rc.eq('largest: 24', 'rc-eq--sm')) },
+      { text: 'A positive whole number has a limited number of factors.', title: 'Factors are limited', pic: () => rc.eq('8 factors of 24') },
+      { text: 'Common factors are factors that two numbers share.', title: 'Common factors of 24 and 36', pic: () => rc.chips(M.shared(f24, M.factors(36)), 'right') }] }));
 
   /* ---------- Build positive multiples of 6 (088–106) ---------- */
   const G7 = 'prod6', C7 = 'Build positive multiples of 6', GM = 'mrow6';
@@ -209,7 +222,9 @@
       const C = ctx.data.rows[2];
       const addVal = v => () => {
         const ell = C.cells.querySelector('.ellipsis'); const fl = ICM.fx.flip(ell);
-        const c = ICM.cube(v, { size: 'xs', flat: true, state: 'right' }); C.cells.insertBefore(c, ell); fl.play({ duration: 320 }); motion.enter(c, 0, 360); ICM.sfx.pop();
+        // same size as the other common multiples (review, screen 122): 72 and 96 are real common multiples, not extras
+        const size = (C.cubes[0].className.match(/ice--(xs|sm|md|lg)/) || [])[1] || 'sm';
+        const c = ICM.cube(v, { size, flat: true, state: 'right' }); C.cells.insertBefore(c, ell); fl.play({ duration: 320 }); motion.enter(c, 0, 360); ICM.sfx.pop();
       };
       return [{ on: '72', run: addVal(72) }, { on: '96', run: addVal(96) }, { on: 'never', run: () => motion.pulse(C.cells.querySelector('.ellipsis')) }];
     } }));
@@ -218,14 +233,14 @@
   add(Ls.selectFail({ id: '124', src: 124, group: G9, concept: C9, origin: '123', rows: r34, nums: [3, 4], kind: 'multiple', sample: { extra: [9], picked: [9, 12] } }));
   add(Ls.selectSuccess({ id: '125', src: 125, group: G9, concept: C9, rows: r34, collect: { head: 'Common multiples of 3 and 4', cue: 'common', ellipsis: true },
     line: "That's right! 12 and 24 are common multiples of 3 and 4.", notes: [['end', 'These are the matches shown here. There are more, like 36.']], notesY: 352, next: '126' }));
-  const m6 = M.multiples(6, 6);
-  add(Ls.recap({ id: '126', src: 126, group: 'recapM', concept: C9, line: "Let's recap what we've learned about multiples.", row: { head: 'Positive multiples of 6', values: m6, ellipsis: true, state: lilac }, next: '127', milestone: 'm9',
+  // 126: the multiples recap, the same card pattern (per debrief this middle recap stays)
+  add(Ls.recapCards({ id: '126', src: 126, group: 'recapM', concept: C9, line: "Let's recap what we've learned about multiples.", next: '127', milestone: 'm9',
     steps: [
-      { text: 'We get positive multiples by multiplying a number by 1, 2, 3, and so on.', show: ctx => Ls.glowValues(ctx, m6, 'lilac') },
-      { text: 'Every positive whole number is a multiple of itself.', show: ctx => Ls.glowValues(ctx, [6]) },
-      { text: 'No positive multiple of a number is smaller than the number itself.', show: ctx => Ls.glowValues(ctx, [6], 'right') },
-      { text: 'The list of positive multiples never ends.', show: ctx => motion.pulse(ctx.data.rows[0].cells.querySelector('.ellipsis')) },
-      { text: 'Common multiples are multiples that two numbers share.', show: ctx => Ls.glowValues(ctx, [24], 'right') }] }));
+      { text: 'We get positive multiples by multiplying a number by 1, 2, 3, and so on.', title: 'Multiply by 1, 2, 3, …', pic: () => rc.stack(rc.eq('6 × 1   6 × 2   6 × 3', 'rc-eq--sm'), rc.chips([6, 12, 18], 'lilac', true)) },
+      { text: 'Every positive whole number is a multiple of itself.', title: 'A number is its own multiple', pic: () => rc.eq('6 × 1 = 6') },
+      { text: 'No positive multiple of a number is smaller than the number itself.', title: 'None is smaller', pic: () => rc.stack(rc.chips([6, 12, 18, 24], 'lilac', true), rc.eq('smallest: 6', 'rc-eq--sm')) },
+      { text: 'The list of positive multiples never ends.', title: 'Multiples never end', pic: () => rc.stack(rc.eq('+ 6   + 6   + 6', 'rc-eq--sm'), rc.chips([6, 12, 18, 24, 30], 'lilac', true)) },
+      { text: 'Common multiples are multiples that two numbers share.', title: 'Common multiples of 6 and 8', pic: () => rc.chips([24, 48], 'lilac', true) }] }));
 
   /* ---------- Connect the two roles (127–135) ---------- */
   const G10 = 'roles', C10 = 'Connect the two roles';
@@ -235,23 +250,9 @@
   add(R.rolePage({ id: '130', src: 130, group: G10, concept: C10, phase: 'multiple', eq: [6, 4, 24], line: '24 is a multiple of both 6 and 4.', next: '131' }));
   add(R.rolePage({ id: '131', src: 131, group: G10, concept: C10, phase: 'both', eq: [6, 4, 24], line: 'The numbers we multiply are factors of the product, and the product is a multiple of both numbers.', next: '132' }));
   add(R.dragLabels({ id: '132', src: 132, group: G10, concept: C10, eq: [5, 3, 15], line: 'Drag the labels to the correct numbers.', next: '133' }));
-  add(R.rolePage({ id: '133', src: 133, group: G10, concept: C10, phase: 'transfer', eq: [3, 4, 12], line: 'Factors and multiples are connected.', notes: ['3 and 4 are factors of 12.', '12 is a multiple of both 3 and 4.'], next: '134' }));
-  const f12 = M.factors(12), m12 = M.multiples(12, 5);
-  add(Ls.recap({ id: '134', src: 134, group: 'recap12', concept: C10, line: "Let's recap factors.", row: { head: 'Factors of 12', values: f12 }, next: '135',
-    steps: [
-      { text: 'Factors divide exactly.', show: ctx => Ls.glowValues(ctx, f12, 'right') },
-      { text: 'Check numbers in order to find factor pairs.', show: ctx => ctx.data.rows[0].cubes.forEach((c, i) => motion.pulse(c, i * 110)) },
-      { text: '1 and the number itself are always factors.', show: ctx => Ls.glowValues(ctx, [1, 12]) },
-      { text: 'No factor is greater than the number itself.', show: ctx => Ls.glowValues(ctx, [12], 'lilac') },
-      { text: 'A positive whole number has a limited number of factors.', show: ctx => { Ls.glowValues(ctx, f12, 'idle'); ctx.data.rows[0].count.textContent = '6 factors'; } },
-      { text: 'Common factors are factors that two numbers share.', show: ctx => Ls.glowValues(ctx, [1, 3], 'right') }] }));
-  add(Ls.recap({ id: '135', src: 135, group: 'recap12m', concept: C10, line: "Let's recap multiples.", row: { head: 'Positive multiples of 12', values: m12, ellipsis: true, state: lilac }, next: 'END', nextLabel: 'Finish', milestone: 'm10',
-    steps: [
-      { text: 'Multiply by 1, 2, 3, and so on.', show: ctx => Ls.glowValues(ctx, m12, 'lilac') },
-      { text: 'Every positive whole number is a multiple of itself.', show: ctx => Ls.glowValues(ctx, [12]) },
-      { text: 'No positive multiple is smaller than the number itself.', show: ctx => Ls.glowValues(ctx, [12], 'right') },
-      { text: 'Positive multiples never end.', show: ctx => motion.pulse(ctx.data.rows[0].cells.querySelector('.ellipsis')) },
-      { text: 'Common multiples are multiples that two numbers share.', show: ctx => Ls.glowValues(ctx, [12, 24, 36], 'right') }] }));
+  // the section ends on 133, the storyboard's last screen (review fix-first #2, 23 Dec debrief): the end recaps 134 and 135
+  // repeated 087 and 126 and are removed; the middle recaps stay
+  add(R.rolePage({ id: '133', src: 133, group: G10, concept: C10, phase: 'transfer', eq: [3, 4, 12], line: 'Factors and multiples are connected.', notes: ['3 and 4 are factors of 12.', '12 is a multiple of both 3 and 4.'], next: 'END', nextLabel: 'Finish', milestone: 'm10' }));
 
   add(Object.assign(S.finish({ id: 'END', src: 999, path: 'main', concept: 'Finish', line: "You've finished Factors and Multiples!", heading: 'Well done, cave explorer!', home: '001',
     other: { label: 'Fractions practice', to: 'F00' } }), { noReplay: false }));
