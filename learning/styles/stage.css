@@ -157,7 +157,7 @@ html.reduced-motion .narr__text .w { transform: none; transition: opacity .16s e
 .nav__right { position: absolute; right: 0; top: 50%; transform: translateY(-50%); display: flex; gap: calc(var(--u)*18); align-items: center; }
 /* a compact 70-unit row: the gold pill keeps the artwork's proportions at that height, and any button beside it matches */
 .nav__right .btn { --h: max(48px, calc(var(--u)*70)); min-width: max(120px, calc(var(--u)*200)); font-size: max(17px, calc(var(--u)*30)); }
-.nav__right .btn--ghost { min-width: max(96px, calc(var(--u)*180)); font-size: max(17px, calc(var(--u)*30)); } /* Done sits beside Add pair, quieter */
+.nav__right .btn--ghost { min-width: max(96px, calc(var(--u)*180)); } /* Done sits beside Add pair, quieter: the navy pill */
 .nav__right .btn--primary { min-width: calc(var(--h) * 3); } /* Check and Next are one size, so the slot never shifts when Check turns into Next */
 .nav__right .btn--primary[aria-disabled="false"] { --glow: drop-shadow(0 0 calc(var(--u)*14) #ffda6966); } /* the live action glows softly */
 

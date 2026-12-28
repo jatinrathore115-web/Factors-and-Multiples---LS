@@ -16,8 +16,11 @@
    same glossy pill. The label is live text in the artwork's lettering: Nunito Black, navy, 71% of the pill's height,
    centred. Pressed it sinks; every click springs it back with a shine (.is-hit, set by the engine). */
 @font-face { font-family: "ICM Pill"; src: url("../assets/fonts/nunito-latin-900-normal.woff2") format("woff2"); font-weight: 900; font-display: block; }
-.btn.btn--primary {
-  --cap: calc(var(--h) * .5); /* the 160 px end caps of the 320 px-high artwork */
+/* the quieter pill (Done, Find one together, Start again, Start over) is the supplied navy button artwork
+   (assets/ui/pill-navy.webp, 1059 × 320) with its lettering taken out: navy face, cyan rim, white Nunito Black label at the
+   artwork's own size (cap height 40% of the pill). Both pills share shape, press, spring and shine. */
+.btn.btn--primary, .btn.btn--ghost {
+  --cap: calc(var(--h) * .5); /* the 160 px end caps of the 320 px-high artworks */
   --shadow: drop-shadow(0 calc(var(--h) * .07) calc(var(--h) * .1) #03183b59); --glow: drop-shadow(0 0 0 transparent);
   padding: 0 calc(var(--h) * .46); border-radius: var(--cap); background: none; box-shadow: none;
   border: 0 solid transparent; /* the artwork draws inside the button's own box: its ends sit under the padding */
@@ -26,18 +29,21 @@
   filter: var(--shadow) var(--glow);
   transition: transform .1s ease-out, filter .2s, opacity .2s;
 }
-.btn.btn--primary:not([aria-disabled="true"]):hover { filter: var(--shadow) var(--glow) brightness(1.05) saturate(1.06); }
-.btn.btn--primary:active:not([aria-disabled="true"]) { transform: translateY(calc(var(--h) * .05)) scale(.98); filter: drop-shadow(0 calc(var(--h) * .02) calc(var(--h) * .04) #03183b59) brightness(.94); box-shadow: none; }
+.btn.btn--ghost { border-image-source: url("../assets/ui/pill-navy.webp"); font-size: calc(var(--h) * .57); letter-spacing: 0; color: #fff; }
+.btn.btn--primary:not([aria-disabled="true"]):hover, .btn.btn--ghost:not([aria-disabled="true"]):hover { filter: var(--shadow) var(--glow) brightness(1.05) saturate(1.06); }
+.btn.btn--ghost:not([aria-disabled="true"]):hover { filter: var(--shadow) drop-shadow(0 0 calc(var(--h) * .14) #45e2ff73); } /* the cyan rim glows */
+.btn.btn--primary:active:not([aria-disabled="true"]), .btn.btn--ghost:active:not([aria-disabled="true"]) {
+  transform: translateY(calc(var(--h) * .05)) scale(.98); filter: drop-shadow(0 calc(var(--h) * .02) calc(var(--h) * .04) #03183b59) brightness(.94); box-shadow: none; }
 /* the shine runs over the face only (inside the rim, above the gold edge) */
-.btn--primary::after { content: ""; position: absolute; inset: 4% 2.5% 12%; border-radius: var(--cap); pointer-events: none; opacity: 0;
+.btn--primary::after, .btn--ghost::after { content: ""; position: absolute; inset: 4% 2.5% 12%; border-radius: var(--cap); pointer-events: none; opacity: 0;
   background: linear-gradient(105deg, #fff0 30%, #ffffffc0 46%, #fff0 62%) -150% 0 / 60% 100% no-repeat; }
-.btn--primary.is-hit { animation: btn-hit .42s cubic-bezier(.3,1.5,.5,1) var(--hit-at, 0s) both; }
-.btn--primary.is-hit::after { animation: btn-shine .5s ease-out var(--hit-at, 0s) both; }
+.btn--ghost::after { inset: 8% 3%; background-image: linear-gradient(105deg, #fff0 30%, #bff8ff59 46%, #fff0 62%); }
+.btn--primary.is-hit, .btn--ghost.is-hit { animation: btn-hit .42s cubic-bezier(.3,1.5,.5,1) var(--hit-at, 0s) both; }
+.btn--primary.is-hit::after, .btn--ghost.is-hit::after { animation: btn-shine .5s ease-out var(--hit-at, 0s) both; }
 @keyframes btn-hit { 0% { transform: translateY(calc(var(--h) * .05)) scale(.97); } 55% { transform: translateY(calc(var(--h) * -.02)) scale(1.04); } 100% { transform: none; } }
 @keyframes btn-shine { 0% { opacity: 1; background-position: -150% 0; } 100% { opacity: 1; background-position: 250% 0; } }
-html.reduced-motion .btn--primary.is-hit, html.reduced-motion .btn--primary.is-hit::after { animation: none; }
-@media (prefers-reduced-motion: reduce) { .btn--primary.is-hit, .btn--primary.is-hit::after { animation: none; } }
-.btn--ghost { background: rgb(9 40 73 / .78); color: var(--frost); box-shadow: inset 0 0 0 2px #bff8ffa0, 0 calc(var(--u)*8) calc(var(--u)*18) #03183b44; }
+html.reduced-motion .btn.is-hit, html.reduced-motion .btn.is-hit::after { animation: none; }
+@media (prefers-reduced-motion: reduce) { .btn.is-hit, .btn.is-hit::after { animation: none; } }
 .btn[aria-disabled="true"] { filter: saturate(.25) brightness(.92); opacity: .5; cursor: default; }
 .btn:focus-visible, .icon-btn:focus-visible, .slot.ice--socket:focus-visible, .chip:focus-visible, .opt:focus-visible, .tapcube:focus-visible,
 .label-tag:focus-visible, .drop:focus-visible, .strip:focus-visible, .cell:focus-visible, .tick:focus-visible {
@@ -53,9 +59,16 @@ html.reduced-motion .btn--primary.is-hit, html.reduced-motion .btn--primary.is-h
 .icon-btn[aria-disabled="true"] { opacity: .45; cursor: default; }
 
 /* ---------- frosted surfaces behind maths ---------- */
-/* a flat tint, not a backdrop blur: the blur was re-rendered on every frame of a transition and stalled weaker GPUs */
-.slab { position: absolute; border-radius: calc(var(--u)*40); background: linear-gradient(180deg, rgb(12 48 88 / .62), rgb(8 36 68 / .6));
-  box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff55, 0 calc(var(--u)*16) calc(var(--u)*40) #03183b33; }
+/* every panel is the supplied faceted ice panel (assets/ui/panel.webp, 862 × 274), its inside deepened from sky blue to
+   a rich ice blue so white numbers and the mint/gold/coral states keep their contrast. Nine-slice: the four corners carry
+   the cut facets at the artwork's own proportions, the side bands (round the pointed tips) and the rims stretch.
+   The pointed ends stand a little outside the panel's box, so the content's own padding still clears the facets.
+   An image, not a backdrop blur: the blur was re-rendered on every frame of a transition and stalled weaker GPUs.
+   The recap cards and the recap card list are the same panel. */
+.slab, .rcard, .recap { --px: calc(var(--u) * .28); /* one artwork pixel on the stage */
+  border: 0 solid transparent;
+  border-image: url("../assets/ui/panel.webp") 110 156 fill / calc(var(--px) * 110) calc(var(--px) * 156) / 0 calc(var(--px) * 28) stretch; }
+.slab { position: absolute; }
 
 .is-centred { text-align: center; pointer-events: none; }
 .is-centred > *, .is-centred button { pointer-events: auto; }
@@ -83,26 +96,37 @@ html.reduced-motion .btn--primary.is-hit, html.reduced-motion .btn--primary.is-h
 .proof .t { color: var(--warm); }
 
 /* ---------- bottom number tray (review rule 5: replaces the pop-up picker) ---------- */
+/* the supplied keypad: a navy bar with a cyan rim holding light ice keys, under a navy label pill with a line either side.
+   The bar is drawn here in the artwork's colours (its rounded ends run past the first key, so it cannot be sliced cleanly);
+   each key is the artwork's key tile with its number taken out (assets/ui/key.webp, gold when chosen: key-gold.webp), and
+   the number is live text in the artwork's lettering: Nunito Black, navy. */
 .numtray { position: absolute; left: calc(var(--u)*760); top: calc(var(--u)*816); transform: translate(-50%, -50%); z-index: 24;
-  display: grid; justify-items: center; gap: calc(var(--u)*8); padding: calc(var(--u)*12) calc(var(--u)*22) calc(var(--u)*16);
-  border-radius: calc(var(--u)*30); background: rgb(9 40 73 / .9);
-  box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff80, 0 calc(var(--u)*14) calc(var(--u)*34) #02102b88; }
+  display: grid; justify-items: center; gap: calc(var(--u)*8); }
 .numtray[hidden] { display: none; }
-.numtray__label { font-size: max(16px, calc(var(--u)*21)); font-weight: 800; color: #bff8ffdd; letter-spacing: .02em; line-height: 1; white-space: nowrap; }
-.numtray__row { display: flex; gap: calc(var(--u)*12); }
-.opt { width: max(48px, calc(var(--u)*76)); height: max(48px, calc(var(--u)*76)); border-radius: calc(var(--u)*18); border: 0; cursor: pointer; font-weight: 900; color: var(--ink);
-  font-size: max(20px, calc(var(--u)*36)); font-variant-numeric: tabular-nums; position: relative;
-  background: linear-gradient(145deg, #f2feff, #a9e8ff 60%, #5fb4e8); box-shadow: inset 2px 3px 4px #ffffffaa, 0 calc(var(--u)*5) 0 #2a78c2, 0 calc(var(--u)*8) calc(var(--u)*14) #02102b66;
-  transition: transform .12s ease-out, box-shadow .2s, filter .2s; }
-.opt:hover { filter: brightness(1.06); transform: translateY(calc(var(--u)*-2)); }
-.opt[aria-pressed="true"] { background: linear-gradient(145deg, #fffdf0, #ffe79a 55%, #f4c340); box-shadow: inset 2px 3px 4px #ffffffaa, 0 calc(var(--u)*5) 0 #b9790e, 0 0 0 max(2px, calc(var(--u)*4)) #ffda6966; }
-.opt:active { transform: translateY(2px); }
+.numtray__label { position: relative; padding: calc(var(--u)*7) calc(var(--u)*26) calc(var(--u)*8); border-radius: 999px;
+  font-size: max(15px, calc(var(--u)*21)); font-weight: 800; color: #fff; letter-spacing: .01em; line-height: 1; white-space: nowrap;
+  background: linear-gradient(180deg, #0a3a6e, #04224a); box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #4fd8f8b3, 0 0 calc(var(--u)*12) #3fd0ff40; }
+.numtray__label::before, .numtray__label::after { content: ""; position: absolute; top: 50%; width: calc(var(--u)*110); height: max(1px, calc(var(--u)*3));
+  margin-top: max(-1px, calc(var(--u)*-1.5)); border-radius: 999px; background: linear-gradient(90deg, #7fe3ff00, #7fe3ffd9); }
+.numtray__label::before { right: calc(100% + var(--u)*14); }
+.numtray__label::after { left: calc(100% + var(--u)*14); transform: scaleX(-1); }
+.numtray__row { display: flex; gap: calc(var(--u)*12); padding: calc(var(--u)*15) calc(var(--u)*20); border-radius: calc(var(--u)*32);
+  background: linear-gradient(180deg, #06396a, #02214a 30%, #021c40 70%, #062f5c);
+  box-shadow: inset 0 0 0 max(2px, calc(var(--u)*3)) #47ddf8, inset 0 0 calc(var(--u)*16) calc(var(--u)*4) #0a4a85b3,
+    0 0 calc(var(--u)*14) #3fd0ff66, 0 calc(var(--u)*14) calc(var(--u)*30) #02102b88; }
+.opt { width: max(48px, calc(var(--u)*76)); height: max(48px, calc(var(--u)*76)); border-radius: 22%; border: 0; padding: 0; cursor: pointer; position: relative;
+  font: 900 max(22px, calc(var(--u)*40)) / 1 "ICM Pill", var(--font); letter-spacing: -.03em; color: #04183a; font-variant-numeric: tabular-nums;
+  background: url("../assets/ui/key.webp") center / 100% 100% no-repeat; filter: drop-shadow(0 calc(var(--u)*5) calc(var(--u)*5) #01102b99);
+  transition: transform .12s ease-out, filter .2s; }
+.opt:hover { filter: drop-shadow(0 calc(var(--u)*7) calc(var(--u)*7) #01102b99) brightness(1.06); transform: translateY(calc(var(--u)*-2)); }
+.opt[aria-pressed="true"] { background-image: url("../assets/ui/key-gold.webp"); filter: drop-shadow(0 0 calc(var(--u)*10) #ffda6999) drop-shadow(0 calc(var(--u)*5) calc(var(--u)*5) #01102b99); }
+.opt:active { transform: translateY(2px); filter: drop-shadow(0 calc(var(--u)*2) calc(var(--u)*2) #01102b99) brightness(.96); }
 
 /* phone landscape (compact stage): one row of 44 px numbers pinned bottom-left, clear of the action button */
-.app.is-compact .numtray { left: 6px; top: auto; bottom: 4px; transform: none; padding: 5px; gap: 0; border-radius: 14px; }
+.app.is-compact .numtray { left: 6px; top: auto; bottom: 4px; transform: none; gap: 0; }
 .app.is-compact .numtray__label { display: none; }
-.app.is-compact .numtray__row { gap: 4px; flex-wrap: wrap; max-width: calc(5 * 44px + 4 * 4px); }
-.app.is-compact .opt { width: 44px; height: 44px; font-size: 18px; border-radius: 10px; }
+.app.is-compact .numtray__row { gap: 4px; padding: 5px; border-radius: 14px; flex-wrap: wrap; max-width: calc(5 * 44px + 4 * 4px + 10px); }
+.app.is-compact .opt { width: 44px; height: 44px; font-size: 22px; }
 
 /* answer slots: cube slots are styled with the cube (cubes.css); a plain slot sits inside tables and rows, outlined in gold when active */
 .slot { position: relative; display: inline-grid; place-items: center; min-width: calc(var(--u)*96); height: calc(var(--u)*62); padding: 0 calc(var(--u)*12);
@@ -253,8 +277,7 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 
 /* ---------- recap ---------- */
 /* one frosted card: a strip of crystals counts the ideas; each statement joins the card as it is said (nothing half-visible) */
-.recap { position: absolute; display: grid; gap: calc(var(--u)*6); padding: calc(var(--u)*16) calc(var(--u)*40) calc(var(--u)*18); border-radius: calc(var(--u)*34);
-  background: linear-gradient(180deg, rgb(12 48 88 / .62), rgb(8 36 68 / .6)); box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff55, 0 calc(var(--u)*16) calc(var(--u)*40) #03183b33; }
+.recap { position: absolute; display: grid; gap: calc(var(--u)*6); padding: calc(var(--u)*16) calc(var(--u)*40) calc(var(--u)*18); }
 .recap__track { display: flex; justify-content: center; gap: calc(var(--u)*22); }
 .recap__pip { display: inline-flex; }
 .recap__pip .recap__gem { width: calc(var(--u)*26); height: calc(var(--u)*34); opacity: .32; filter: saturate(.3); transition: opacity .35s, filter .35s; }
@@ -313,12 +336,11 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 /* ---------- visual recap cards (review rule 8, Mockup 6) ---------- */
 .rcards { position: absolute; }
 .rcard { position: absolute; display: grid; grid-template-rows: auto 1fr; gap: calc(var(--u)*10); padding: calc(var(--u)*20) calc(var(--u)*22);
-  border-radius: calc(var(--u)*26); background: linear-gradient(180deg, rgb(12 48 88 / .5), rgb(8 36 68 / .46));
-  box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff26; transition: box-shadow .4s, background .4s, opacity .4s; opacity: .55; }
+  transition: filter .4s, opacity .4s; opacity: .3; } /* a card still to come is a faint outline of its panel */
 .rcard > * { visibility: hidden; }
-.rcard.is-on { opacity: 1; background: linear-gradient(180deg, rgb(12 48 88 / .82), rgb(8 36 68 / .8)); box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff66, 0 calc(var(--u)*14) calc(var(--u)*30) #03183b44; }
+.rcard.is-on { opacity: 1; }
 .rcard.is-on > * { visibility: visible; }
-.rcard.is-now { box-shadow: inset 0 0 0 max(2px, calc(var(--u)*4)) var(--warm), 0 0 calc(var(--u)*30) #ffda6955, 0 calc(var(--u)*14) calc(var(--u)*30) #03183b44; }
+.rcard.is-now { filter: drop-shadow(0 0 calc(var(--u)*16) #ffda6980); } /* the card being read glows gold round its facets */
 .rcard__title { font-weight: 900; font-size: max(16px, calc(var(--u)*27)); line-height: 1.15; color: #fff; }
 .rcard.is-now .rcard__title { color: var(--warm); }
 .rcard__pic { display: grid; place-items: center; }
