@@ -112,10 +112,11 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .chip[data-state="attempt"] { background: linear-gradient(150deg, #fff5f0, #ffcbb7 55%, #f39a7b); box-shadow: inset 2px 3px 5px #ffffffb0, 0 calc(var(--u)*5) 0 #c25a3c; }
 .chip--sm { height: calc(var(--u)*56); min-width: calc(var(--u)*120); font-size: max(15px, calc(var(--u)*30)); padding: 0 calc(var(--u)*18); }
 /* the Pairs found shelf inside the panel, under a divider (review Mockup 2) */
-.shelf--panel { right: auto; height: auto; display: grid; justify-content: stretch; align-content: start; gap: calc(var(--u)*12);
-  padding-top: calc(var(--u)*16); border-top: max(1px, calc(var(--u)*2)) solid #bff8ff33; }
+/* divider, one small gap, the label, then its chips close under it (proximity groups the label with what it names) */
+.shelf--panel { right: auto; height: auto; display: grid; justify-content: stretch; align-content: start; gap: var(--sp-1);
+  padding-top: var(--sp-2); border-top: max(1px, calc(var(--u)*2)) solid #bff8ff33; }
 .shelf--panel .shelf__label { margin: 0; text-align: left; font-size: max(16px, calc(var(--u)*24)); }
-.shelf__chips { display: flex; flex-wrap: wrap; gap: calc(var(--u)*16); align-items: center; min-height: calc(var(--u)*70); }
+.shelf__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; min-height: calc(var(--u)*70); }
 .chip--slot { min-width: calc(var(--u)*110); background: #bff8ff0d; color: #bff8ff99; box-shadow: none; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff66; outline-offset: calc(var(--u)*-2); }
 .proof .ok { color: var(--success); }
 .chip.is-pulse { animation: chip-pulse .9s ease-out 1; }
@@ -269,9 +270,6 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .tick:hover { background: #ffffff14; }
 .tick.is-target { background: #ffda6922; }
 
-/* bird reaction */
-.guide.is-hop .guide__inner { animation: bird-hop .62s cubic-bezier(.3,.7,.3,1) 1; }
-.guide.is-look .guide__inner { transform: rotate(6deg); transition: transform .35s; }
 
 /* Touch targets: never below 44 CSS px, even when the 1600×900 stage is scaled down on a phone.
    The visible cube keeps its size; the button (or an invisible hit ring) grows around it. */

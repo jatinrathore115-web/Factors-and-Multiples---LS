@@ -221,7 +221,7 @@
           const nc = ICM.cube(p, { size: 'xs', flat: true, state: 'lilac' }); nc.style.setProperty('--s', 'calc(var(--u)*68)');
           d.wrong.replaceWith(nc); d.wrong = nc; motion.enter(nc, 120, 360); motion.glow(nc);
           d.rows[d.rows.length - 1].tiles.groups.forEach((g, i) => motion.pulse(g, 200 + i * 70));
-          ICM.sfx.bell(); ctx.bird('hop');
+          ICM.sfx.bell(); ctx.cheer();
       } }
     ]).then(() => { d.revealed = true; ctx.refresh(); });
   }

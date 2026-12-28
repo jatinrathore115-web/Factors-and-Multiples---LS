@@ -10,7 +10,7 @@
   const fr = M.frac;
   const ANS_X = 960; // answer / target cubes on the right
 
-  add(S.title({ id: 'F00', src: 1000, path: 'fractions', concept: C, first: 'F01', line: 'Fractions practice', heading: 'Fractions practice',
+  add(S.title({ id: 'F00', src: 1000, path: 'fractions', concept: C, first: 'F01', line: '', heading: 'Fractions practice', /* no caption bubble on a title, as on 001: it only repeated the heading */
     sub: 'Equal parts, the same whole, and where fractions live on a line.', cubes: [fr(1, 2), fr(3, 4), fr(5, 4)], other: { label: 'Factors and Multiples', to: '001' } }));
 
   /* F01 — which strip shows four equal parts? */

@@ -42,8 +42,6 @@
     dom.tag = h('span', { class: 'narr__tag', 'aria-hidden': 'true' });
     dom.narr = h('header', { class: 'narr' }, dom.text); // no mode label on screen (dom.tag kept detached so updateTag stays harmless)
     dom.live = h('div', { class: 'sr-only', 'aria-live': 'polite', role: 'status' });
-    dom.birdInner = h('div', { class: 'guide__inner' }, h('img', { src: ICM.assets.bird, alt: '' }));
-    dom.bird = h('div', { class: 'guide', 'aria-hidden': 'true' }, dom.birdInner);
     const ib = (name, label, fn) => { const b = h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, title: label, html: ICONS[name] }); b.addEventListener('click', fn); return b; };
     dom.backBtn = ib('back', 'Back', () => E.back());
     dom.replayBtn = ib('replay', 'Replay', () => E.replay());
@@ -69,7 +67,8 @@
     dom.veil = h('div', { class: 'paused-veil', hidden: true },
       h('button', { class: 'btn btn--primary', type: 'button', text: 'Resume', persistent: true, onclick: () => E.resume() }));
     dom.dialog = buildSettings();
-    root.append(dom.scene, dom.narr, dom.bird, dom.top, dom.nav, dom.numtray, dom.play, dom.veil, dom.dialog, dom.live);
+    // no guide character on screen: the narration bubble is centred on the stage and speaks for itself
+    root.append(dom.scene, dom.narr, dom.top, dom.nav, dom.numtray, dom.play, dom.veil, dom.dialog, dom.live);
     renderTray();
 
     const rot = document.getElementById('rotate');
@@ -131,9 +130,9 @@
     // one complete caption for assistive tech, never word by word
     setTimeout(() => { dom.live.textContent = line; }, 30);
   }
-  /** caption at ONE fixed size (review rule 9): the box hugs a single line, or wraps into two balanced lines when the
-      line is longer than the widest box. The font never shrinks. Eases between sizes. */
-  const GUIDE_RIGHT = 92 + 140; // .guide left + width in stage units (styles/stage.css)
+  /** caption at ONE fixed size (review rule 9): the box hugs a single line, or wraps into two balanced lines (centred)
+      when the line is longer than the widest box. The font never shrinks. The box is centred on the stage axis, the
+      same axis the content below it is centred on, and eases between sizes symmetrically. */
   function fitNarr(animate) {
     const el = dom.narr, t = dom.text;
     if (!el) return;
@@ -141,11 +140,12 @@
     const before = animate && !el.classList.contains('is-hidden') && el.offsetWidth ? el.getBoundingClientRect() : null;
     el.style.width = ''; t.style.fontSize = ''; t.style.webkitLineClamp = ''; t.classList.remove('is-wrap');
     if (getComputedStyle(el).position !== 'absolute' || !t.textContent.trim()) return; // portrait reflow: full width, wrapping
-    // widest allowed: from its anchor beside the guide to the progress panel on the right
-    const ar = document.getElementById('app').getBoundingClientRect(), unit = ar.width / 1600;
-    const left = ar.left + Math.max(GUIDE_RIGHT + 12, parseFloat(getComputedStyle(el).left) / unit || 0) * unit;
-    let maxW = ar.right - 24 * unit - left;
-    if (dom.top && getComputedStyle(dom.top).position === 'absolute' && !dom.top.classList.contains('is-blank')) maxW = Math.min(maxW, dom.top.getBoundingClientRect().left - 20 * unit - left);
+    // widest allowed: centred on the stage, as wide as it can be without reaching the progress panel on the right
+    // (the same margin is kept on the left, so the box stays symmetric about the axis)
+    const ar = document.getElementById('app').getBoundingClientRect(), unit = ar.width / 1600, cx = ar.left + ar.width / 2;
+    let half = cx - ar.left - 24 * unit;
+    if (dom.top && getComputedStyle(dom.top).position === 'absolute' && !dom.top.classList.contains('is-blank')) half = Math.min(half, dom.top.getBoundingClientRect().left - 20 * unit - cx);
+    const maxW = half * 2;
     el.style.maxWidth = `calc(var(--u) * ${(maxW / unit).toFixed(1)})`;
     const cs = getComputedStyle(el), app = unit, pads = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 4;
     const avail = parseFloat(getComputedStyle(el).maxWidth) - pads;
@@ -213,7 +213,7 @@
       go: (id, o) => E.go(id, o),
       next: () => E.next(),
       refresh: () => renderButtons(),
-      bird: (kind) => bird(kind),
+      cheer: () => cheer(),
       /** feedback is about one answer: once the learner changes it, the bubble returns to the instruction (no replay) */
       restore() {
         if (!ctx._said || leaving) return;
@@ -274,8 +274,6 @@
       });
       if (b.round) dom.play.append(el); else { if (isNext) hasNext = true; dom.right.append(el); }
     }
-    // a round play button with a text button under it (the practice title) moves up so the two never touch
-    dom.play.classList.toggle('has-companion', dom.play.childElementCount > 0 && dom.right.childElementCount > 0);
     // a new action (Check → Next, Try again …) rises into the slot; a re-render of the same buttons does not animate
     const sig = list.filter(b => !b.round).map(b => (b.id || b.label) + (ctx.isReady() && b.enabled !== false ? '+' : '-')).join('|');
     const ids = list.filter(b => !b.round).map(b => b.id || b.label).join('|');
@@ -348,12 +346,13 @@
   function routeOf(path) { return path === 'fractions' ? store.s.fracRoute : store.s.route; }
   function history() { return cur ? routeOf(cur.page.path).history : []; }
 
-  /* ---------- bird ---------- */
-  function bird(kind) {
-    if (kind === 'hop') { dom.bird.classList.remove('is-hop'); void dom.bird.offsetWidth; dom.bird.classList.add('is-hop'); ICM.scene.after(700, () => dom.bird.classList.remove('is-hop')); }
-    else if (kind === 'look') { dom.bird.classList.add('is-look'); ICM.scene.after(900, () => dom.bird.classList.remove('is-look')); }
-    else if (kind === 'title') dom.bird.classList.add('is-title');
-    else if (kind === 'home') dom.bird.classList.remove('is-title');
+  /* ---------- success reaction ----------
+     There is no guide character. A success (a right answer, a shown answer, a crystal) gives the narration bubble
+     one soft lift and a brief warm rim, so the moment still feels acknowledged in the one place the learner reads. */
+  function cheer() {
+    if (!dom.narr || cfg.reducedMotion || dom.narr.classList.contains('is-hidden')) return;
+    dom.narr.classList.remove('is-cheer'); void dom.narr.offsetWidth; dom.narr.classList.add('is-cheer');
+    ICM.scene.after(700, () => dom.narr.classList.remove('is-cheer'));
   }
 
   /* ---------- carry: a familiar object travels across a concept change instead of fading ----------
@@ -478,7 +477,6 @@
     document.getElementById('app').classList.toggle('is-compact', E._compact);
     E.trail.push(page.id); if (E.trail.length > 4000) E.trail.splice(0, 1000);
     renderTray();
-    if (page.kind !== 'title') bird('home');
     let line;
     try {
       page.build && page.build(ctx);
@@ -486,6 +484,7 @@
     } catch (e) { console.error('build failed for', page.id, e); line = line || ''; }
     ctx.line = line;
     dom.narr.classList.toggle('is-hidden', !line);
+    renderProgress(page); // the progress panel is in place before the caption measures the room beside it
     setCaption(line || '');
     renderButtons();
     const groupEnter = o.fromId == null || (ICM.pages[o.fromId] && ICM.pages[o.fromId].group !== page.group) || o.back || o.fresh;
@@ -619,7 +618,7 @@
     gem.style.cssText = 'position:absolute;left:50%;top:44%;width:calc(var(--u)*90);height:calc(var(--u)*120);transform:translate(-50%,-50%);z-index:35;';
     dom.scene.append(gem);
     dom.live.textContent = 'You earned a crystal.';
-    bird('hop');
+    cheer();
     const sr = dom.scene.getBoundingClientRect();
     const tr = slot ? slot.getBoundingClientRect() : sr;
     const gr = gem.getBoundingClientRect();
@@ -668,7 +667,7 @@
   E.whenReady = () => new Promise(r => { if (cur && cur.ctx.isReady()) r(cur.page.id); else readyWaiters.push(r); });
   E.renderTray = renderTray;
   E.dom = dom;
-  E.bird = bird;
+  E.cheer = cheer;
   ICM.engine = E;
 
   // test hooks (no UI)

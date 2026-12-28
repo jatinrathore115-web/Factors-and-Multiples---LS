@@ -263,7 +263,7 @@
         }
         if (o.phase === 'conf') {
           // the learner's own answer turns green, then the pair grows out of it
-          cues.push({ on: 'start', run: () => { row.qEl.dataset.state = 'right'; motion.pulse(row.qEl); ICM.sfx.bell(); ctx.bird('hop'); } });
+          cues.push({ on: 'start', run: () => { row.qEl.dataset.state = 'right'; motion.pulse(row.qEl); ICM.sfx.bell(); ctx.cheer(); } });
           cues.push({ on: 'factor', run: () => revealPair(row) });
         }
         if (o.phase === 'predict') cues.push({ on: String(o.upto), run: () => motion.enter(row.qEl) });
@@ -343,7 +343,7 @@
       { on: 'because', run: () => {
           d.row.right.innerHTML = '';
           const pr = h('span', { class: 'pair', 'aria-label': `${dv} times ${q} equals ${n}`, text: `${dv} × ${q} = ${n}` });
-          d.row.right.append(pr); d.row.right.classList.add('is-link'); motion.enter(pr, 0, 360); ICM.sfx.bell(); ctx.bird('hop');
+          d.row.right.append(pr); d.row.right.classList.add('is-link'); motion.enter(pr, 0, 360); ICM.sfx.bell(); ctx.cheer();
       } }
     ]).then(() => { d.revealed = true; ctx.refresh(); });
   }

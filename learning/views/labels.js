@@ -249,7 +249,7 @@
         d.colour(); // the brackets take their colours only now
         hug(ctx, true);
         motion.correct(d.row.cubes[0]); motion.correct(d.row.cubes[1], 120); motion.pulse(d.row.cubes[2], 240);
-        ICM.sfx.bell(); ctx.bird('hop');
+        ICM.sfx.bell(); ctx.cheer();
         ctx.say(`That's right! ${a} and ${b} are factors of ${p}. ${p} is a multiple of ${a} and ${b}.`);
         return;
       }
@@ -262,7 +262,7 @@
         d.colour(); hug(ctx, true);
         ctx.say(`${a} and ${b} are multiplied, so they are factors. ${p} is the product, so it is a multiple.`, [
           { on: 'factors', run: () => { motion.correct(d.row.cubes[0]); motion.correct(d.row.cubes[1], 120); motion.pulse(d.labels.factors); } },
-          { on: 'multiple', run: () => { motion.pulse(d.row.cubes[2]); motion.pulse(d.labels.multiple); ctx.bird('hop'); } }]);
+          { on: 'multiple', run: () => { motion.pulse(d.row.cubes[2]); motion.pulse(d.labels.multiple); ctx.cheer(); } }]);
         return;
       }
       // the incorrect label's ice casing cracks and the label returns to its tray; the true equation stays

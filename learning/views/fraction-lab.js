@@ -155,7 +155,7 @@
           store.recordAttempt(o.id, r.value, r.ok);
           if (r.ok) {
             store.complete(o.id); d.solved = true;
-            ICM.sfx.bell(); ctx.bird('hop');
+            ICM.sfx.bell(); ctx.cheer();
             ctx.say(o.success.line, [{ on: 'start', run: () => o.success.show && o.success.show(ctx) }]);
             return;
           }

@@ -6,10 +6,12 @@
 
   function title(o) {
     return {
-      id: o.id, src: o.src, kind: 'title', view: 'title', group: 'title-' + o.path, fit: false, // a fixed composition: heading centred, bird and cubes centred as one group, play button below concept: o.concept, path: o.path, silent: true, noReplay: true,
+      // a fixed composition: heading, cube row and play button share the stage axis.
+      // (concept, path, silent and noReplay were never applied to title pages: they sat inside this comment. Left as they were,
+      // so the titles behave exactly as before; see the hand-over notes.)
+      id: o.id, src: o.src, kind: 'title', view: 'title', group: 'title-' + o.path, fit: false,
       line: o.line, goldNumbers: false,
       build(ctx) {
-        ICM.engine.bird('title');
         // title: white-to-cyan lettering; "Factors and Multiples" sets on two lines with a gold ampersand
         const name = h('h1', { class: 'title-head', 'aria-label': o.heading });
         const two = / and /.exec(o.heading);
@@ -18,23 +20,20 @@
         centreAt(name, 595, two ? -26 : 20); ctx.root.append(name);
         if (!ctx.instant) ICM.anim(name, [{ opacity: 0, transform: 'scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'cubic-bezier(.2,.75,.25,1)' });
         if (o.sub) { const sub = h('div', { class: 'note note--soft', text: o.sub }); centreAt(sub, 595, 96); ctx.root.append(sub); }
+        // the cube row is centred on the stage axis under the heading (xl cubes are 156 wide, 190 apart)
+        const pitch = 190, x0 = 595 - (pitch * (o.cubes.length - 1) + 156) / 2;
         const cubes = o.cubes.map((v, i) => {
           const c = typeof v === 'object' ? ICM.cube(null, { size: 'xl', frac: v, state: 'idle' }) : ICM.cube(v, { size: 'xl', state: i === 0 ? 'idle' : i === 1 ? 'lilac' : 'warm' });
           if (typeof v !== 'object') c.dataset.carry = 'n' + v; // the 6 travels on to the target of 002
-          place(c, 490 + i * 190, 212); ctx.root.append(c); motion.enter(c, 220 + i * 90, 400); return c;
+          place(c, x0 + i * pitch, 212); ctx.root.append(c); motion.enter(c, 220 + i * 90, 400); return c;
         });
         ctx.data.cubes = cubes;
-      },
-      cues(ctx) {
-        // the bird glances along the three cubes once
-        return [{ on: 'start', run: () => ICM.scene.after(900, () => ctx.bird('look')) }];
       },
       buttons(ctx) {
         const route = o.path === 'fractions' ? store.s.fracRoute : store.s.route;
         const resumeId = route.current && route.current !== o.id && ICM.pages[route.current] && !/END$/.test(route.current) ? route.current : null;
         const start = (id, fresh) => {
           ICM.sfx.unlock();
-          ICM.engine.bird('home');                // the bird moves to the narrator strip before input
           if (fresh && o.path === 'main') { store.reset(true); ICM.engine.renderTray(); }
           if (fresh && o.path === 'fractions') { store.s.fracRoute = { history: [], current: null }; store.save(); }
           ICM.engine.go(id, { fresh: !!fresh });
@@ -71,7 +70,7 @@
         const t = h('div', { class: 'note', style: 'font-size:calc(var(--u)*48)', text: o.heading });
         centreAt(t, 595, 270); ctx.root.append(t);
       },
-      cues(ctx) { return [{ on: 'start', run: () => { ctx.data.gems.forEach((g, i) => motion.enter(g, i * 70, 380)); ICM.sfx.crystal(); ctx.bird('hop'); } }]; },
+      cues(ctx) { return [{ on: 'start', run: () => { ctx.data.gems.forEach((g, i) => motion.enter(g, i * 70, 380)); ICM.sfx.crystal(); ctx.cheer(); } }]; },
       buttons() {
         return [
           { id: 'other', label: o.other.label, run: () => ICM.engine.go(o.other.to, { fresh: true }) },

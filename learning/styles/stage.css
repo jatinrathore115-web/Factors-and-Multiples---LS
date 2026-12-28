@@ -1,4 +1,4 @@
-/* Ice Cave Maths • stage, regions, narrator, guide, navigation. Logical scene 1600 × 900 (--u = 1 logical px). */
+/* Ice Cave Maths • stage, regions, narrator, navigation. Logical scene 1600 × 900 (--u = 1 logical px). */
 :root {
   --ink: #092849; --frost: #E8FCFF; --cyan: #76DDFF; --rim: #BFF8FF; --bevel: #287ACA;
   --warm: #FFDA69; --success: #56E6A4; --error: #FF987B; --surround: #0d2f6e;
@@ -24,6 +24,10 @@ button { font-family: inherit; }
   display: grid; grid-template-areas: "all"; grid-template-rows: 100%; grid-template-columns: 100%;
 }
 .app > * { --u: calc(100cqw / 1600); grid-area: all; }
+/* one spacing scale for the whole lesson, in stage units so it scales with the stage (8 · 16 · 24 · 32 · 40 · 48).
+   Views that place blocks in JS use the same steps (see SP in views/pair-builder.js). Declared beside --u, so the
+   portrait stage, which redefines --u, gets its own resolved scale */
+.app > * { --sp-1: calc(var(--u)*8); --sp-2: calc(var(--u)*16); --sp-3: calc(var(--u)*24); --sp-4: calc(var(--u)*32); --sp-5: calc(var(--u)*40); --sp-6: calc(var(--u)*48); }
 /* no text selection on the stage: a drag never selects the numbers (review, screen 132) */
 .app { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 
@@ -49,14 +53,13 @@ button { font-family: inherit; }
 
 /* ---------- narrator capsule ---------- */
 .narr {
-  /* sized to its caption (see fitNarr in core/engine.js), centred on the stage axis like the content below it, level with the guide */
-  /* the guide's speech bubble (review mockups 1–6): anchored just right of the guide, so a long line has the whole
-     width up to the progress panel and wraps into two lines at the same size instead of shrinking */
-  position: absolute; left: calc(var(--u)*248); top: calc(var(--u)*100); transform: translateY(-50%);
+  /* sized to its caption (see fitNarr in core/engine.js) and centred on the stage axis, the same axis the content below is
+     centred on: a short line gives a compact capsule, a long one wraps into two balanced lines at the same size */
+  position: absolute; left: 50%; top: calc(var(--u)*100); transform: translate(-50%, -50%);
   width: max-content; max-width: calc(var(--u)*1000); min-width: calc(var(--u)*300); min-height: calc(var(--u)*92); box-sizing: border-box; overflow: hidden;
   border-radius: calc(var(--u)*70); background: rgb(9 40 73 / .92);
   box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #bff8ffb0, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, inset 0 calc(var(--u)*-14) calc(var(--u)*30) #76ddff1a;
-  display: flex; align-items: center; justify-content: center; padding: calc(var(--u)*18) calc(var(--u)*42); z-index: 20;
+  display: flex; align-items: center; justify-content: center; padding: var(--sp-3) var(--sp-6); z-index: 20;
   transition: opacity .3s;
 }
 /* one line: fitNarr (core/engine.js) lowers the font size only as far as a caption needs to fit beside the slide panel.
@@ -64,7 +67,15 @@ button { font-family: inherit; }
 .narr__text {
   margin: 0; font-weight: 800; color: var(--frost); line-height: 1.26;
   font-size: calc(var(--u)*34); letter-spacing: .005em; /* one fixed size on every screen (review rule 9) */
-  display: block; white-space: nowrap; overflow: hidden;
+  display: block; white-space: nowrap; overflow: hidden; text-align: center;
+}
+/* a right answer, a shown answer or a crystal: the bubble lifts once with a warm rim (replaces the guide's hop).
+   `scale` and an outer glow only, so the centring transform and the size easing are untouched */
+.narr.is-cheer { animation: narr-cheer .62s cubic-bezier(.3,.7,.3,1) 1; }
+@keyframes narr-cheer {
+  0% { scale: 1; }
+  35% { scale: 1.035; box-shadow: inset 0 0 0 max(1.5px, calc(var(--u)*2.5)) #ffda69, 0 calc(var(--u)*10) calc(var(--u)*30) #04163a66, 0 0 calc(var(--u)*34) #ffda6966; }
+  100% { scale: 1; }
 }
 .narr__text.is-wrap { white-space: normal; text-align: center; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; text-wrap: balance; line-height: 1.22; }
 /* word by word: each word pops gently into place as it is spoken (fades in while growing from 86 %); unspoken words keep their space,
@@ -77,13 +88,6 @@ html.reduced-motion .narr__text .w { transform: none; transition: opacity .16s e
 @media (prefers-reduced-motion: reduce) { .narr__text .w { transform: none; transition: opacity .16s ease-out; } }
 .narr__text .w.num { color: var(--warm); }
 .narr.is-hidden { opacity: 0; pointer-events: none; }
-
-/* ---------- guide bird (supplied character, never redrawn) ---------- */
-.guide { position: absolute; left: calc(var(--u)*92); top: calc(var(--u)*30); width: calc(var(--u)*140); height: calc(var(--u)*154); z-index: 21; pointer-events: none;
-  transition: transform .62s cubic-bezier(.2,.8,.2,1); transform-origin: 50% 90%; }
-.guide img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 calc(var(--u)*8) calc(var(--u)*10) #03183b55); }
-.guide__inner { width: 100%; height: 100%; transform-origin: 50% 92%; }
-.guide.is-title { transform: translate(calc(var(--u)*330), calc(var(--u)*380)) scale(1.55); }
 
 /* ---------- crystal tray (earned milestones) ---------- */
 .tray { position: absolute; right: calc(var(--corner) + var(--u)*8); top: calc(var(--u)*196); display: flex; flex-direction: column; gap: calc(var(--u)*6); z-index: 19; pointer-events: none; opacity: .92; }
@@ -117,9 +121,8 @@ html.portrait-ok body { overflow: auto; }
   html.portrait-ok .app > .scene { position: relative; grid-area: scene; aspect-ratio: auto; --u: calc(100cqw / 1210); height: calc(var(--u) * 600); }
   html.portrait-ok .work { left: calc(var(--u) * 10); top: calc(var(--u) * 22); }
   html.portrait-ok .narr { position: relative; grid-area: narr; left: auto; top: auto; transform: none; width: auto !important; max-width: none; min-width: 0; height: auto; min-height: 96px;
-    margin: 12px 12px 8px 12px; border-radius: 26px; padding: 14px 18px 14px 92px; }
-  html.portrait-ok .narr__text { font-size: 20px !important; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; }
-  html.portrait-ok .guide { left: 16px; top: 14px; width: 72px; height: 80px; }
+    margin: 12px 12px 8px 12px; border-radius: 26px; padding: 14px 20px; }
+  html.portrait-ok .narr__text { font-size: 20px !important; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; text-align: center; }
   html.portrait-ok .nav { position: relative; grid-area: nav; left: auto; right: auto; top: auto; height: auto; padding: 12px; flex-wrap: wrap; }
   html.portrait-ok .nav__right { position: static; transform: none; margin: 0 auto; flex-wrap: wrap; justify-content: center; }
   html.portrait-ok .tray { top: 8px; }
@@ -157,7 +160,7 @@ html.portrait-ok body { overflow: auto; }
 .topnav__seg.is-now { width: calc(var(--u)*58); background: #bff8ff3d; }
 .topnav__segfill { position: absolute; inset: 0; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .55s cubic-bezier(.2,.8,.2,1); border-radius: inherit; }
 .topnav__seg.is-done .topnav__segfill { background: linear-gradient(90deg, #ffe9a8, #ffd24d); box-shadow: 0 0 calc(var(--u)*8) #ffda6988; }
-.topnav.is-blank .topnav__progress { visibility: hidden; }
+.topnav.is-blank .topnav__progress { display: none; } /* title screens: the pill closes round its one button */
 @media (prefers-reduced-motion: reduce) { .topnav__seg, .topnav__segfill { transition: none; } }
 html.reduced-motion .topnav__seg, html.reduced-motion .topnav__segfill { transition: none; }
 .btn.btn--next { --h: max(44px, calc(var(--u)*54)); min-width: max(72px, calc(var(--u)*126)); padding: 0 calc(var(--u)*22); font-size: max(15px, calc(var(--u)*23)); }
@@ -168,7 +171,6 @@ html.reduced-motion .topnav__seg, html.reduced-motion .topnav__segfill { transit
    A slow "breathing" scale plus a halo that widens and fades invites the first tap. */
 .playslot { position: absolute; left: 50%; top: calc(var(--u)*718); transform: translate(-50%, -50%); z-index: 23; pointer-events: none; }
 .playslot:empty { display: none; }
-.playslot.has-companion { top: calc(var(--u)*652); }
 .btn-play { --s: max(92px, calc(var(--u)*172)); position: relative; display: grid; place-items: center; width: var(--s); height: var(--s); padding: calc(var(--s)*.085);
   border: 0; border-radius: 50%; cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
   background: linear-gradient(155deg, #fff4b8 0%, #ffd34d 22%, #f2a922 52%, #c97d12 78%, #ffd965 100%);

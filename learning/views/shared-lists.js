@@ -269,7 +269,7 @@
     ctx.say(line, [{ on: String(common[0]), run: () => {
       ICM.anim(d.proof, [{ opacity: 1 }, { opacity: .35 }], { duration: 300, fill: 'forwards' });
       common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90, r.state); motion.correct(cubeOf(B, v), i * 90 + 45, r.state); });
-      ICM.sfx.bell(); ctx.bird('hop');
+      ICM.sfx.bell(); ctx.cheer();
       return ICM.scene.after(common.length * 90 + 300).then(alive => alive && connect(ctx, A, B, common, { color: r.line }));
     } }]).then(() => { d.revealed = true; ctx.refresh(); });
   }
@@ -295,7 +295,7 @@
         const cues = [];
         if (!o.preGreen) cues.push({ on: 'start', run: () => {
           d.common.forEach((v, i) => { motion.correct(cubeOf(A, v), i * 90, d.role.state); motion.correct(cubeOf(B, v), i * 90 + 45, d.role.state); });
-          ICM.sfx.bell(); ctx.bird('hop');
+          ICM.sfx.bell(); ctx.cheer();
           return ICM.scene.after(d.common.length * 90 + 420).then(alive => alive && connect(ctx, A, B, d.common, { color: d.role.line }));
         } });
         if (o.collect) cues.push({ on: o.collect.cue || 'end', run: () => {

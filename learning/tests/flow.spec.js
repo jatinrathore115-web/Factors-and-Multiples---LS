@@ -533,7 +533,7 @@ test('one concept, one screen: the pairs become the factor list on the table scr
   noErrors(p);
 });
 
-test('the bubble speaks from the guide at one fixed size, two lines at most; the content is centred', async () => {
+test('no guide character: the bubble is centred on the stage axis, its text centred inside it, one fixed size, two lines at most', async () => {
   const p = await H.open(browser, { viewport: { width: 1366, height: 768 } });
   const sizes = new Set();
   for (const id of ['002', '021', '037', '046', '059', '090', '104', '118', '128', '131']) {
@@ -542,12 +542,18 @@ test('the bubble speaks from the guide at one fixed size, two lines at most; the
       const app = document.getElementById('app').getBoundingClientRect(), cx = app.left + app.width / 2, u = app.width / 1600;
       const n = document.querySelector('.narr').getBoundingClientRect(), t = document.querySelector('.narr__text');
       const lh = parseFloat(getComputedStyle(t).lineHeight), lines = Math.round(t.getBoundingClientRect().height / lh);
+      // the words themselves, not the text box: the ink is what has to sit in the middle
+      const rg = document.createRange(); rg.selectNodeContents(t); const ink = [...rg.getClientRects()].filter(r => r.width > 0);
+      const iL = Math.min(...ink.map(r => r.left)), iR = Math.max(...ink.map(r => r.right)), iT = Math.min(...ink.map(r => r.top)), iB = Math.max(...ink.map(r => r.bottom));
       const els = [...document.querySelectorAll('#work > *')].map(e => e.getBoundingClientRect()).filter(r => r.width > 2 && r.height > 2);
       const L = Math.min(...els.map(r => r.left)), R = Math.max(...els.map(r => r.right));
-      return { left: (n.left - app.left) / u, size: getComputedStyle(t).fontSize, lines, work: (L + R) / 2 - cx, unit: u };
+      return { centre: (n.left + n.right) / 2 - cx, inkX: (iL + iR) / 2 - (n.left + n.right) / 2, inkY: (iT + iB) / 2 - (n.top + n.bottom) / 2,
+        size: getComputedStyle(t).fontSize, lines, work: (L + R) / 2 - cx, unit: u, guide: !!document.querySelector('.guide') };
     });
     sizes.add(m.size);
-    assert.ok(Math.abs(m.left - 248) < 2, `${id}: bubble not beside the guide (${m.left.toFixed(1)})`);
+    assert.ok(!m.guide, `${id}: a guide character is on the stage`);
+    assert.ok(Math.abs(m.centre) <= 2, `${id}: bubble off the stage axis by ${m.centre.toFixed(1)}px`);
+    assert.ok(Math.abs(m.inkX) <= 2 && Math.abs(m.inkY) <= 3, `${id}: caption not centred in the bubble (${m.inkX.toFixed(1)}, ${m.inkY.toFixed(1)})`);
     assert.ok(m.lines <= 2, `${id}: ${m.lines} caption lines`);
     assert.ok(Math.abs(m.work) < 12 * m.unit + 2, `${id}: content off centre by ${m.work.toFixed(1)}px`);
   }

@@ -9,9 +9,9 @@ window.ICM.frames = {
   "finish-main": [126, 66, 938, 318],
   "flists": [0, 0, 1190, 448],
   "fractions": [26, 0, 1138, 478],
-  "make": [146, 0, 898, 470],
+  "make": [146, 0, 898, 522],
   "mlists": [0, 0, 1190, 558],
-  "p24": [146, 0, 898, 470],
+  "p24": [146, 0, 898, 456],
   "prod6": [0, 0, 1190, 558],
   "prod8": [0, 0, 1190, 452],
   "recapF": [3, 0, 1184, 506],
@@ -20,11 +20,11 @@ window.ICM.frames = {
   "table": [0, 0, 1190, 558],
   "table36": [0, 0, 1190, 558],
   "title-fractions": [109, 0, 972, 396],
-  "title-main": [364, 0, 670, 396]
+  "title-main": [320, 0, 551, 396]
 };
 /* per screen: horizontal extent [x, w] in work units, so each screen centres its own content on the stage axis */
 window.ICM.frameX = {
-  "001": [364, 670],
+  "001": [320, 551],
   "002": [146, 898],
   "003": [146, 898],
   "005": [146, 898],
