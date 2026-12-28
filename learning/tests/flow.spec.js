@@ -131,8 +131,10 @@ test('question guards: before narration ends, empty selection, changed choice, d
   assert.equal(await p.locator('.numtray:not([hidden])').count(), 0, 'the number tray showed before the question ended');
   assert.equal(await p.locator('.nav__right [data-btn="check"][aria-disabled="false"]').count(), 0);
   await H.settle(p);
-  // empty selection: Check disabled and inert
-  await p.locator('.nav__right [data-btn="check"]').click({ force: true });
+  // empty selection: no Check at all (it appears only once there is an answer to check)
+  assert.equal(await p.locator('[data-btn="check"]').count(), 0, 'Check shows before there is an answer');
+  await H.pick(p, 0, 1);
+  assert.equal(await p.locator('[data-btn="check"]').count(), 0, 'Check shows with one box still empty');
   assert.equal(await H.current(p), '002');
   // a selection never auto-checks; change the first choice; no green before Check
   await H.pick(p, 0, 1); await H.pick(p, 1, 2);
@@ -150,7 +152,7 @@ test('question guards: before narration ends, empty selection, changed choice, d
   // double tap on Next advances one page only
   await H.settle(p);
   const before = (await H.state(p)).route.history.length;
-  await p.locator('.nav__right [data-btn="next"]').dblclick();
+  await p.locator('.topnav [data-btn="next"]').dblclick();
   await p.waitForTimeout(400);
   const after = await H.state(p);
   assert.equal(after.route.history.length, before + 1, 'double tap skipped a page');
@@ -256,7 +258,7 @@ test('two-tries rule: a second wrong try shows the answer with its model, then N
     assert.equal(await p.evaluate(() => document.querySelector('.narr__text').textContent), await p.evaluate(i => ICM.pages[i].line, id), 'Try again shows the instruction, not the intro');
     if (spec.pick != null || spec.pair) assert.equal(await p.locator('.work .ice--socket[data-value]').count(), 0, 'Try again cleared the slot');
     await H.answer(p, id, spec); await p.waitForFunction(f => ICM.test.current() === f, fail);
-    await p.waitForFunction(() => document.querySelector('.nav__right [data-btn="next"][aria-disabled="false"]'), null, { timeout: 20000 });
+    await p.waitForFunction(() => document.querySelector('.topnav [data-btn="next"][aria-disabled="false"]'), null, { timeout: 20000 });
     await H.button(p, 'next');
     await p.waitForFunction(f => ICM.test.current() !== f, fail); return H.settle(p);
   };
@@ -312,7 +314,7 @@ test('single-answer trays: three choices, the answer not always in the middle; p
 
 test('section progress never moves backwards on a wrong answer and advances through a recap', async () => {
   const p = await H.open(browser);
-  const fill = () => p.evaluate(() => [document.querySelector('.topnav__label').textContent, [...document.querySelectorAll('.topnav__segfill')].map(f => +(/scaleX\(([\d.]+)\)/.exec(f.style.transform) || [0, 0])[1]).reduce((a, b) => a + b, 0)]);
+  const fill = () => p.evaluate(() => { const r = ICM.test.engine.progressNow(); return [r.secs[r.i].label, r.i + r.frac]; });
   await H.jump(p, '109'); const [l1, a] = await fill();
   await H.answer(p, '109', { pick: 14 }); await p.waitForFunction(() => ICM.test.current() === '112'); await H.settle(p);
   const [l2, b] = await fill();
@@ -321,7 +323,10 @@ test('section progress never moves backwards on a wrong answer and advances thro
   await H.jump(p, '087'); const [, r0] = await fill();
   await H.primary(p); await H.settle(p); const [, r1] = await fill();
   assert.ok(r1 > r0, 'the recap did not advance the progress');
-  assert.equal(await p.locator('.topnav [data-btn="next"]').count(), 0, 'Next is only at the bottom right');
+  // Next sits in the top-right panel beside Back, never in the action slot; the place is announced in its status line
+  assert.equal(await p.locator('.topnav [data-btn="next"]').count(), 1, 'Next is in the top-right panel');
+  assert.equal(await p.locator('.nav__right [data-btn="next"]').count(), 0, 'Next is also in the action slot');
+  assert.match(await p.locator('.topnav [role="status"]').textContent(), /^Section \d of \d: \w+, \d+% done$/);
   noErrors(p);
 });
 
@@ -383,6 +388,14 @@ test('title: one round play button centred below the cubes, pulsing; no Fraction
   await p.locator('.btn-play').click({ force: true }); // force: a pulsing element is never "stable" for Playwright
   await p.waitForFunction(() => ICM.test.current() === '002');
   await p.waitForFunction(() => ICM.sfx.played.includes('click'), null, { timeout: 3000 });
+  // the Start tap also starts the quiet background music
+  await p.waitForFunction(() => ICM.sfx.music.playing, null, { timeout: 3000 });
+  // a wrong pair sounds "not quite", a right one "correct"; the number tray swishes in
+  await H.settle(p);
+  await H.answer(p, '002', { pair: [2, 2] }); await p.waitForFunction(() => ICM.sfx.played.includes('wrong'), null, { timeout: 5000 });
+  await H.jump(p, '002'); await H.answer(p, '002', { pair: [2, 3] });
+  await p.waitForFunction(() => ICM.sfx.played.includes('correct'), null, { timeout: 8000 });
+  assert.ok(await p.evaluate(() => ICM.sfx.played.includes('swish')), 'no sound as the tray or Check rose in');
   // fractions practice is still reachable: from the end screen
   await H.jump(p, 'END');
   await H.button(p, 'other'); await p.waitForFunction(() => ICM.test.current() === 'F00');
@@ -498,10 +511,13 @@ test('screens of one concept keep their panels still (table, products, board)', 
   }
   await H.jump(p, '107');
   assert.equal(await p.locator('.prow-slot, .collect-slot').count(), 0, 'no empty placeholder rows in the multiples panel');
-  // the division table shows its full height from the first row; the divisions still to check wait faintly (Mockup 3)
-  await H.jump(p, '037');
-  assert.equal(await p.locator('.dtable .drow.is-slot').count(), 10);
-  assert.deepEqual(await p.locator('.dtable .drow.is-next').allTextContents(), ['24 ÷ 2', '24 ÷ 3', '24 ÷ 4', '24 ÷ 5', '24 ÷ 6']);
+  // the division table builds step by step: only the rows checked so far and the one being checked, the panel growing
+  // by one row at a time from the same top edge (nothing waits ahead of the learner)
+  const table = async id => { await H.jump(p, id); return p.evaluate(() => ({ rows: document.querySelectorAll('.dtable .drow').length / 2, slab: (s => [Math.round(s.top), Math.round(s.height)])(document.querySelector('#work .slab').getBoundingClientRect()) })); };
+  const t37 = await table('037'), t40 = await table('040'), t53 = await table('053');
+  assert.deepEqual([t37.rows, t40.rows, t53.rows], [1, 2, 6]);
+  assert.ok(t37.slab[0] === t40.slab[0] && t40.slab[0] === t53.slab[0], 'the table panel moved as it grew');
+  assert.ok(t37.slab[1] < t40.slab[1] && t40.slab[1] < t53.slab[1], 'the table panel did not grow with its rows');
   noErrors(p);
 });
 
@@ -564,16 +580,29 @@ test('no guide character: the bubble is centred on the stage axis, its text cent
 
 test('each screen sits centred between the caption and the controls; panels keep even padding', async () => {
   const p = await H.open(browser, { viewport: { width: 1280, height: 720 } });
-  for (const id of ['002', '003', '006', '008', '010', '030', '031', '128', '131', '132']) {
+  for (const id of ['002', '003', '006', '008', '010', '021', '024', '030', '031', '128', '131', '132']) {
     await H.jump(p, id); await p.waitForTimeout(500);
     const m = await p.evaluate(() => {
       const app = document.getElementById('app').getBoundingClientRect(), u = app.width / 1600;
       const slabs = [...document.querySelectorAll('#work .slab')].map(s => s.getBoundingClientRect());
       const top = Math.min(...slabs.map(r => r.top)), bottom = Math.max(...slabs.map(r => r.bottom));
       const narr = document.querySelector('.narr').getBoundingClientRect();
-      return { above: (top - narr.bottom) / u, below: (app.top + 750 * u - bottom) / u };
+      // the pair screens (layout 'stack', after the reference mockup) stack panel, tray and actions from the caption down:
+      // the panel's box includes 8 artwork pixels of transparent glow above the ice (.86 units each)
+      const stack = document.getElementById('app').classList.contains('is-stack');
+      const hero = document.querySelector('#work .slab--hero'), glow = hero ? 8 * .86 : 0;
+      const tray = document.querySelector('.numtray:not([hidden])'), acts = document.querySelector('.nav__right');
+      const tr = tray && tray.getBoundingClientRect(), ar = acts && acts.childElementCount ? acts.getBoundingClientRect() : null;
+      return { stack, above: (top - narr.bottom) / u + glow, below: (app.top + 750 * u - bottom) / u,
+        panelToTray: tr ? (tr.top - bottom) / u : null, trayToActions: tr && ar ? (ar.top - tr.bottom) / u : null, panelToActions: ar ? (ar.top - bottom) / u : null };
     });
     assert.ok(m.above >= 16, `${id}: panel crowds the caption (${m.above.toFixed(0)} units)`);
+    if (m.stack) {
+      // (a screen whose only way on is Next has no actions under the panel: Next is in the top-right panel)
+      if (m.panelToTray != null) assert.ok(m.panelToTray >= 16 && (m.trayToActions == null || m.trayToActions >= 16), `${id}: panel, tray and actions crowd each other (${m.panelToTray.toFixed(0)}, ${m.trayToActions})`);
+      else if (m.panelToActions != null) assert.ok(m.panelToActions >= 16, `${id}: panel runs into the actions (${m.panelToActions.toFixed(0)})`);
+      continue;
+    }
     assert.ok(Math.abs(m.above - m.below) <= 48, `${id}: panel off centre vertically (above ${m.above.toFixed(0)}, below ${m.below.toFixed(0)})`);
   }
   noErrors(p);

@@ -119,9 +119,12 @@
   function trayPlace() {
     const el = trayEl(); if (!el || el.hidden) return;
     el.style.marginLeft = '';
+    const app = document.getElementById('app');
+    if (app.classList.contains('is-stack') && !app.classList.contains('is-compact')) return; // layout 'stack': the tray sits above the actions by design
     const right = document.querySelector('.nav__right'); if (!right || !right.childElementCount || getComputedStyle(el).position !== 'absolute') return;
-    const app = document.getElementById('app').getBoundingClientRect(), u = app.width / 1600;
+    const u = app.getBoundingClientRect().width / 1600;
     const tr = el.getBoundingClientRect(), rr = right.getBoundingClientRect();
+    if (tr.bottom <= rr.top || tr.top >= rr.bottom) return; // above or below the actions: nothing to clear
     const over = tr.right - (rr.left - 28 * u);
     if (over > 0) el.style.marginLeft = (-over) + 'px';
   }
@@ -156,6 +159,7 @@
     el.querySelectorAll('.opt').forEach(b => b.setAttribute('aria-pressed', String(String(b.dataset.v) === s.el.dataset.value)));
     if (el.hidden) {
       el.hidden = false; void el.offsetWidth; el.classList.add('is-on');
+      if (animate !== false) ICM.sfx.swish(); // the number tray rises in
       if (animate !== false && !ICM.config.reducedMotion) el.animate([{ opacity: 0, translate: '0 30px' }, { opacity: 1, translate: '0 0' }], { duration: ICM.config.ms(380), easing: 'cubic-bezier(.2,.8,.25,1)' });
     }
     trayPlace();

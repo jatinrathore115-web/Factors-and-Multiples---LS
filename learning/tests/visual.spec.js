@@ -32,6 +32,9 @@ function audit() {
     const r = el.getBoundingClientRect();
     // frosted panels may bleed slightly into the empty gap around the work area (decorative)
     const tol = el.classList.contains('slab') ? 12 * work.width / 1190 : 4;
+    // the pair screens' panel is the supplied artwork at its full proportions (layout 'stack'): its pointed ends and glow
+    // reach past the work area by design, so it only has to stay on the stage
+    if (el.classList.contains('slab--hero')) { if (r.left < app.left - 1 || r.right > app.right + 1 || r.top < app.top - 1 || r.bottom > app.bottom + 1) out.push('hero panel outside the stage'); continue; }
     if (r.left < work.left - tol || r.right > work.right + tol || r.top < work.top - tol || r.bottom > app.bottom + tol)
       out.push(`outside work area: ${el.className || el.tagName} "${(el.textContent || '').trim().slice(0, 20)}"`);
     if ((el.classList.contains('note') || el.classList.contains('slab') || el.classList.contains('nrow')) && el.scrollWidth > el.clientWidth + 2)

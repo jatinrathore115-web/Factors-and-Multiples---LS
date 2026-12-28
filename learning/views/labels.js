@@ -265,6 +265,7 @@
         ctx.say(`That's right! ${a} and ${b} are factors of ${p}. ${p} is a multiple of ${a} and ${b}.`);
         return;
       }
+      ICM.sfx.wrong();
       // two-tries rule (review, screen 132): a hint first, the answer second
       if (store.wrongCount(o.id) >= 2) {
         const fl = Object.values(d.labels).map(el => fx.flip(el));

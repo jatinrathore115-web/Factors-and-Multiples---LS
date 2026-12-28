@@ -159,6 +159,7 @@
             ctx.say(o.success.line, [{ on: 'start', run: () => o.success.show && o.success.show(ctx) }]);
             return;
           }
+          ICM.sfx.wrong();
           ctx.say(r.line, [{ on: 'start', run: () => r.show && r.show(ctx) }]);
         } }];
       },

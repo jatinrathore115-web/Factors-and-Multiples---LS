@@ -41,23 +41,23 @@
     dom.narr = h('header', { class: 'narr' }, dom.text); // no mode label on screen (dom.tag kept detached so updateTag stays harmless)
     dom.live = h('div', { class: 'sr-only', 'aria-live': 'polite', role: 'status' });
     const ib = (name, label, fn) => { const b = h('button', { class: 'icon-btn', type: 'button', 'aria-label': label, title: label, html: ICONS[name] }); b.addEventListener('click', fn); return b; };
-    dom.backBtn = ib('back', 'Back', () => E.back());
+    // Back: the navy pill at the left of the top-right panel, beside Next
+    dom.backBtn = h('button', { class: 'btn btn--ghost btn--back', type: 'button', 'data-btn': 'back', text: 'Back' });
+    dom.backBtn.addEventListener('click', () => { if (dom.backBtn.getAttribute('aria-disabled') === 'true') return; ICM.sfx.unlock(); ICM.sfx.click(); hit(dom.backBtn); E.back(); });
     dom.replayBtn = ib('replay', 'Replay', () => E.replay());
     dom.pauseBtn = ib('pause', 'Pause', () => (pausedByUser ? E.resume() : E.pause(true)));
     dom.soundBtn = ib(cfg.muted ? 'mute' : 'sound', 'Sound', () => E.toggleSound());
     dom.soundBtn.setAttribute('aria-pressed', String(!cfg.muted));
     dom.setBtn = ib('settings', 'Settings', () => openSettings());
-    // one action button, always bottom-right (review rule 6): Check → Next, Try again, Add pair, Finish
+    // the screen's own actions (Check, Try again, Add pair, Done …): bottom right, or centred under the tray on the pair screens
     dom.right = h('div', { class: 'nav__right' });
     dom.play = h('div', { class: 'playslot' }); // the title's round play button, centred on the stage
-    dom.nextSlot = h('div', { class: 'topnav__next' }); // detached: Next lives with the other actions at the bottom right
-    // section progress (review rule 7): one segment per section; feedback states never move it, recaps advance it step by step
-    dom.secLabel = h('div', { class: 'topnav__label', 'aria-hidden': 'true' });
-    dom.segs = h('div', { class: 'topnav__segs', 'aria-hidden': 'true' });
+    // top-right panel: Back · Next. Next is always there (greyed until the screen lets the learner move on)
+    dom.nextSlot = h('div', { class: 'topnav__next' }, waitingNext());
+    // section progress (review rule 7) is announced, not drawn: one status line for assistive tech
     dom.count = h('div', { class: 'sr-only', role: 'status' });
     dom.bar = h('div', { class: 'topnav__fill' }); // kept for callers that still read it
-    dom.top = h('nav', { class: 'topnav', 'aria-label': 'Lesson progress' }, dom.backBtn,
-      h('div', { class: 'topnav__progress' }, dom.secLabel, dom.segs, dom.count));
+    dom.top = h('nav', { class: 'topnav', 'aria-label': 'Lesson navigation' }, dom.backBtn, dom.nextSlot, dom.count);
     dom.nav = h('nav', { class: 'nav', 'aria-label': 'Lesson controls' },
       h('div', { class: 'nav__spacer' }), dom.right); // no replay / pause / sound / settings bar on screen (the buttons stay detached so their engine calls stay harmless)
     // bottom number tray (review rule 5): replaces the pop-up picker; filled by ICM.v.socket for the active slot
@@ -250,6 +250,9 @@
     el.classList.remove('is-hit'); void el.offsetWidth; el.classList.add('is-hit');
     el.onanimationend = e => { if (e.pseudoElement === '::after') el.classList.remove('is-hit'); }; // the shine ends last
   }
+  const CHECKS = ['check', 'add']; // the answer-checking actions, shown only when there is an answer to check
+  /** Next while there is no way on yet: greyed in its place */
+  function waitingNext() { return h('button', { class: 'btn btn--primary', type: 'button', 'data-btn': 'next', 'aria-disabled': 'true', text: 'Next' }); }
   function renderButtons() {
     if (!cur) return;
     const { page, ctx } = cur;
@@ -257,9 +260,10 @@
     const ae = document.activeElement;
     const focusedId = ae && ae.dataset && (dom.right.contains(ae) || dom.nextSlot.contains(ae) || dom.play.contains(ae)) ? ae.dataset.btn : null;
     dom.right.innerHTML = ''; dom.nextSlot.innerHTML = ''; dom.play.innerHTML = '';
-    let hasNext = false;
     for (const b of list) {
       const enabled = ctx.isReady() && b.enabled !== false;
+      // Check (and Add pair, its twin on the explore screens) appears only once there is an answer to check
+      if (CHECKS.includes(b.id) && !enabled) continue;
       const isNext = b.id === 'next';
       const el = b.round
         ? h('button', { class: 'btn-play', type: 'button', 'data-btn': b.id || b.label, 'data-primary': 'true', 'aria-label': b.label, title: b.label, 'aria-disabled': String(!enabled), html: ICONS.playRound })
@@ -272,24 +276,34 @@
         else { hit(el); dom.right._hit = { id: b.id || b.label, t: performance.now() }; } // the button that replaces it on the next screen finishes the spring
         b.run(ctx);
       });
-      if (b.round) dom.play.append(el); else { if (isNext) hasNext = true; dom.right.append(el); }
+      // Next goes to the top-right panel beside Back; every other action stays in the screen's action slot
+      (b.round ? dom.play : isNext ? dom.nextSlot : dom.right).append(el);
       const lastHit = dom.right._hit;
       const since = lastHit ? performance.now() - lastHit.t : Infinity;
       if (!b.round && since < HIT_MS && lastHit.id === (b.id || b.label)) hit(el, since);
     }
-    // a new action (Check → Next, Try again …) rises into the slot; a re-render of the same buttons does not animate
-    const sig = list.filter(b => !b.round).map(b => (b.id || b.label) + (ctx.isReady() && b.enabled !== false ? '+' : '-')).join('|');
-    const ids = list.filter(b => !b.round).map(b => b.id || b.label).join('|');
+    // no way on yet (a question, a retry): Next waits greyed in its place, so the panel never changes shape
+    if (!dom.nextSlot.childElementCount) dom.nextSlot.append(waitingNext());
+    // a new action (Check, Try again …) rises into the slot; a re-render of the same buttons does not animate
+    const ids = [...dom.right.children].map(el => el.dataset.btn).join('|');
     if (!cfg.reducedMotion && dom.right._ids !== ids) [...dom.right.children].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(12px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: cfg.ms(340), delay: cfg.ms(i * 50), easing: 'cubic-bezier(.2,.8,.25,1)', fill: 'backwards' }));
-    else if (!cfg.reducedMotion && dom.right._sig && dom.right._sig !== sig) [...dom.right.children].forEach(el => { if (el.getAttribute('aria-disabled') === 'false' && el.classList.contains('btn--primary')) el.animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: .4 }, { transform: 'none' }], { duration: cfg.ms(420), easing: 'ease-out' }); });
-    dom.right._ids = ids; dom.right._sig = sig;
-    if (focusedId) { const f = document.querySelector(`.nav__right [data-btn="${CSS.escape(focusedId)}"], .playslot [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
+    // sound: Check arriving swishes in; Next opening glints once
+    const had = (dom.right._ids || '').split('|');
+    if (dom.right._ids !== ids && [...dom.right.children].some(el => CHECKS.includes(el.dataset.btn) && !had.includes(el.dataset.btn))) ICM.sfx.swish();
+    const nx = dom.nextSlot.firstChild;
+    if (nx && nx.getAttribute('aria-disabled') === 'false' && dom.right._on != null && !dom.right._on.split('|').includes('next')) ICM.sfx.glint();
+    // a primary that comes alive (Check once an answer is in, Next once the screen is done) pulses once where it stands
+    const on = [...dom.right.children, ...dom.nextSlot.children].filter(el => el.classList.contains('btn--primary') && el.getAttribute('aria-disabled') === 'false').map(el => el.dataset.btn).join('|');
+    const pulse = el => { if (el.getAttribute('aria-disabled') === 'false' && el.classList.contains('btn--primary') && !dom.right._on.split('|').includes(el.dataset.btn)) el.animate([{ transform: 'none' }, { transform: 'scale(1.06)', offset: .4 }, { transform: 'none' }], { duration: cfg.ms(420), easing: 'ease-out' }); };
+    if (!cfg.reducedMotion && dom.right._on != null) { if (dom.right._ids === ids) [...dom.right.children].forEach(pulse); [...dom.nextSlot.children].forEach(pulse); }
+    dom.right._ids = ids; dom.right._on = on;
+    if (focusedId) { const f = document.querySelector(`:is(.nav__right, .topnav__next, .playslot) [data-btn="${CSS.escape(focusedId)}"]`); if (f) f.focus(); }
     dom.backBtn.setAttribute('aria-disabled', String(!history().length));
     renderProgress(page);
     if (v.trayPlace) v.trayPlace();
   }
   /* ---------- section progress (review rule 7) ----------
-     One segment per section of the lesson. The position is the learner's place among the section's teaching screens:
+     One part per section of the lesson, announced to assistive tech. The position is the learner's place among the section's teaching screens:
      feedback states count as the question they answer (nothing jumps on a wrong answer), and a recap advances its
      segment with each statement. */
   const SECTIONS = {
@@ -297,7 +311,6 @@
       { label: 'Multiples', from: 88, to: 126 }, { label: 'Connect', from: 127, to: 133 }],
     fractions: [{ label: 'Practice', from: 1001, to: 1010 }]
   };
-  let lastProgress = null;
   function progressOf(page, ctx) {
     const secs = SECTIONS[page.path] || SECTIONS.main;
     if (page.kind === 'title') return null;
@@ -316,29 +329,17 @@
     const step = p === page && page.progressStep ? Math.max(0, Math.min(1, page.progressStep(ctx) || 0)) : 1;
     return { secs, i, frac: Math.max(0, Math.min(1, (k + step) / Math.max(1, ids.length))) };
   }
+  /** the top-right panel shows Back · Next; the learner's place is announced in its status line (not drawn) */
   function renderProgress(page) {
     const pr = progressOf(page, cur && cur.ctx);
     dom.top.classList.toggle('is-blank', !pr);
     if (!pr) { dom.count.textContent = ''; return; }
     const { secs, i, frac } = pr;
-    if (dom.segs.childElementCount !== secs.length) {
-      dom.segs.innerHTML = '';
-      secs.forEach(s => dom.segs.append(h('div', { class: 'topnav__seg', title: s.label }, h('div', { class: 'topnav__segfill' }))));
-    }
-    [...dom.segs.children].forEach((seg, j) => {
-      const f = j < i ? 1 : j === i ? frac : 0;
-      seg.firstChild.style.transform = `scaleX(${f.toFixed(4)})`;
-      seg.classList.toggle('is-now', j === i); seg.classList.toggle('is-done', f >= 1);
-    });
-    if (dom.secLabel.textContent !== secs[i].label) {
-      dom.secLabel.textContent = secs[i].label;
-      if (lastProgress && lastProgress.label !== secs[i].label && !cfg.reducedMotion) ICM.anim(dom.secLabel, [{ opacity: 0, transform: 'translateY(6px)' }, { opacity: 1, transform: 'none' }], { duration: 360 });
-    }
     const words = `Section ${i + 1} of ${secs.length}: ${secs[i].label}, ${Math.round(frac * 100)}% done`;
-    dom.count.textContent = words; dom.top.setAttribute('aria-label', words);
-    lastProgress = { label: secs[i].label };
+    if (dom.count.textContent !== words) dom.count.textContent = words;
   }
   E.progress = () => { if (cur) renderProgress(cur.page); };
+  E.progressNow = () => (cur ? progressOf(cur.page, cur.ctx) : null);
   E.progressOf = id => progressOf(ICM.pages[id], null);
   function defaultButtons(page, ctx) {
     if (page.kind === 'question') return [];
@@ -419,11 +420,15 @@
     store.s.currentCue = null;
     store.save();
     const changeGroup = !prev || prev.page.group !== page.group || o.back || o.fresh;
+    // a checked answer that is wrong leads to its feedback screen: "not quite" sounds as it opens (a right answer sounds
+    // on its own screen, as the cubes turn green)
+    if (page.kind === 'feedback' && prev && prev.page.kind !== 'feedback' && !o.back && !o.instant && !o.replay) ICM.sfx.wrong();
     // carried elements fly between screens: across concepts always, inside one only when the element moves
     const snap = prev && !o.instant && prev.page.id !== id ? snapCarry() : null;
     const doEnter = () => { dom.work.getAnimations().forEach(a => a.cancel()); enter(page, Object.assign({ fromId: prev ? prev.page.id : null }, o)); flyCarry(snap, changeGroup); };
     if (prev && changeGroup && !o.instant && !cfg.reducedMotion && dom.work.children.length) {
       // concept change: fade unrelated content out over 140 ms, keep the cave stable
+      if (!o.back) ICM.sfx.whoosh();
       v.closePicker(false);
       if (narration) narration.stop();
       // one layer fades, not every child: a single compositing surface keeps the frame rate up
@@ -476,6 +481,7 @@
     dom.work.innerHTML = ''; dom.ghost.innerHTML = ''; dom.pop.innerHTML = '';
     dom.work.className = 'work view-' + (page.view || 'none');
     document.getElementById('app').classList.toggle('is-title', page.kind === 'title');
+    document.getElementById('app').classList.toggle('is-stack', page.layout === 'stack'); // tray and actions centred under the panel
     applyFrame(page, !o.instant && cur && cur.page.group === page.group && cur.page.id !== page.id);
     E._tok = (E._tok || 0) + 1;
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();
@@ -542,7 +548,7 @@
     const pref = ctx.data.focus;
     if (pref && pref.isConnected) { pref.focus({ preventScroll: true }); return; }
     if (document.activeElement && document.activeElement !== document.body && document.body.contains(document.activeElement) && !dom.work.contains(document.activeElement)) {
-      const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right, .topnav__next')) b.focus({ preventScroll: true });
+      const b = dom.right.querySelector('.btn--primary[aria-disabled="false"]') || dom.nextSlot.querySelector('[aria-disabled="false"]'); if (b && document.activeElement.closest('.nav__right, .topnav__next')) b.focus({ preventScroll: true });
       return;
     }
     // the title's round play button is not auto-focused (no focus ring on arrival); Tab reaches it
@@ -590,12 +596,14 @@
   E.pause = function (byUser) {
     if (narration) narration.pause();
     ICM.scene.pause();
+    ICM.sfx.music.stop();
     if (byUser) { pausedByUser = true; dom.veil.hidden = false; setPauseIcon(); const b = dom.veil.querySelector('button'); b && b.focus(); }
   };
   E.resume = function () {
     pausedByUser = false; dom.veil.hidden = true; setPauseIcon();
     if (narration) narration.resume();
     ICM.scene.resume();
+    ICM.sfx.music.start();
   };
   function setPauseIcon() { dom.pauseBtn.innerHTML = pausedByUser ? ICONS.play : ICONS.pause; dom.pauseBtn.setAttribute('aria-label', pausedByUser ? 'Resume' : 'Pause'); }
 

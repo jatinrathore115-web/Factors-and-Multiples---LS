@@ -8,6 +8,7 @@
   --light: #edfdff; --core: #8addff; --edge: #378aca;
   position: relative; inline-size: var(--s); block-size: var(--s); flex: none; color: var(--ink);
 }
+.ice--hero { --s: calc(var(--u) * 180); } /* the pair screens' equation, at the reference mockup's size */
 .ice--xl { --s: calc(var(--u) * 156); }
 .ice--lg { --s: calc(var(--u) * 132); }
 .ice--md { --s: calc(var(--u) * 104); }
@@ -54,23 +55,19 @@
 .ice--flat .ice__shadow { bottom: -12%; }
 
 /* sockets (answer slots): no outlines on the artwork. An empty slot is the cyan cube faded back; the slot being
-   answered is full strength, lifted by a frost aura that follows the cube's own shape, and floats gently; while it is
-   empty a blinking caret in its centre says "your number goes here". A chosen number shows on the full cube. */
+   answered is full strength, lifted by a frost aura that follows the cube's own shape, and floats gently; nothing is
+   drawn inside an empty slot. A chosen number shows on the full cube. */
 .ice--socket, button.ice { cursor: pointer; background: none; border: 0; padding: 0; margin: 0; font: inherit; border-radius: calc(var(--s) * .14); }
 .ice[data-state="socket"] { --light: #e9fbffcc; --core: #a6e6ffaa; --edge: #4b98d6aa; }
 .ice__body::before { transition: background-image .3s ease, opacity .3s ease, filter .3s ease; }
 .ice[data-state="socket"] .ice__body::before { opacity: .55; filter: saturate(.7); }
 .ice--socket.is-active .ice__body::before { opacity: 1; filter: drop-shadow(0 0 calc(var(--s) * .1) #bff8ffd9) drop-shadow(0 0 calc(var(--s) * .03) #ffffff); }
-/* the cube and its caret float; the button itself (the tap target) stays put */
+/* the cube and its number float; the button itself (the tap target) stays put */
 .ice--socket.is-active .ice__body, .ice--socket.is-active .ice__value { animation: socket-float 2.4s ease-in-out infinite; }
-.ice--socket.is-active[data-state="socket"] .ice__value::after { content: ""; inline-size: max(2px, calc(var(--s) * .055)); block-size: calc(var(--s) * .36);
-  border-radius: 999px; background: var(--ink); opacity: .8; animation: socket-caret 1.1s steps(1, end) infinite; }/* keyboard focus: the same aura in white, in place of an outline */
+/* keyboard focus: the same aura in white, in place of an outline */
 .ice--socket:focus-visible { outline: none; }
 .ice--socket:focus-visible .ice__body::before { filter: drop-shadow(0 0 calc(var(--s) * .1) #ffffffe6) drop-shadow(0 0 calc(var(--s) * .03) #ffffff); }
-@keyframes socket-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--s) * -.035)); } }
-/* the caret blinks off for the second half of each beat and ends on: with reduced motion (one 1 ms run) it stays visible */
-@keyframes socket-caret { 50% { opacity: 0; } }
-.ice__caret { position: absolute; right: 9%; bottom: 7%; width: 18%; height: 12%; pointer-events: none; opacity: .75;
+@keyframes socket-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--s) * -.035)); } }.ice__caret { position: absolute; right: 9%; bottom: 7%; width: 18%; height: 12%; pointer-events: none; opacity: .75;
   background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .ice--ghost { opacity: .4; }
 .ice.is-broken .ice__body, .ice.is-broken .ice__value, .ice.is-broken .ice__shadow, .ice.is-broken .ice__caret { visibility: hidden; }

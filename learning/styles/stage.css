@@ -160,6 +160,23 @@ html.reduced-motion .narr__text .w { transform: none; transition: opacity .16s e
 .nav__right .btn--ghost { min-width: max(96px, calc(var(--u)*180)); } /* Done sits beside Add pair, quieter: the navy pill */
 .nav__right .btn--primary { min-width: calc(var(--h) * 3); } /* Check and Next are one size, so the slot never shifts when Check turns into Next */
 .nav__right .btn--primary[aria-disabled="false"] { --glow: drop-shadow(0 0 calc(var(--u)*14) #ffda6966); } /* the live action glows softly */
+/* layout 'stack' (the pair screens, after the reference mockup): under the panel, the number tray centred on the stage
+   (label pill 583–628, bar 635–764) and under it the actions centred side by side (785–866), at the mockup's sizes.
+   Not on phones (compact) or in portrait, which keep their own arrangements. */
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray { left: calc(var(--u)*800); top: calc(var(--u)*583); transform: translateX(-50%); gap: calc(var(--u)*7); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label { font-size: max(16px, calc(var(--u)*30)); padding: calc(var(--u)*7) calc(var(--u)*34) calc(var(--u)*8); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label::before,
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label::after { width: calc(var(--u)*140); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label::before { right: calc(100% + var(--u)*18); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__label::after { left: calc(100% + var(--u)*18); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .numtray__row { gap: calc(var(--u)*17); padding: calc(var(--u)*18) calc(var(--u)*24); border-radius: calc(var(--u)*38); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .opt { width: calc(var(--u)*88); height: calc(var(--u)*88); font-size: calc(var(--u)*46); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .nav__right { right: auto; left: 50%; transform: translate(-50%, -50%); gap: calc(var(--u)*31); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .nav__right .btn { --h: calc(var(--u)*81); }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .nav__right .btn--primary { min-width: calc(var(--u)*337); font-size: calc(var(--h) * .56); }
+/* notes on the pair panel (Count this pair only once, the pair count) in the mockup's navy, like Pairs found */
+.work.view-pair .note { color: #0b2a55; text-shadow: none; }
+html:not(.portrait-ok) .app.is-stack:not(.is-compact) .nav__right .btn--ghost { min-width: calc(var(--u)*264); font-size: calc(var(--h) * .5); }
 
 /* ---------- portrait handling ---------- */
 .rotate { display: none; }
@@ -197,28 +214,18 @@ html.portrait-ok body { overflow: auto; }
 .paused-veil { position: absolute; inset: 0; z-index: 50; display: grid; place-items: center; background: #04163a66; }
 .paused-veil[hidden] { display: none; }
 
-/* ---------- top-right slide panel: Back · counter + progress · Next ----------
-   Pinned to the corner with one inset on both sides (--corner); the crystal column below lines up with the Next button's right edge. */
+/* ---------- top-right panel: Back · Next ----------
+   Two pills in the corner, one inset on both sides (--corner): Back in the navy pill, Next in the gold one. No backing
+   plate: the pill artwork is the panel. Both keep their place on every screen; whichever cannot be used yet is greyed. */
 .app > * { --corner: max(10px, calc(var(--u)*24)); }
-.topnav { position: absolute; right: var(--corner); top: var(--corner); z-index: 22;
-  display: flex; align-items: center; gap: calc(var(--u)*10); padding: calc(var(--u)*7);
-  border-radius: 999px; background: rgb(9 40 73 / .86);
-  box-shadow: inset 0 0 0 max(1px, calc(var(--u)*2)) #bff8ff80, 0 calc(var(--u)*8) calc(var(--u)*22) #04163a55; }
-.topnav .icon-btn { width: max(44px, calc(var(--u)*54)); height: max(44px, calc(var(--u)*54)); }
-.topnav .icon-btn svg { width: 46%; height: 46%; }
-/* section progress (review rule 7): the current section's name above one segment per section */
-.topnav__progress { display: grid; gap: calc(var(--u)*7); justify-items: start; padding: 0 calc(var(--u)*14) 0 calc(var(--u)*2); }
-.topnav__label { font-weight: 850; font-size: max(13px, calc(var(--u)*20)); line-height: 1; color: var(--warm); letter-spacing: .03em; white-space: nowrap; }
-.topnav__segs { display: flex; gap: calc(var(--u)*6); }
-.topnav__seg { position: relative; width: calc(var(--u)*26); height: max(4px, calc(var(--u)*8)); border-radius: 99px; background: #bff8ff2e; overflow: hidden; transition: width .45s cubic-bezier(.2,.8,.2,1); }
-.topnav__seg.is-now { width: calc(var(--u)*48); background: #bff8ff3d; }
-.topnav__segfill { position: absolute; inset: 0; background: linear-gradient(90deg, #ffe9a8, var(--warm)); transform-origin: left; transform: scaleX(0); transition: transform .55s cubic-bezier(.2,.8,.2,1); border-radius: inherit; }
-.topnav__seg.is-done .topnav__segfill { background: linear-gradient(90deg, #ffe9a8, #ffd24d); box-shadow: 0 0 calc(var(--u)*8) #ffda6988; }
-.topnav.is-blank .topnav__progress { display: none; } /* title screens: the pill closes round its one button */
-@media (prefers-reduced-motion: reduce) { .topnav__seg, .topnav__segfill { transition: none; } }
-html.reduced-motion .topnav__seg, html.reduced-motion .topnav__segfill { transition: none; }
-.btn.btn--next { --h: max(44px, calc(var(--u)*54)); min-width: max(72px, calc(var(--u)*126)); padding: 0 calc(var(--u)*22); font-size: max(15px, calc(var(--u)*23)); }
-.btn.btn--next[aria-disabled="true"] { opacity: .38; box-shadow: none; }
+.topnav { position: absolute; right: var(--corner); top: var(--corner); z-index: 22; display: flex; align-items: center; gap: calc(var(--u)*10); }
+.topnav__next { display: flex; justify-content: flex-end; min-width: max(72px, calc(var(--u)*140)); } /* the panel's width never waits for Next to be drawn (the caption measures its room against it) */
+.topnav .btn:is(.btn--primary, .btn--ghost) { --h: max(44px, calc(var(--u)*56)); padding: 0 calc(var(--h)*.26); font-size: max(14px, calc(var(--u)*25)); letter-spacing: .01em; }
+/* one size for both (the pill skins in controls.css set their own), and no wider than the old Back + progress panel (262 units),
+   so the caption keeps the same room beside it */
+.topnav .btn--back { min-width: max(58px, calc(var(--u)*112)); }
+.topnav .btn--primary { min-width: max(72px, calc(var(--u)*140)); }
+.topnav .btn--primary[aria-disabled="false"] { --glow: drop-shadow(0 0 calc(var(--u)*14) #ffda6966); } /* the way on glows softly once it opens */
 @media (prefers-reduced-motion: reduce) { .topnav__fill { transition: none; } }
 /* ---------- title: round play button, centred on the stage below the cubes ----------
    Gold ring = the button itself; blue disc, gloss and a soft-cornered triangle inside.

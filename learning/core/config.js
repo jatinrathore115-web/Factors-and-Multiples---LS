@@ -2,6 +2,7 @@
    ?dev=1        development jump menu (every page + feedback fixture)
    ?speed=8      faster preview clock and motion for automated tests
    ?voice=off    disable the synthetic voice preview
+   ?music=off    no background music
    ?motion=reduce force reduced motion
    ?frames=off   no per-group fit (used by tools/frames.mjs to measure content) */
 (function (ICM) {
@@ -19,6 +20,7 @@
     // nobody can end up muted (or with captions or motion changed) without a way to undo it. The OS reduced-motion setting still applies.
     muted: false,
     voicePreview: q.get('voice') !== 'off',
+    music: q.get('music') !== 'off', // quiet background music (core/sfx.js); ?music=off for QA
     fullCaptions: false,
     reducedMotion: q.get('motion') === 'reduce' || prefersReduced,
     forcePreview: false,

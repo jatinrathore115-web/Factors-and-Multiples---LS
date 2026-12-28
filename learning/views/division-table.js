@@ -122,12 +122,20 @@
     return rows;
   }
 
+  /** rows on show for a table page: its own divisors, or the one row the first screen points at (upto 0) */
+  const shownRows = upto => Math.max(1, upto || 0);
+  const tableH = k => 66 + k * 66 + 12; // heading, k rows on a 66-unit pitch, bottom padding
   function buildTable(ctx, n, rows, o) {
     o = o || {};
     const d = ctx.data;
-    // the table keeps its full height from the first row: divisors still to check wait as faint dashed rows
-    const total = Math.max(rows.length, o.total || 6);
-    slab(ctx.root, 0, -8, o.slabW || 868, Math.max(140, 66 + total * 66 + 12));
+    // step by step: the table holds only the divisions checked so far and the one being checked; nothing waits ahead
+    // of the learner. Arriving from the table's previous screen, the panel grows by the new row and the row slides in.
+    const shown = Math.max(1, rows.length);
+    const sl = slab(ctx.root, 0, -8, o.slabW || 868, tableH(shown));
+    const pp = ctx.fromId && ICM.pages[ctx.fromId];
+    const before = pp && pp.view === 'table' && pp.n === n && pp.upto != null ? shownRows(pp.upto) : null;
+    const grow = !ctx.instant && before != null && before < shown;
+    if (grow) ICM.anim(sl, [{ height: `calc(var(--u)*${tableH(before)})` }, { height: `calc(var(--u)*${tableH(shown)})` }], { duration: 380, easing: 'cubic-bezier(.2,.8,.25,1)' });
     const t = h('div', { class: 'dtable', role: 'table', 'aria-label': `Checking divisors of ${n}` });
     place(t, 24, 4);
     t.append(h('div', { class: 'dtable__h', role: 'columnheader', text: 'Division' }), h('div', { class: 'dtable__h', role: 'columnheader', text: 'Factor pair' }));
@@ -167,11 +175,9 @@
       if (r.reveal === 'rem' || r.reveal === 'nf') { if (r.reveal === 'rem') qEl.style.visibility = 'hidden'; }
       return { r, left, right, qEl, pairEl, partner, pendEl, nfEl };
     });
-    // the divisions still to check wait faintly in their rows (review Mockups 3 and 4), so the panel shows the plan, not blanks
-    for (let k = rows.length; k < total; k++) {
-      const next = h('div', { class: 'drow is-slot is-next', 'aria-hidden': 'true' }, h('span', { class: 't-n', text: String(n) }), ' ÷ ', h('span', { class: 't-n', text: String(k + 1) }));
-      t.append(next, h('div', { class: 'drow is-slot', 'aria-hidden': 'true' }));
-    }
+    // the new row slides in as the panel opens for it (rows already checked stay still)
+    if (grow) d.rowEls.slice(before).forEach((r, i) => { motion.enter(r.left, 140 + i * 60, 340); motion.enter(r.right, 200 + i * 60, 340); });
+    if (grow) ICM.sfx.pop();
     ctx.root.append(t);
     d.table = t;
     return t;
@@ -303,7 +309,7 @@
         ctx.data.reveal = store.wrongCount(origin) >= 2;
         const rows = spec(att.n, att.d, 'ask');
         const last = rows[rows.length - 1]; delete last.ask; last.attempt = true;
-        buildTable(ctx, att.n, rows.map(r => (r.attempt ? Object.assign({}, r, { q: att.choice }) : r)), { total: o.total });
+        buildTable(ctx, att.n, rows.map(r => (r.attempt ? Object.assign({}, r, { q: att.choice }) : r)));
         ctx.data.model = sideModel(ctx, att.n, att.d, {});
         const row = ctx.data.rowEls[ctx.data.rowEls.length - 1];
         const eqs = row.left.querySelector('.eqsign'); eqs.classList.add('op', 'op--xs'); eqs.style.width = 'auto';

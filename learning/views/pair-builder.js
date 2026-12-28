@@ -5,26 +5,32 @@
   const { h, place, centreAt, slab, eq, chip, eqText, socket, wait, U, local, svgLayer, svgPath } = ICM.v;
   const M = ICM.math, store = ICM.store, motion = ICM.motion, fx = ICM.fx;
   const range = n => Array.from({ length: n }, (_, i) => i + 1);
-  /* One panel holds the equation and, under a divider, the Pairs found shelf (review Mockup 2): nothing sits on the ice.
-     Layout grid (work units, on the 8-unit spacing scale): the panel hugs its content. The shelf sits one section gap
-     under whatever is above it (the equation, the wrong-answer line, or the two stacked orders), and the panel ends one
-     section gap under the shelf, so there is no dead band between the maths and Pairs found. The panel width is set by
-     the shelf's capacity (four pairs of 24 and the landing slot on one row) and stays the same on every pair screen. */
+  /* The pair screens follow the reference mockup (Cornflower cave factor puzzle): one wide faceted ice panel holds the
+     equation and, under a divider, the Pairs found row (label | rule | pairs and the landing slot); the number tray sits
+     centred under the panel and the actions centred under the tray (layout 'stack', styles/stage.css). The panel is the
+     supplied artwork at its own proportions (.slab--hero): its box is the artwork's crop, so the pointed ends and the glow
+     are part of the box, and its top is 29 units above the work area (the work area is not zoomed: fit false).
+     Work units; x centre 595 (the stage centre). The shelf sits one section gap under whatever is above it (the equation,
+     the wrong-answer line, or the two stacked orders) and the panel grows with it. */
   const SP = { xs: 8, sm: 16, md: 24, lg: 32, xl: 40 };
-  const PANEL = { x: 160, y: 0, w: 870 }, PAD = SP.lg;  // the panel's inner padding, top and bottom
+  const CUBE = 'hero';                                   // the reference's cubes (180 units)
+  const PANEL = { x: 595 - 1235 / 2, y: -29, w: 1235 };  // the artwork crop at .86 units per artwork pixel
+  const TOP = 59, GAP = 23, BOTTOM = 30;                 // panel box top → maths; maths → divider; row → box bottom
   // measured heights of the blocks a panel stacks (work units)
-  const EQ_H = 132, EQ_MD_H = 104, PROOF_H = 68, NOTE_H = 42, SHELF_H = 128;
-  const EQ_TOP = PANEL.y + PAD;
+  const EQ_H = 180, EQ_MD_H = 104, PROOF_H = 68, NOTE_H = 42, SHELF_H = 100;
+  const EQ_TOP = PANEL.y + TOP;
   const PROOF_TOP = EQ_TOP + EQ_H + SP.sm;                // the wrong-answer line, one related gap under the equation
-  const ORDERS = { r1: PANEL.y + PAD, r2: PANEL.y + PAD + EQ_MD_H + SP.sm };
+  const ORDERS = { r1: EQ_TOP, r2: EQ_TOP + EQ_MD_H + SP.sm };
   ORDERS.note = ORDERS.r2 + EQ_MD_H + SP.sm;
-  // the Pairs found divider always sits one section gap under the last block above it
+  // the Pairs found divider always sits one gap under the last block above it
   const SHELF = {
-    eq: EQ_TOP + EQ_H + SP.lg,                           // question, success, swap, same product
-    proof: PROOF_TOP + PROOF_H + SP.lg,                  // retry
-    orders: ORDERS.note + NOTE_H + SP.lg                 // two stacked orders and their note (006)
+    eq: EQ_TOP + EQ_H + GAP,                             // question, success, swap, same product
+    proof: PROOF_TOP + PROOF_H + GAP,                    // retry
+    orders: ORDERS.note + NOTE_H + GAP                   // two stacked orders and their note (006)
   };
-  const panelH = shelfY => shelfY + SHELF_H + PAD;
+  const SHELF_X = 140, SHELF_W = 910;                    // the divider's run, as in the reference
+  const PAD = SP.lg;                                     // the summary panel's padding (its own, smaller panel)
+  const panelH = shelfY => shelfY + SHELF_H + BOTTOM - PANEL.y;
   const pairText = (a, b) => `${a} × ${b}`;
 
   /* panel and shelf glide from where the previous pair screen had them, instead of jumping (same concept only) */
@@ -34,7 +40,7 @@
     o = o || {};
     const y = o.y != null ? o.y : SHELF.eq;
     const el = h('div', { class: 'shelf shelf--panel', role: 'list', 'aria-label': 'Pairs found' });
-    place(el, PANEL.x + 34, y, PANEL.w - 68);
+    place(el, SHELF_X, y, SHELF_W, SHELF_H);
     const prev = prevPair(ctx);
     if (prev && prev.shelfY != null && prev.shelfY !== y) ICM.anim(el, [{ transform: `translateY(calc(var(--u) * ${prev.shelfY - y}))` }, { transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.3,0,.2,1)' });
     ctx.page.shelfY = y;
@@ -56,7 +62,7 @@
 
   function stageSlab(ctx, shelfY) {
     const hh = panelH(shelfY != null ? shelfY : SHELF.eq);
-    const sl = slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, hh);
+    const sl = slab(ctx.root, PANEL.x, PANEL.y, PANEL.w, hh); sl.classList.add('slab--hero');
     const prev = prevPair(ctx);
     if (prev && prev.slabH && Math.abs(prev.slabH - hh) > 2) ICM.anim(sl, [{ height: `calc(var(--u)*${prev.slabH})` }, { height: `calc(var(--u)*${hh})` }], { duration: 420, easing: 'cubic-bezier(.3,0,.2,1)' });
     ctx.page.slabH = hh;
@@ -76,7 +82,7 @@
     return { a, b, key: M.key(a, b) };
   }
 
-  function targetCube(t, state) { const c = ICM.cube(t, { size: 'lg', state: state || 'warm' }); c.setAttribute('aria-label', 'target ' + t); c.dataset.carry = 'n' + t; return c; }
+  function targetCube(t, state) { const c = ICM.cube(t, { size: CUBE, state: state || 'warm' }); c.setAttribute('aria-label', 'target ' + t); c.dataset.carry = 'n' + t; return c; }
 
   /* ---------------- question: choose a pair ---------------- */
   /**
@@ -93,7 +99,7 @@
   function question(o) {
     // o: { id, src, target, line, fail, success(count)→id, firstEncounter, explore (24: Add pair + Done) }
     return {
-      id: o.id, src: o.src, kind: 'question', view: 'pair', group: o.group, concept: o.concept, path: 'main',
+      id: o.id, src: o.src, kind: 'question', view: 'pair', layout: 'stack', fit: false, group: o.group, concept: o.concept, path: 'main',
       line: o.line,
       build(ctx) {
         const t = o.target;
@@ -102,7 +108,7 @@
         ctx.data.sel = sel;
         const opts = pairOptions(t);
         const mk = (i, label) => socket(ctx, {
-          value: sel[i], options: opts[i], title: label, label: label, trayLabel: i ? 'Tap a number for the second box' : 'Tap a number for the first box',
+          size: CUBE, value: sel[i], options: opts[i], title: label, label: label, trayLabel: i ? 'Tap a number for the second box' : 'Tap a number for the first box',
           onPick: v => { sel[i] = v; store.setSelected(o.id, sel.slice()); ctx.restore(); ctx.refresh(); }
         });
         const A = mk(0, 'First number'), B = mk(1, 'Second number');
@@ -122,6 +128,7 @@
           { on: 'end', run: () => {
               // reveal the two sockets on the last word of the question
               [ctx.data.A, ctx.data.B].forEach((s, i) => { s.style.visibility = ''; ctx.retry ? motion.retry(s, i * 90) : motion.enter(s, i * 90); });
+              ICM.sfx.pop(); // the answer boxes pop in: your turn
           } }
         ];
       },
@@ -193,13 +200,13 @@
   function success(o) {
     // o: { id, from, target, line, next, toShelf }
     return {
-      id: o.id, src: o.src, kind: 'confirm', view: 'pair', group: o.group, concept: o.concept, path: 'main', line: o.line,
+      id: o.id, src: o.src, kind: 'confirm', view: 'pair', layout: 'stack', fit: false, group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
         const t = o.target;
         const p = store.pairDiscoveredAt(t, o.from) || store.pairsFor(t)[0] || { a: 1, b: t, key: M.key(1, t) };
         ctx.data.p = p;
         stageSlab(ctx);
-        const row = eq([p.a, '×', p.b, '=', t], { label: `${p.a} times ${p.b} equals ${t}` });
+        const row = eq([p.a, '×', p.b, '=', t], { size: CUBE, label: `${p.a} times ${p.b} equals ${t}` });
         row.cubes[0].dataset.state = 'selected'; row.cubes[1].dataset.state = 'selected'; row.cubes[2].dataset.state = 'warm';
         centreAt(row.el, 595, EQ_TOP); ctx.root.append(row.el);
         ctx.data.row = row;
@@ -217,7 +224,8 @@
         } }];
         if (o.toShelf) cues.push({ on: 'end', run: () => {
           const dst = ctx.data.shelf.add(ctx.data.p, true);
-          return fx.transfer(ctx.data.row.el, dst, { duration: 560, ghost: chip(pairText(ctx.data.p.a, ctx.data.p.b), { state: 'right' }) });
+          // the pair slides down onto its shelf and lands with a soft pop
+          return fx.transfer(ctx.data.row.el, dst, { duration: 560, sound: true, ghost: chip(pairText(ctx.data.p.a, ctx.data.p.b), { state: 'right' }) }).then(r => { ICM.sfx.pop(); return r; });
         } });
         return cues;
       },
@@ -229,7 +237,7 @@
   function retry(o) {
     // o: { id, origins:[ids], target, prefix }
     return {
-      id: o.id, src: o.src, kind: 'feedback', view: 'pair', group: o.group, concept: o.concept, path: 'main',
+      id: o.id, src: o.src, kind: 'feedback', view: 'pair', layout: 'stack', fit: false, group: o.group, concept: o.concept, path: 'main',
       // feedback lives in the bubble only (review, screen 8): the storyboard's note joins the line on a first wrong try
       line(ctx) { const a = ctx.data.att; return `${o.prefix} ${a.a} × ${a.b} gives ${a.product}.` + (o.note && !ctx.data.reveal ? ' ' + o.note : ''); },
       build(ctx) {
@@ -243,7 +251,7 @@
         if (ctx.data.reveal) ctx.data.answer = answerPair(t, origin, att);
         stageSlab(ctx, SHELF.proof);
         // the attempt, in the same place the learner built it
-        const A = ICM.cube(att.a, { size: 'lg', state: 'selected' }), B = ICM.cube(att.b, { size: 'lg', state: 'selected' });
+        const A = ICM.cube(att.a, { size: CUBE, state: 'selected' }), B = ICM.cube(att.b, { size: CUBE, state: 'selected' });
         const T = targetCube(t);
         const row = eq([A, '×', B, '=', T], { label: `attempt ${att.a} times ${att.b}, target ${t}` });
         centreAt(row.el, 595, EQ_TOP); ctx.root.append(row.el);
@@ -283,7 +291,7 @@
     const line = `Here is a pair that works: ${p.a} × ${p.b} = ${t}.`;
     ctx.say(line, [
       { on: 'pair', run: () => {
-          const nA = ICM.cube(p.a, { size: 'lg', state: 'selected' }), nB = ICM.cube(p.b, { size: 'lg', state: 'selected' });
+          const nA = ICM.cube(p.a, { size: CUBE, state: 'selected' }), nB = ICM.cube(p.b, { size: CUBE, state: 'selected' });
           d.row.el.replaceChild(nA, d.A); d.row.el.replaceChild(nB, d.B); d.A = nA; d.B = nB;
           d.row.el.setAttribute('aria-label', `${p.a} times ${p.b} equals ${t}`);
           motion.enter(nA, 0, 380); motion.enter(nB, 120, 380);
@@ -297,11 +305,11 @@
   /* ---------------- 004 swap → 005 ---------------- */
   function swapPage(o) {
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'pair', group: o.group, concept: o.concept, path: 'main', line: o.line, skipOnBack: true, frameOf: o.from,
+      id: o.id, src: o.src, kind: 'explain', view: 'pair', layout: 'stack', fit: false, group: o.group, concept: o.concept, path: 'main', line: o.line, skipOnBack: true, frameOf: o.from,
       build(ctx) {
         const p = store.pairDiscoveredAt(o.target, o.from) || { a: 2, b: 3 };
         stageSlab(ctx);
-        const row = eq([p.a, '×', p.b, '=', o.target], { state: 'right' });
+        const row = eq([p.a, '×', p.b, '=', o.target], { size: CUBE, state: 'right' });
         row.cubes[2].dataset.state = 'warm';
         centreAt(row.el, 595, EQ_TOP); ctx.root.append(row.el);
         ctx.data.row = row;
@@ -318,11 +326,11 @@
   }
   function productSame(o) {
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'pair', group: o.group, concept: o.concept, path: 'main', line: o.line,
+      id: o.id, src: o.src, kind: 'explain', view: 'pair', layout: 'stack', fit: false, group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
         const p = store.pairDiscoveredAt(o.target, o.from) || { a: 2, b: 3 };
         stageSlab(ctx);
-        const row = eq([p.b, '×', p.a, '=', o.target], { state: 'right' });
+        const row = eq([p.b, '×', p.a, '=', o.target], { size: CUBE, state: 'right' });
         row.cubes[2].dataset.state = 'warm';
         centreAt(row.el, 595, EQ_TOP); ctx.root.append(row.el);
         ctx.data.row = row;
@@ -334,7 +342,7 @@
   }
   function bothOrders(o) {
     return {
-      id: o.id, src: o.src, kind: 'explain', view: 'pair', group: o.group, concept: o.concept, path: 'main', line: o.line,
+      id: o.id, src: o.src, kind: 'explain', view: 'pair', layout: 'stack', fit: false, group: o.group, concept: o.concept, path: 'main', line: o.line,
       build(ctx) {
         const p = store.pairDiscoveredAt(o.target, o.from) || { a: 2, b: 3, key: '2x3' };
         ctx.data.p = p;
@@ -380,7 +388,7 @@
   /* ---------------- summaries (010, 016, 030, 031) ---------------- */
   function summary(o) {
     return {
-      id: o.id, src: o.src, kind: 'summary', view: 'pair', group: o.group, concept: o.concept, path: 'main', milestone: o.milestone,
+      id: o.id, src: o.src, kind: 'summary', view: 'pair', layout: 'stack', group: o.group, concept: o.concept, path: 'main', milestone: o.milestone,
       line: o.line,
       build(ctx) {
         const t = o.target;
@@ -394,7 +402,7 @@
         const height = k => { const s = k > 2, rows = k * (s ? 80 : EQ_MD_H) + (k - 1) * (s ? SP.sm : SP.md); return PAD + rows + (o.count ? SP.md + NOTE_H : 0) + PAD; };
         // however many pairs the learner found, the panel is centred on the place the fullest summary takes,
         // so this screen sits centred in the stage like every other (one frame serves every count)
-        const y0 = PANEL.y + Math.round((height(Math.max(n, M.pairs(t).length)) - height(n)) / 2);
+        const y0 = Math.round((height(Math.max(n, M.pairs(t).length)) - height(n)) / 2);
         const top = y0 + PAD;
         const rowsEnd = top + n * rowH + (n - 1) * gap;
         const countTop = rowsEnd + SP.md;

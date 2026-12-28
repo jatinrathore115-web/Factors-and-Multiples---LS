@@ -111,8 +111,9 @@ const offered = p => p.evaluate(() => [...document.querySelectorAll('.work butto
 async function answer(p, id, spec) {
   if (spec.pair) {
     await pick(p, 0, spec.pair[0]); await pick(p, 1, spec.pair[1]);
-    const add = p.locator('.nav__right [data-btn="add"]');
-    await button(p, (await add.count()) ? 'add' : 'check');
+    // the explore screens (with Done) submit with Add pair, the others with Check; both appear once the pair is complete
+    const explore = p.locator('.nav__right [data-btn="done"]');
+    await button(p, (await explore.count()) ? 'add' : 'check');
   } else if (spec.pick != null) {
     await pick(p, 0, spec.pick); await button(p, 'check');
   } else if (spec.sel) {

@@ -24,16 +24,21 @@
   --shadow: drop-shadow(0 calc(var(--h) * .07) calc(var(--h) * .1) #03183b59); --glow: drop-shadow(0 0 0 transparent);
   padding: 0 calc(var(--h) * .46); border-radius: var(--cap); background: none; box-shadow: none;
   border: 0 solid transparent; /* the artwork draws inside the button's own box: its ends sit under the padding */
-  border-image: url("../assets/ui/pill.webp") 0 160 fill / 0 var(--cap) stretch;
+  --art: url("../assets/ui/pill.webp");
+  border-image: var(--art) 0 160 fill / 0 var(--cap) stretch;
   font: 900 calc(var(--h) * .714) / 1 "ICM Pill", var(--font); letter-spacing: -.02em; color: #032134;
   filter: var(--shadow) var(--glow);
   transition: transform .1s ease-out, filter .2s, opacity .2s;
 }
-.btn.btn--ghost { border-image-source: url("../assets/ui/pill-navy.webp"); font-size: calc(var(--h) * .57); letter-spacing: 0; color: #fff; }
+.btn.btn--ghost { --art: url("../assets/ui/pill-navy.webp"); font-size: calc(var(--h) * .57); letter-spacing: 0; color: #fff; }
 .btn.btn--primary:not([aria-disabled="true"]):hover, .btn.btn--ghost:not([aria-disabled="true"]):hover { filter: var(--shadow) var(--glow) brightness(1.05) saturate(1.06); }
 .btn.btn--ghost:not([aria-disabled="true"]):hover { filter: var(--shadow) drop-shadow(0 0 calc(var(--h) * .14) #45e2ff73); } /* the cyan rim glows */
 .btn.btn--primary:active:not([aria-disabled="true"]), .btn.btn--ghost:active:not([aria-disabled="true"]) {
   transform: translateY(calc(var(--h) * .05)) scale(.98); filter: drop-shadow(0 calc(var(--h) * .02) calc(var(--h) * .04) #03183b59) brightness(.94); box-shadow: none; }
+/* the artwork's middle again, under the ends by 2 px: where the end slices meet the middle at a fraction of a pixel
+   the join would let the background through as a hairline seam; this layer fills it (behind the label) */
+.btn--primary::before, .btn--ghost::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(var(--cap) - 2px); pointer-events: none;
+  border: 0 solid transparent; border-image: var(--art) 0 160 fill / 0 stretch; }
 /* the shine runs over the face only (inside the rim, above the gold edge) */
 .btn--primary::after, .btn--ghost::after { content: ""; position: absolute; inset: 4% 2.5% 12%; border-radius: var(--cap); pointer-events: none; opacity: 0;
   background: linear-gradient(105deg, #fff0 30%, #ffffffc0 46%, #fff0 62%) -150% 0 / 60% 100% no-repeat; }
@@ -45,6 +50,10 @@
 html.reduced-motion .btn.is-hit, html.reduced-motion .btn.is-hit::after { animation: none; }
 @media (prefers-reduced-motion: reduce) { .btn.is-hit, .btn.is-hit::after { animation: none; } }
 .btn[aria-disabled="true"] { filter: saturate(.25) brightness(.92); opacity: .5; cursor: default; }
+/* a pill that is not ready yet is the same artwork in light grey (reference mockup: Add pair), opaque so the slices never
+   show a seam */
+.btn.btn--primary[aria-disabled="true"], .btn.btn--ghost[aria-disabled="true"] { opacity: 1;
+  filter: grayscale(1) brightness(1.22) contrast(.72) drop-shadow(0 calc(var(--h) * .06) calc(var(--h) * .08) #03183b40); }
 .btn:focus-visible, .icon-btn:focus-visible, .slot.ice--socket:focus-visible, .chip:focus-visible, .opt:focus-visible, .tapcube:focus-visible,
 .label-tag:focus-visible, .drop:focus-visible, .strip:focus-visible, .cell:focus-visible, .tick:focus-visible {
   outline: max(3px, calc(var(--u)*5)) solid var(--warm); outline-offset: max(3px, calc(var(--u)*6)); }
@@ -59,21 +68,24 @@ html.reduced-motion .btn.is-hit, html.reduced-motion .btn.is-hit::after { animat
 .icon-btn[aria-disabled="true"] { opacity: .45; cursor: default; }
 
 /* ---------- frosted surfaces behind maths ---------- */
-/* every panel is the supplied faceted ice panel (assets/ui/panel.webp, 862 × 274), its inside deepened from sky blue to
-   a rich ice blue so white numbers and the mint/gold/coral states keep their contrast. Nine-slice: the four corners carry
-   the cut facets at the artwork's own proportions, the side bands (round the pointed tips) and the rims stretch.
-   The pointed ends stand a little outside the panel's box, so the content's own padding still clears the facets.
+/* every panel is the supplied faceted ice panel exactly as drawn (assets/ui/panel.webp: the PNG cropped to the panel and
+   its glow, 1436 × 456, colours untouched). Nine-slice: the four corners carry the cut facets at the artwork's own
+   proportions, the side bands (round the pointed tips) and the rims stretch. On a content panel the pointed ends stand a
+   little outside the box, so the content's own padding still clears the facets; the pair screens' panel (.slab--hero) is
+   the artwork at its full proportions, as in the reference mockup.
    An image, not a backdrop blur: the blur was re-rendered on every frame of a transition and stalled weaker GPUs.
    The recap cards and the recap card list are the same panel. */
-.slab, .rcard, .recap { --px: calc(var(--u) * .28); /* one artwork pixel on the stage */
+.slab, .rcard, .recap { --px: calc(var(--u) * .168); --out: calc(var(--px) * 47); /* one artwork pixel on the stage; how far the tips stand out */
   border: 0 solid transparent;
-  border-image: url("../assets/ui/panel.webp") 110 156 fill / calc(var(--px) * 110) calc(var(--px) * 156) / 0 calc(var(--px) * 28) stretch; }
+  border-image: url("../assets/ui/panel.webp") 183 260 fill / calc(var(--px) * 183) calc(var(--px) * 260) / 0 var(--out) stretch; }
 .slab { position: absolute; }
+.slab--hero { --px: calc(var(--u) * .86); --out: 0px; } /* the box is the artwork's crop (pair screens) */
 
 .is-centred { text-align: center; pointer-events: none; }
 .is-centred > *, .is-centred button { pointer-events: auto; }
 /* ---------- equations ---------- */
 .eq { display: flex; align-items: center; justify-content: center; gap: calc(var(--u)*22); position: relative; }
+.eq:has(> .ice--hero) { gap: calc(var(--u)*37); } /* the pair screens' equation spacing (reference mockup) */
 .op { font-weight: 900; color: var(--frost); font-size: calc(var(--u)*80); line-height: 1; width: calc(var(--u)*64); text-align: center; position: relative;
   text-shadow: 0 calc(var(--u)*3) 0 #0a2f66, 0 0 calc(var(--u)*14) #04163a99; font-variant-numeric: tabular-nums; }
 .op--sm { font-size: calc(var(--u)*48); width: calc(var(--u)*40); }
@@ -157,11 +169,17 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .chip--sm { height: calc(var(--u)*56); min-width: calc(var(--u)*120); font-size: max(15px, calc(var(--u)*30)); padding: 0 calc(var(--u)*18); }
 /* the Pairs found shelf inside the panel, under a divider (review Mockup 2) */
 /* divider, one small gap, the label, then its chips close under it (proximity groups the label with what it names) */
-.shelf--panel { right: auto; height: auto; display: grid; justify-content: stretch; align-content: start; gap: var(--sp-1);
-  padding-top: var(--sp-2); border-top: max(1px, calc(var(--u)*2)) solid #bff8ff33; }
-.shelf--panel .shelf__label { margin: 0; text-align: left; font-size: max(16px, calc(var(--u)*24)); }
-.shelf__chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; min-height: calc(var(--u)*70); }
-.chip--slot { min-width: calc(var(--u)*110); background: #bff8ff0d; color: #bff8ff99; box-shadow: none; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff66; outline-offset: calc(var(--u)*-2); }
+/* Pairs found, as in the reference: a light divider across the panel, then one row: navy label | navy rule | the pairs
+   found and a dashed navy landing slot */
+.shelf--panel { right: auto; display: flex; flex-wrap: nowrap; justify-content: flex-start; align-items: center; gap: 0;
+  padding-left: calc(var(--u)*45); border-top: max(1px, calc(var(--u)*3)) solid #eaf9ffb3; }
+.shelf--panel .shelf__label { margin: 0 calc(var(--u)*35) 0 0; padding-right: calc(var(--u)*40); line-height: calc(var(--u)*62); white-space: nowrap;
+  font-size: max(16px, calc(var(--u)*33)); font-weight: 850; color: #0b2a55; border-right: max(2px, calc(var(--u)*3)) solid #0b2a55a6; }
+.shelf__chips { display: flex; flex-wrap: nowrap; gap: calc(var(--u)*12); align-items: center; }
+.shelf--panel .chip { height: calc(var(--u)*70); min-width: 0; padding: 0 calc(var(--u)*18); font-size: max(15px, calc(var(--u)*32)); }
+.chip--slot { width: calc(var(--u)*121); background: none; color: #0b2a55; font-weight: 900; box-shadow: none; border-radius: calc(var(--u)*16);
+  outline: max(2px, calc(var(--u)*3)) dashed #0b2a55; outline-offset: calc(var(--u)*-3); }
+.shelf--panel .chip--slot { width: calc(var(--u)*121); padding: 0; font-size: max(16px, calc(var(--u)*40)); }
 .proof .ok { color: var(--success); }
 .chip.is-pulse { animation: chip-pulse .9s ease-out 1; }
 .chip.is-ghost { opacity: .45; }
@@ -209,8 +227,6 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .units--side .unit { width: calc(var(--u)*20); height: calc(var(--u)*20); border-radius: calc(var(--u)*5); }
 .unit.is-rem { background: linear-gradient(145deg, #fff5f0, #ffb59c 60%, #e0704f); box-shadow: inset 1px 1px 2px #fff, 0 2px 0 #b2462a; }
 .ugroup.is-left { border-color: var(--error) !important; border-style: dashed; background: #ff987b1a !important; }
-.drow.is-slot { pointer-events: none; background: #bff8ff08; outline: max(1px, calc(var(--u)*2)) dashed #bff8ff33; outline-offset: calc(var(--u)*-3); }
-.drow.is-next { color: #e8fcff6b; text-shadow: none; }
 .drow.is-link { box-shadow: inset 0 0 0 2px #9ff2c9aa; background: #56e6a414; }
 
 /* ---------- unit grids (arrays, groups, remainders) ---------- */
@@ -362,3 +378,10 @@ html.reduced-motion .slot, html.reduced-motion .ice--socket { animation: none !i
 .nrow--stack .nrow__head { grid-area: head; text-align: left; padding-left: calc(var(--u)*16); }
 .nrow--stack .nrow__count { grid-area: count; }
 .nrow--stack .nrow__cells { grid-area: cells; justify-content: space-evenly; gap: 2px; }
+
+/* ---------- text on the light ice panel ---------- */
+/* the panel is the supplied artwork as drawn (light sky blue): light text and the colour-coded states (mint pairs, coral
+   misses, gold highlights) keep a navy edge and a soft navy halo, so they read on it without changing colour */
+.work :is(.drow, .proof, .eqtext, .ellipsis, .nrow__head, .nrow__count, .ulabel, .panel-say, .sumcard, .rc-eq, .rc-more, .dtable__h,
+  .side__head, .hopsum, .hoplab--sm, .strip-tag, .rolelabel--f, .rolelabel--m, .rcard__title, .note, .qv--ghost) {
+  text-shadow: 0 calc(var(--u)*3) 0 #0a2f66, 0 0 calc(var(--u)*12) #0a2f668c; }
