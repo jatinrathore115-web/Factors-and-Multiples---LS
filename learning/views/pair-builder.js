@@ -108,7 +108,6 @@
         const A = mk(0, 'First number'), B = mk(1, 'Second number');
         const T = targetCube(t);
         const row = eq([A, '×', B, '=', T], { label: `blank times blank equals ${t}` });
-        row.ops[1].classList.add('is-claim');            // an untested claim never reads as a true equality
         centreAt(row.el, 595, EQ_TOP); ctx.root.append(row.el);
         ctx.data.A = A; ctx.data.B = B; ctx.data.T = T;
         const saved = store.pairsBefore(t, o.id);
@@ -247,7 +246,6 @@
         const A = ICM.cube(att.a, { size: 'lg', state: 'selected' }), B = ICM.cube(att.b, { size: 'lg', state: 'selected' });
         const T = targetCube(t);
         const row = eq([A, '×', B, '=', T], { label: `attempt ${att.a} times ${att.b}, target ${t}` });
-        row.ops[1].classList.add('is-claim');
         centreAt(row.el, 595, EQ_TOP); ctx.root.append(row.el);
         // the proof: a true line that survives the fracture and stays through the retry
         const proof = h('div', { class: 'proof', role: 'img', 'aria-label': `${att.a} times ${att.b} equals ${att.product}, which does not equal ${t}` });
@@ -287,7 +285,6 @@
       { on: 'pair', run: () => {
           const nA = ICM.cube(p.a, { size: 'lg', state: 'selected' }), nB = ICM.cube(p.b, { size: 'lg', state: 'selected' });
           d.row.el.replaceChild(nA, d.A); d.row.el.replaceChild(nB, d.B); d.A = nA; d.B = nB;
-          d.row.ops[1].classList.remove('is-claim');
           d.row.el.setAttribute('aria-label', `${p.a} times ${p.b} equals ${t}`);
           motion.enter(nA, 0, 380); motion.enter(nB, 120, 380);
           // the wrong attempt's proof line has done its job; the equation itself now carries the answer

@@ -36,8 +36,6 @@
     dom.pop = h('div', { class: 'layer-pop' });
     dom.carry = h('div', { class: 'layer-ghost layer-carry', 'aria-hidden': 'true' }); // objects carried across a concept change
     dom.scene = h('div', { class: 'scene' }, bg, h('div', { class: 'scene__shade' }), dom.work, dom.fx, dom.ghost, dom.carry, dom.pop);
-    dom.tray = h('div', { class: 'tray', 'aria-label': 'Crystals earned', role: 'img' });
-    dom.scene.append(dom.tray);
     dom.text = h('p', { class: 'narr__text', 'aria-hidden': 'true' });
     dom.tag = h('span', { class: 'narr__tag', 'aria-hidden': 'true' });
     dom.narr = h('header', { class: 'narr' }, dom.text); // no mode label on screen (dom.tag kept detached so updateTag stays harmless)
@@ -69,7 +67,6 @@
     dom.dialog = buildSettings();
     // no guide character on screen: the narration bubble is centred on the stage and speaks for itself
     root.append(dom.scene, dom.narr, dom.top, dom.nav, dom.numtray, dom.play, dom.veil, dom.dialog, dom.live);
-    renderTray();
 
     const rot = document.getElementById('rotate');
     if (rot) rot.querySelector('button').addEventListener('click', () => { document.documentElement.classList.add('portrait-ok'); });
@@ -108,14 +105,6 @@
   function openSettings() { settingsWasPaused = pausedByUser; E.pause(false); dom.dialog.hidden = false; dom.dialog.querySelector('input').focus(); }
   function closeSettings() { dom.dialog.hidden = true; if (!settingsWasPaused) E.resume(); dom.setBtn.focus(); }
 
-  function renderTray() {
-    const ms = ICM.milestones || [];
-    dom.tray.innerHTML = '';
-    let n = 0;
-    for (const m of ms) { const on = !!store.s.earned[m.id]; if (on) n++; dom.tray.append(h('div', { class: 'tray__slot' + (on ? ' is-on' : ''), html: v.crystalSVG(on), 'data-m': m.id })); }
-    dom.tray.setAttribute('aria-label', `Crystals earned: ${n} of ${ms.length}`);
-    dom.tray.hidden = !cur || cur.page.path === 'fractions' ? (cur && cur.page.path === 'fractions') : false;
-  }
 
   /* ---------- caption ---------- */
   function setCaption(line) {
@@ -495,7 +484,6 @@
     E._compact = v.compact();
     document.getElementById('app').classList.toggle('is-compact', E._compact);
     E.trail.push(page.id); if (E.trail.length > 4000) E.trail.splice(0, 1000);
-    renderTray();
     let line;
     try {
       page.build && page.build(ctx);
@@ -630,25 +618,19 @@
     if (running || flip || rezoom) E.go(cur.page.id, { replace: true, instant: true, retry: cur.ctx.retry, fromId: cur.page.id });
   }
 
-  /* ---------- crystal award (discreet, at transitions) ---------- */
+  /* ---------- crystal award (discreet, at transitions) ----------
+     No crystal column on screen: the crystal pops up mid-stage, then rises and fades where it is. The store keeps the count. */
   function awardCrystal(mId) {
     ICM.sfx.crystal();
-    const slot = dom.tray.querySelector(`[data-m="${mId}"]`);
-    const gem = h('div', { class: 'tray__slot is-on', html: v.crystalSVG(true), 'aria-hidden': 'true' });
-    gem.style.cssText = 'position:absolute;left:50%;top:44%;width:calc(var(--u)*90);height:calc(var(--u)*120);transform:translate(-50%,-50%);z-index:35;';
+    const gem = h('div', { class: 'crystal-pop', html: v.crystalSVG(true), 'aria-hidden': 'true' });
     dom.scene.append(gem);
     dom.live.textContent = 'You earned a crystal.';
     cheer();
-    const sr = dom.scene.getBoundingClientRect();
-    const tr = slot ? slot.getBoundingClientRect() : sr;
-    const gr = gem.getBoundingClientRect();
-    const dx = tr.left + tr.width / 2 - (gr.left + gr.width / 2), dy = tr.top + tr.height / 2 - (gr.top + gr.height / 2);
-    const s = tr.width / gr.width;
     const a1 = gem.animate([{ opacity: 0, transform: 'translate(-50%,-50%) scale(.4) rotate(-8deg)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1.06)', offset: .6 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }], { duration: cfg.ms(cfg.reducedMotion ? 150 : 520), easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'forwards' });
     return a1.finished.then(() => new Promise(r => setTimeout(r, cfg.ms(cfg.reducedMotion ? 300 : 380)))).then(() => {
-      const a2 = gem.animate([{ transform: 'translate(-50%,-50%) scale(1)' }, { transform: `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px)) scale(${s})` }], { duration: cfg.ms(cfg.reducedMotion ? 1 : 560), easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
+      const a2 = gem.animate([{ opacity: 1, transform: 'translate(-50%,-50%) scale(1)' }, { opacity: 0, transform: 'translate(-50%, calc(-50% - var(--u) * 60)) scale(.8)' }], { duration: cfg.ms(cfg.reducedMotion ? 1 : 460), easing: 'cubic-bezier(.5,0,.2,1)', fill: 'forwards' });
       return a2.finished;
-    }).then(() => { gem.remove(); renderTray(); });
+    }).then(() => gem.remove());
   }
 
   /* ---------- dev jump menu (QA only; never in the learner UI) ---------- */
@@ -685,7 +667,6 @@
   E.current = () => cur && cur.page.id;
   E.ctx = () => cur && cur.ctx;
   E.whenReady = () => new Promise(r => { if (cur && cur.ctx.isReady()) r(cur.page.id); else readyWaiters.push(r); });
-  E.renderTray = renderTray;
   E.dom = dom;
   E.cheer = cheer;
   ICM.engine = E;

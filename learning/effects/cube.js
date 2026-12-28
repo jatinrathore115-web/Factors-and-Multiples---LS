@@ -64,9 +64,9 @@
     const el = document.createElement(o.tag || 'div');
     el.className = 'ice ice--' + (o.size || 'lg') + (o.flat ? ' ice--flat' : '') + (o.wide ? ' ice--wide' : '') + (o.cls ? ' ' + o.cls : '');
     el.dataset.state = o.state || 'idle';
+    // the body carries the cube artwork (CSS); the front is its clear face, for rings and the correct-answer sweep
     el.innerHTML = '<div class="ice__shadow"></div><div class="ice__body">' +
-      (o.flat ? '' : '<div class="ice__face ice__back"></div><div class="ice__face ice__top"></div><div class="ice__face ice__right"></div>') +
-      '<div class="ice__face ice__front"><div class="ice__sweep"></div></div></div><div class="ice__value"></div>';
+      '<div class="ice__front"><div class="ice__sweep"></div></div></div><div class="ice__value"></div>';
     if (o.id) el.dataset.id = o.id;
     setValue(el, value, o);
     if (o.decorative) el.setAttribute('aria-hidden', 'true');

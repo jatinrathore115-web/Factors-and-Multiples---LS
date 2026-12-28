@@ -139,7 +139,7 @@
       let qEl = null;
       if (r.ask) {
         const sel = store.getSelected(ctx.id, null);
-        eqs.classList.add('op', 'op--xs', 'is-claim'); eqs.style.width = 'auto';
+        eqs.classList.add('op', 'op--xs'); eqs.style.width = 'auto';
         qEl = socket(ctx, { slot: true, value: sel, options: CHOICES[n + ':' + r.d] || [r.d, M.divmod(n, r.d).q], title: `${n} ÷ ${r.d} =`, label: `${n} divided by ${r.d} equals`, trayLabel: 'Pick the quotient',
           onPick: v => { store.setSelected(ctx.id, v); ctx.data.choice = v; ctx.refresh(); } });
         ctx.data.choice = sel;
@@ -306,7 +306,7 @@
         buildTable(ctx, att.n, rows.map(r => (r.attempt ? Object.assign({}, r, { q: att.choice }) : r)), { total: o.total });
         ctx.data.model = sideModel(ctx, att.n, att.d, {});
         const row = ctx.data.rowEls[ctx.data.rowEls.length - 1];
-        const eqs = row.left.querySelector('.eqsign'); eqs.classList.add('op', 'op--xs', 'is-claim'); eqs.style.width = 'auto';
+        const eqs = row.left.querySelector('.eqsign'); eqs.classList.add('op', 'op--xs'); eqs.style.width = 'auto';
         // the proof on the right: d × choice = product ≠ n
         row.right.innerHTML = '';
         const proof = h('span', { 'aria-label': `${att.d} times ${att.choice} equals ${att.d * att.choice}, which does not equal ${att.n}` });
@@ -338,7 +338,6 @@
       { on: String(q), run: () => {
           const nq = h('span', { class: 'qv', 'data-state': 'right', text: String(q) });
           d.row.qEl.replaceWith(nq); d.row.qEl = nq; motion.enter(nq, 0, 360);
-          const eqs = d.row.left.querySelector('.eqsign'); eqs.classList.remove('is-claim');
       } },
       { on: 'because', run: () => {
           d.row.right.innerHTML = '';

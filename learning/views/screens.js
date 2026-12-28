@@ -36,7 +36,7 @@
         const start = (id, fresh) => {
           ICM.sfx.unlock();
           if (ctx.data.six) ctx.data.six.classList.remove('is-latent'); // the painted 6 lifts off the picture into the lesson
-          if (fresh && o.path === 'main') { store.reset(true); ICM.engine.renderTray(); }
+          if (fresh && o.path === 'main') store.reset(true);
           if (fresh && o.path === 'fractions') { store.s.fracRoute = { history: [], current: null }; store.save(); }
           ICM.engine.go(id, { fresh: !!fresh });
         };

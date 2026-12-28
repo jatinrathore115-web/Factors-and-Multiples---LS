@@ -39,7 +39,7 @@ Implemented from *Factors and Multiples – Learning Section Build Review.md*. W
 - Captions are set at one fixed size and wrap into two balanced lines when a line is long (build review, rule 9). Each word rises and fades in as it is spoken: with recorded audio on its measured timestamp, with the speech preview on the voice's own word-boundary event (the clock waits for the voice to start), and otherwise on the estimated clock.
 - Controls stay visibly disabled until the question has been spoken. Once live, a tap is recorded immediately.
 - Back sits in a small panel pinned to the top-right corner with the section progress bar; Next and every other action sit bottom-right. Back follows the learner's history. There is no replay, pause, sound or settings bar: narration pauses on its own when the tab is hidden, and a Resume button brings it back.
-- A crystal is awarded once for each of the 10 milestones.
+- A crystal is awarded once for each of the 10 milestones: it pops up mid-screen, then rises and fades. There is no crystal column on screen.
 - A wrong answer shows the real result of the learner's own numbers (for example "2 × 2 = 4 ≠ 6"), and only that attempt shatters. The target, earlier pairs and valid choices are kept.
 - There are no timers, lives or penalties.
 
@@ -66,6 +66,7 @@ views/                     pair-builder, division-table, shared-lists, products,
 content/                   factors.js + factors-2.js (pages 001–135), fractions.js, voice-manifest.js, fixtures.js, frames.js, assets.js
 assets/background, guide   supplied cave image; guide bird extracted from the PDF (kept as a shared asset, not shown)
 assets/title               supplied start-screen thumbnail (WebP), animated on 001 by views/screens.js + styles/stage.css
+assets/cubes               supplied ice-cube sprites (cyan, mint green, golden), framed alike; lilac and coral derived from the cyan one by a hue shift (styles/cubes.css)
 assets/ui/pill.webp        supplied Next button with its lettering removed: the skin of every gold action pill (styles/controls.css)
 assets/fonts               Nunito Black (SIL OFL, licence beside it): the pill labels only, matching the supplied button
 tests/                     math, flow, visual, sync (+ harness.js)

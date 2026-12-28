@@ -1,16 +1,12 @@
 /* Ice Cave Maths • IceCube component: integers, stacked fractions, sockets, selections.
-   3D shell (front/top/right/back rim) with a stable, upright, live-HTML value layer. */
-@property --light { syntax: '<color>'; inherits: true; initial-value: #edfdff; }
-@property --core  { syntax: '<color>'; inherits: true; initial-value: #8addff; }
-@property --edge  { syntax: '<color>'; inherits: true; initial-value: #378aca; }
-@property --rimc  { syntax: '<color>'; inherits: true; initial-value: #e5fcff; }
-
+   The cube is the supplied ice-cube artwork (assets/cubes: cyan, mint green and golden as supplied; lilac and coral are
+   the cyan one with its hue shifted, so every colour shares the same gloss and snow cap). The sprites are framed alike:
+   their cube body fills .ice__body exactly and the snow and glow overhang it a little. The value is live HTML on top.
+   --light / --core / --edge stay as each state's palette for the shatter debris. */
 .ice {
-  --s: calc(var(--u) * 132); --d: calc(.18 * var(--s));
-  --light: #edfdff; --core: #8addff; --edge: #378aca; --rimc: #e5fcff;
-  position: relative; inline-size: var(--s); block-size: var(--s); flex: none;
-  perspective: 850px; color: var(--ink);
-  transition: --light .42s ease, --core .42s ease, --edge .42s ease, --rimc .3s ease;
+  --s: calc(var(--u) * 132);
+  --light: #edfdff; --core: #8addff; --edge: #378aca;
+  position: relative; inline-size: var(--s); block-size: var(--s); flex: none; color: var(--ink);
 }
 .ice--xl { --s: calc(var(--u) * 156); }
 .ice--lg { --s: calc(var(--u) * 132); }
@@ -19,43 +15,29 @@
 .ice--xs { --s: calc(var(--u) * 66); }
 .ice--wide { inline-size: calc(var(--s) * 1.32); }
 
-.ice[data-state="right"]    { --light: #ecfff4; --core: #64e5a6; --edge: #168462; --rimc: #d8fff0; }
-.ice[data-state="selected"] { --rimc: #FFDA69; }
-.ice[data-state="warm"]     { --light: #fffbe8; --core: #ffe28a; --edge: #d99a1e; --rimc: #fff3c4; }
-.ice[data-state="attempt"]  { --light: #fff3ee; --core: #ffc2ab; --edge: #d9694a; --rimc: #ffe2d8; }
-.ice[data-state="lilac"]    { --light: #f6f0ff; --core: #c9b5ff; --edge: #7656d6; --rimc: #efe6ff; }
+.ice[data-state="right"]    { --light: #ecfff4; --core: #64e5a6; --edge: #168462; }
+.ice[data-state="warm"]     { --light: #fffbe8; --core: #ffe28a; --edge: #d99a1e; }
+.ice[data-state="attempt"]  { --light: #fff3ee; --core: #ffc2ab; --edge: #d9694a; }
+.ice[data-state="lilac"]    { --light: #f6f0ff; --core: #c9b5ff; --edge: #7656d6; }
 
 .ice__shadow { position: absolute; left: 10%; right: 4%; bottom: -9%; height: 16%; border-radius: 50%;
   background: radial-gradient(closest-side, #0a2a6a50, #0a2a6a26 55%, #0a2a6a00); pointer-events: none; }
-.ice__body { position: absolute; inset: 6%; transform-style: preserve-3d; transform: rotateX(-9deg) rotateY(-12deg); }
-.ice__face { position: absolute; inset: 0; backface-visibility: hidden;
-  border: max(1.5px, calc(var(--s) * .016)) solid var(--rimc); border-radius: 14%;
-  background: linear-gradient(145deg, var(--light), var(--core) 54%, var(--edge));
-  box-shadow: inset 3px 4px 6px #ffffff9c, inset -4px -5px 9px #084f9926; }
-.ice__back  { transform: translateZ(calc(var(--d) / -2)); background: var(--edge); border-color: var(--edge); }
-.ice__front { transform: translateZ(calc(var(--d) / 2)); overflow: hidden; }
-.ice__top   { height: var(--d); bottom: auto; top: calc(-.5 * var(--d)); transform: rotateX(90deg);
-  background: linear-gradient(90deg, #ffffffee, var(--light) 40%, var(--core)); border-radius: 30%; }
-.ice__right { width: var(--d); left: auto; right: calc(-.5 * var(--d)); transform: rotateY(90deg);
-  background: linear-gradient(180deg, var(--core), var(--edge)); border-radius: 30%; }
-/* side faces read as shaded depth, kept inside the front face's rounded corners (no pale slivers) */
-.ice__top, .ice__right { border-color: var(--edge); box-shadow: none; border-radius: 3px; }
-.ice__top { left: 9%; right: 9%; background: linear-gradient(90deg, var(--core), var(--edge)); }
-.ice__right { top: 9%; bottom: 9%; background: linear-gradient(180deg, var(--edge), color-mix(in srgb, var(--edge) 70%, #04163a)); }
-/* frost along the edges and two irregular catchlights, optical centre kept clear */
-.ice__front::before { content: ""; position: absolute; inset: 0; border-radius: inherit;
-  background:
-    radial-gradient(28% 16% at 18% 12%, #ffffffd9, #ffffff00 70%),
-    radial-gradient(12% 20% at 88% 84%, #ffffff99, #ffffff00 70%),
-    linear-gradient(160deg, #ffffff55 0 10%, #ffffff00 22% 80%, #00337711 100%);
-  pointer-events: none; }
-.ice__front::after { content: ""; position: absolute; inset: 5%; border-radius: 11%; border: 1px solid #ffffff6e; pointer-events: none; }
+.ice__body { position: absolute; inset: 4%; }
+/* the artwork: 309 × 315 sprites whose 300 px body sits 2% in from the left, 4% down from the top */
+.ice__body::before { content: ""; position: absolute; inset: -4% -1% -1% -2%; pointer-events: none;
+  background: url("../assets/cubes/cyan.webp") 0 0 / 100% 100% no-repeat; transition: background-image .3s ease; }
+.ice[data-state="right"] .ice__body::before   { background-image: url("../assets/cubes/green.webp"); }
+.ice[data-state="warm"] .ice__body::before    { background-image: url("../assets/cubes/gold.webp"); }
+.ice[data-state="lilac"] .ice__body::before   { background-image: url("../assets/cubes/lilac.webp"); }
+.ice[data-state="attempt"] .ice__body::before { background-image: url("../assets/cubes/coral.webp"); }
+/* the face: clear, the artwork's rounded square, carrying the selection rings and the correct-answer sweep */
+.ice__front { position: absolute; inset: 0; border-radius: 13%; overflow: hidden; }
 .ice__sweep { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
   background: linear-gradient(105deg, #56e6a400 20%, #b9ffe0f0 45%, #56e6a400 70%); transform: translateX(-110%); }
 
 .ice__value { position: absolute; inset: 8%; display: grid; place-content: center; text-align: center;
   font-variant-numeric: tabular-nums; font-weight: 850; line-height: 1; pointer-events: none;
-  font-size: calc(var(--s) * .5); transform: translate(calc(var(--s) * -.02), calc(var(--s) * .01)); color: var(--ink); }
+  font-size: calc(var(--s) * .5); color: var(--ink); }
 .ice[data-len="2"] .ice__value { font-size: calc(var(--s) * .46); }
 .ice[data-len="3"] .ice__value { font-size: calc(var(--s) * .36); }
 .ice[data-len="4"] .ice__value { font-size: calc(var(--s) * .29); }
@@ -68,23 +50,28 @@
 .frac > span { display: block; }
 .frac__n.is-empty, .frac__d.is-empty { opacity: .25; }
 
-/* flat bevel fallback and compact variant for dense rows */
-.ice--flat { perspective: none; }
-.ice--flat .ice__body { transform: none; inset: 4%; }
-.ice--flat .ice__top, .ice--flat .ice__right, .ice--flat .ice__back { display: none; }
-.ice--flat .ice__front { transform: none;
-  box-shadow: inset 3px 4px 6px #ffffffa0, inset -3px -4px 0 #084f9930, 0 calc(var(--s)*.05) 0 var(--edge); }
-.ice--flat .ice__value { transform: none; }
+/* dense rows (ice--flat) use the same artwork; their contact shadow sits a little lower */
 .ice--flat .ice__shadow { bottom: -12%; }
-@supports not (transform-style: preserve-3d) { .ice .ice__body { transform: none; } .ice__top, .ice__right, .ice__back { display: none; } }
 
-/* sockets (pickers) */
+/* sockets (answer slots): no outlines on the artwork. An empty slot is the cyan cube faded back; the slot being
+   answered is full strength, lifted by a frost aura that follows the cube's own shape, and floats gently; while it is
+   empty a blinking caret in its centre says "your number goes here". A chosen number shows on the full cube. */
 .ice--socket, button.ice { cursor: pointer; background: none; border: 0; padding: 0; margin: 0; font: inherit; border-radius: calc(var(--s) * .14); }
 .ice[data-state="socket"] { --light: #e9fbffcc; --core: #a6e6ffaa; --edge: #4b98d6aa; }
-.ice[data-state="socket"] .ice__face.ice__front { border-style: dashed; }
+.ice__body::before { transition: background-image .3s ease, opacity .3s ease, filter .3s ease; }
+.ice[data-state="socket"] .ice__body::before { opacity: .55; filter: saturate(.7); }
+.ice--socket.is-active .ice__body::before { opacity: 1; filter: drop-shadow(0 0 calc(var(--s) * .1) #bff8ffd9) drop-shadow(0 0 calc(var(--s) * .03) #ffffff); }
+/* the cube and its caret float; the button itself (the tap target) stays put */
+.ice--socket.is-active .ice__body, .ice--socket.is-active .ice__value { animation: socket-float 2.4s ease-in-out infinite; }
+.ice--socket.is-active[data-state="socket"] .ice__value::after { content: ""; inline-size: max(2px, calc(var(--s) * .055)); block-size: calc(var(--s) * .36);
+  border-radius: 999px; background: var(--ink); opacity: .8; animation: socket-caret 1.1s steps(1, end) infinite; }/* keyboard focus: the same aura in white, in place of an outline */
+.ice--socket:focus-visible { outline: none; }
+.ice--socket:focus-visible .ice__body::before { filter: drop-shadow(0 0 calc(var(--s) * .1) #ffffffe6) drop-shadow(0 0 calc(var(--s) * .03) #ffffff); }
+@keyframes socket-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(calc(var(--s) * -.035)); } }
+/* the caret blinks off for the second half of each beat and ends on: with reduced motion (one 1 ms run) it stays visible */
+@keyframes socket-caret { 50% { opacity: 0; } }
 .ice__caret { position: absolute; right: 9%; bottom: 7%; width: 18%; height: 12%; pointer-events: none; opacity: .75;
-  background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); transform: translateZ(0); }
-.ice[data-state="selected"] .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, inset -4px -5px 9px #084f9926, 0 0 0 max(2px, calc(var(--s)*.035)) #FFDA69, 0 0 calc(var(--s)*.22) #ffda6988; }
+  background: var(--ink); clip-path: polygon(0 0, 100% 0, 50% 100%); }
 .ice--ghost { opacity: .4; }
 .ice.is-broken .ice__body, .ice.is-broken .ice__value, .ice.is-broken .ice__shadow, .ice.is-broken .ice__caret { visibility: hidden; }
 /* after a shatter the slot is never a hole: a faint frost outline keeps the equation's shape until Try again rebuilds it */
@@ -93,8 +80,8 @@
 @keyframes ice-ghost { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
 html.reduced-motion .ice.is-broken::after { animation: none; }
 .ice.is-pending { visibility: hidden; }
-.ice.is-focus .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, 0 0 0 max(2px, calc(var(--s)*.03)) #FFDA69, 0 0 calc(var(--s)*.25) #ffda69aa; }
-.ice.is-glow .ice__front { box-shadow: inset 3px 4px 6px #ffffff9c, 0 0 0 max(2px, calc(var(--s)*.03)) #bff8ff, 0 0 calc(var(--s)*.3) #bff8ffcc; }
+.ice.is-focus .ice__front { box-shadow: 0 0 0 max(2px, calc(var(--s)*.03)) #FFDA69, 0 0 calc(var(--s)*.25) #ffda69aa; }
+.ice.is-glow .ice__front { box-shadow: 0 0 0 max(2px, calc(var(--s)*.03)) #bff8ff, 0 0 calc(var(--s)*.3) #bff8ffcc; }
 
 /* crack overlay (SVG) */
 .crack { position: absolute; inset: 6%; width: 88%; height: 88%; pointer-events: none; overflow: visible; z-index: 3; }
